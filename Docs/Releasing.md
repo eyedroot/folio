@@ -4,28 +4,22 @@ Folio updates itself with [Sparkle](https://sparkle-project.org). It reads `appc
 
 ## Once
 
-Three keys are needed: a Developer ID Application certificate with its private key, an App Store Connect API key for notarization, and the key that signs updates. `Scripts/signing_keys.py` keeps them in one Bitwarden note named "Folio signing keys". It needs the [Bitwarden CLI](https://bitwarden.com/help/cli/).
-
-1. Make a team API key in App Store Connect, under Users and Access > Integrations. Download the `.p8` file, which Apple offers only once, and copy the issuer ID.
-2. Save the keys. The script offers to make the update key if this Mac has none.
+1. Install a Developer ID Application certificate with its private key in the login keychain.
+2. Make a team API key in App Store Connect, under Users and Access > Integrations, and store it for notarization. Apple offers the `.p8` file only once.
 
    ```sh
-   python3 Scripts/signing_keys.py save --api-key ~/Downloads/AuthKey_XXXX.p8 --issuer <issuer ID>
+   xcrun notarytool store-credentials folio --key <AuthKey.p8> --key-id <key ID> --issuer <issuer ID>
    ```
 
-3. Store the notarization login on this Mac too, by running `restore` as below.
-4. Add the public key, which `.build/artifacts/sparkle/Sparkle/bin/generate_keys -p` prints, to `Resources/Info.plist` as `SUPublicEDKey`. Without the private key, installed copies cannot be updated any more.
+3. Make the key that signs updates. The private key goes to the login keychain, and the command prints the public one.
 
-## On another Mac
+   ```sh
+   .build/artifacts/sparkle/Sparkle/bin/generate_keys
+   ```
 
-Install Xcode and the Bitwarden CLI, run `bw login`, and then in a copy of this repository:
+4. Add the public key to `Resources/Info.plist` as `SUPublicEDKey`.
 
-```sh
-swift package --disable-keychain resolve
-python3 Scripts/signing_keys.py restore
-```
-
-This puts the certificate and the update key in the login keychain and makes the notarization profile `folio`.
+Keep a copy of the three private keys in a safe place outside the repository. Without the update key, installed copies cannot be updated any more. On another Mac, import the certificate, repeat step 2, and import the update key with `generate_keys -f <file>`.
 
 ## Each release
 
