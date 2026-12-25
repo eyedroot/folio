@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleExecutable</key><string>Folio</string>
+  <key>CFBundleName</key><string>Folio</string>
+  <key>CFBundleDisplayName</key><string>Folio</string>
+  <key>CFBundleIdentifier</key><string>app.eyedroot.Folio</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
+  <key>CFBundleShortVersionString</key><string>0.2.1</string>
+  <key>CFBundleVersion</key><string>3</string>
+  <key>CFBundleIconFile</key><string>Folio-Mint.icns</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSDocumentsFolderUsageDescription</key><string>Folio reads and saves the Markdown notes in the vault you choose.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>Folio reads and saves the Markdown notes in the vault you choose.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>Folio imports the notes and attachments you choose.</string>
+</dict>
+</plist>

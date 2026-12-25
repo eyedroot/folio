@@ -1,0 +1,394 @@
+import FolioAgent
+import FolioCore
+import FolioEditor
+import FolioStrings
+import SwiftUI
+
+enum SettingsPage: String, CaseIterable {
+  case colors, agent, keys, history
+
+  var title: String {
+    switch self {
+    case .colors: L("View and Appearance")
+    case .agent: L("Agent Connections")
+    case .keys: L("Keyboard Shortcuts")
+    case .history: L("Revision History")
+    }
+  }
+  var symbol: String {
+    switch self {
+    case .colors: "paintpalette"
+    case .agent: "point.3.connected.trianglepath.dotted"
+    case .keys: "keyboard"
+    case .history: "clock.arrow.circlepath"
+    }
+  }
+  var summary: String {
+    switch self {
+    case .colors:
+      L(
+        "Choose the language, how notes open, the text width, how lists and code blocks look, and the colors."
+      )
+    case .agent: L("Let coding agents read and write the notes in this vault through MCP.")
+    case .keys: L("Click a shortcut, then press the new keys. Esc cancels.")
+    case .history: L("Keeps earlier versions of your notes on this Mac.")
+    }
+  }
+}
+
+struct SettingsView: View {
+  let model: Workspace
+  let installer: AgentInstaller
+  @State var page = SettingsPage.colors
+
+  private var prefs: Preferences { model.preferences }
+
+  var body: some View {
+    HStack(spacing: 0) {
+      VStack(alignment: .leading, spacing: 4) {
+        ForEach(SettingsPage.allCases, id: \.self) { item in
+          Button {
+            prefs.recording = nil
+            prefs.shortcutError = nil
+            page = item
+          } label: {
+            HStack(spacing: 9) {
+              Image(systemName: item.symbol).frame(width: 20).foregroundStyle(prefs.tint)
+              Text(item.title)
+            }.font(.system(size: 13, weight: page == item ? .semibold : .regular))
+              .padding(.horizontal, 9).frame(
+                maxWidth: .infinity, minHeight: 34, alignment: .leading
+              )
+              .background(
+                .primary.opacity(page == item ? 0.085 : 0), in: RoundedRectangle(cornerRadius: 8)
+              )
+              .contentShape(Rectangle())
+          }.buttonStyle(.plain).accessibilityAddTraits(page == item ? .isSelected : [])
+        }
+        Spacer()
+      }.padding(.horizontal, 10).padding(.top, 52).frame(width: 216)
+        .background(Color(nsColor: .windowBackgroundColor))
+      Divider()
+      VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(page.title).font(.system(size: 20, weight: .bold))
+          Text(page.summary).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        }.padding(.horizontal, 24).padding(.top, 26).padding(.bottom, 4)
+        switch page {
+        case .colors: ColorSettings(prefs: prefs)
+        case .agent: AgentSettings(model: model, installer: installer)
+        case .keys: ShortcutSettings(prefs: prefs)
+        case .history: HistorySettings(model: model)
+        }
+      }
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .background(Color(nsColor: .textBackgroundColor))
+    }
+    .tint(prefs.tint).frame(maxWidth: .infinity, maxHeight: .infinity).ignoresSafeArea()
+  }
+}
+
+private struct ColorSettings: View {
+  @Bindable var prefs: Preferences
+  var body: some View {
+    Form {
+      Section {
+        Picker(L("Language"), selection: $prefs.language) {
+          Text(L("Same as this Mac")).tag(String?.none)
+          Divider()
+          ForEach(Language.codes, id: \.self) { Text(Language.name($0)).tag(Optional($0)) }
+        }
+      } footer: {
+        Text(L("Menus and panels that macOS adds change after you reopen Folio."))
+          .foregroundStyle(.secondary)
+      }
+      Section {
+        Picker(L("Open notes in"), selection: $prefs.defaultMode) {
+          ForEach(DocumentMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+        }
+        Picker(L("Content width"), selection: $prefs.contentWidth) {
+          ForEach(ContentWidth.allCases, id: \.self) { Text($0.title).tag($0) }
+        }.pickerStyle(.segmented)
+      } header: {
+        Text(L("Document"))
+      } footer: {
+        Text(
+          L(
+            "\(prefs.shortcut(.preview).display) switches between reading and visual editing. An image with a set width can be wider than the text."
+          )
+        )
+        .foregroundStyle(.secondary)
+      }
+      Section(L("Note List")) {
+        Picker(L("Lines of preview"), selection: $prefs.previewLines) {
+          ForEach(Array(Preferences.previewLineRange), id: \.self) { Text(String($0)).tag($0) }
+        }.pickerStyle(.segmented)
+      }
+      Section(L("Code Block")) {
+        Toggle(L("Show line numbers"), isOn: $prefs.numbersCode)
+        Toggle(L("Wrap long lines"), isOn: $prefs.wrapsCode)
+      }
+      Section(L("Accent Color")) {
+        swatches(Preferences.accents, selected: prefs.accentID) { prefs.accentID = $0 }
+      }
+      Section(L("Highlight Color")) {
+        swatches(Preferences.markers, selected: prefs.markerID) { prefs.markerID = $0 }
+      }
+      Section(L("Preview")) {
+        HStack(spacing: 12) {
+          Text(L("Text in a note"))
+          Text(L("highlighted text")).padding(.horizontal, 2).background(
+            Color(nsColor: prefs.marker).opacity(0.46), in: RoundedRectangle(cornerRadius: 3))
+          Text(L("link to a note")).foregroundStyle(prefs.tint).underline()
+        }.font(.system(size: NoteTypography.body)).padding(.vertical, 8)
+      }
+    }.formStyle(.grouped).scrollContentBackground(.hidden)
+  }
+
+  private func swatches(
+    _ choices: [Swatch], selected: String, onSelect: @escaping (String) -> Void
+  ) -> some View {
+    HStack(spacing: 10) {
+      ForEach(choices) { item in
+        Button {
+          onSelect(item.id)
+        } label: {
+          Circle().fill(Color(nsColor: item.color)).frame(width: 26, height: 26)
+            .overlay {
+              if item.id == selected {
+                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
+                  .foregroundStyle(.white).shadow(color: .black.opacity(0.32), radius: 1)
+              }
+            }
+            .padding(3).overlay(
+              Circle().stroke(item.id == selected ? prefs.tint : Color.clear, lineWidth: 2)
+            )
+            .hitTarget(4)
+        }.buttonStyle(.plain).help(L(item.name)).accessibilityLabel(L(item.name))
+          .accessibilityAddTraits(item.id == selected ? .isSelected : [])
+      }
+      Spacer(minLength: 8)
+      Text(choices.first { $0.id == selected }.map { L($0.name) } ?? "").foregroundStyle(.secondary)
+    }.padding(.vertical, 4)
+  }
+}
+
+private struct ShortcutSettings: View {
+  let prefs: Preferences
+  @State private var query = ""
+
+  private static let groups: [(String, [FolioAction])] = [
+    (
+      L("Files and Vault"),
+      [.newNote, .newWorkbook, .openNote, .openVault, .save, .history, .pin, .preferences]
+    ),
+    (
+      L("View and Navigate"),
+      [.quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source]
+    ),
+    (
+      L("Edit"),
+      [
+        .find, .next, .previous, .bold, .italic, .strike, .highlight, .link, .checkbox, .indent,
+        .outdent,
+      ]
+    ),
+    (L("Paragraph"), [.paragraph, .h1, .h2, .h3, .h4, .h5, .h6]),
+  ]
+
+  var body: some View {
+    let needle = query.trimmingCharacters(in: .whitespaces)
+    VStack(spacing: 0) {
+      HStack(spacing: 10) {
+        TextField(L("Search actions or keys"), text: $query).textFieldStyle(.roundedBorder)
+        Button(L("Reset All")) { prefs.resetAll() }
+      }.padding(.horizontal, 24).padding(.top, 10)
+      if let error = prefs.shortcutError {
+        Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+          .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 24).padding(.top, 8)
+      }
+      Form {
+        ForEach(Self.groups, id: \.0) { title, actions in
+          let shown = actions.filter {
+            needle.isEmpty || $0.title.localizedCaseInsensitiveContains(needle)
+              || prefs.shortcut($0).display.localizedCaseInsensitiveContains(needle)
+          }
+          if !shown.isEmpty {
+            Section(title) { ForEach(shown, id: \.self, content: row) }
+          }
+        }
+      }.formStyle(.grouped).scrollContentBackground(.hidden)
+    }
+  }
+
+  private func row(_ action: FolioAction) -> some View {
+    let key = prefs.shortcut(action)
+    let active = prefs.recording == action
+    return HStack(spacing: 10) {
+      Text(action.title)
+      Spacer()
+      if key != action.standard {
+        Button {
+          prefs.assign(action.standard, to: action)
+        } label: {
+          Image(systemName: "arrow.counterclockwise").foregroundStyle(.secondary).hitTarget(7)
+        }.buttonStyle(.plain).help(L("Reset to \(action.standard.display)"))
+          .accessibilityLabel(L("Reset the shortcut for \(action.title)"))
+      }
+      Button {
+        prefs.recording = active ? nil : action
+        prefs.shortcutError = nil
+      } label: {
+        Text(active ? L("Press keys…") : key.display)
+          .frame(minWidth: 64).padding(.horizontal, 8).padding(.vertical, 4)
+          .foregroundStyle(active ? prefs.tint : Color.primary)
+          .background(
+            active ? prefs.tint.opacity(0.16) : Color.primary.opacity(0.06),
+            in: RoundedRectangle(cornerRadius: 6)
+          )
+          .overlay(
+            RoundedRectangle(cornerRadius: 6).stroke(active ? prefs.tint : Color.clear)
+          )
+          .hitTarget(5)
+      }.buttonStyle(.plain).accessibilityLabel(L("Change the shortcut for \(action.title)"))
+        .accessibilityValue(key.display)
+    }
+  }
+}
+
+private struct HistorySettings: View {
+  let model: Workspace
+  @State private var limit = ""
+  @State private var saved: Int?
+  @State private var interval: Int?
+  @State private var problem: String?
+  @State private var busy = false
+  @State private var confirm = false
+
+  private var entered: Int? {
+    Int(limit).flatMap { NoteHistory.limitRange.contains($0) ? $0 : nil }
+  }
+
+  var body: some View {
+    Form {
+      Section {
+        LabeledContent(L("Revisions per note")) {
+          HStack(spacing: 8) {
+            TextField("", text: $limit).labelsHidden().textFieldStyle(.roundedBorder)
+              .multilineTextAlignment(.trailing).frame(width: 64)
+              .accessibilityLabel(L("Number of revisions kept per note"))
+            Stepper(
+              L("Number to keep"),
+              value: Binding(
+                get: { entered ?? saved ?? NoteHistory.defaultLimit },
+                set: { limit = String($0) }), in: NoteHistory.limitRange
+            ).labelsHidden()
+          }
+        }
+        HStack {
+          if let problem {
+            Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+          } else if entered == nil, saved != nil {
+            Text(L("Enter a number from 1 to 999.")).foregroundStyle(.orange)
+          }
+          Spacer()
+          if busy { ProgressView().controlSize(.small) }
+          Button(L("Default")) { limit = String(NoteHistory.defaultLimit) }
+          Button(L("Apply")) {
+            if let entered, let saved, entered < saved { confirm = true } else { save() }
+          }.buttonStyle(.borderedProminent).disabled(entered == nil || entered == saved)
+        }
+      } footer: {
+        Text(L("The default is 20. You can choose from 1 to 999.")).foregroundStyle(.secondary)
+      }.disabled(busy || saved == nil)
+      Section {
+        Picker(
+          L("Time between revisions"),
+          selection: Binding(get: { interval ?? NoteHistory.defaultInterval }, set: setInterval)
+        ) {
+          ForEach(NoteHistory.intervals, id: \.self) { minutes in
+            Text(
+              minutes == 0
+                ? L("Every save")
+                : Duration.seconds(minutes * 60).formatted(
+                  .units(allowed: [.hours, .minutes], width: .wide).locale(Language.locale))
+            ).tag(minutes)
+          }
+        }
+      } footer: {
+        Text(
+          L(
+            "While you keep typing, a new revision is made after this time. Restoring, agents, changes from other apps and large deletions always make one."
+          )
+        ).foregroundStyle(.secondary)
+      }.disabled(busy || interval == nil)
+      Section {
+        LabeledContent(L("Location")) {
+          HStack(spacing: 8) {
+            Text(
+              model.history.directory.path.replacingOccurrences(
+                of: NSHomeDirectory(), with: "~", options: [.anchored])
+            )
+            .font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+            .lineLimit(1).truncationMode(.middle)
+            Button(L("Show in Finder")) { NSWorkspace.shared.open(model.history.directory) }
+          }
+        }
+      } footer: {
+        Text(L("Revisions stay on this Mac and are not added to the Markdown files in your vault."))
+          .foregroundStyle(.secondary)
+      }
+    }
+    .formStyle(.grouped).scrollContentBackground(.hidden)
+    .task { await load() }
+    .confirmationDialog(L("Keep fewer revisions?"), isPresented: $confirm) {
+      Button(L("Keep Fewer"), role: .destructive) { save() }
+      Button(L("Cancel"), role: .cancel) {}
+    } message: {
+      Text(L("Older revisions above this number are deleted for every note."))
+    }
+  }
+
+  private func load() async {
+    do {
+      let history = model.history
+      let (value, minutes) = try await Task.detached {
+        (try history.limit(), try history.interval())
+      }.value
+      interval = minutes
+      saved = value
+      limit = String(value)
+    } catch { problem = L("Could not read the settings.") + " " + message(for: error) }
+  }
+
+  private func setInterval(_ minutes: Int) {
+    let previous = interval
+    interval = minutes
+    problem = nil
+    Task {
+      do {
+        let history = model.history
+        try await Task.detached { try history.setInterval(minutes) }.value
+      } catch {
+        interval = previous
+        problem = L("Could not save the settings.") + " " + message(for: error)
+      }
+    }
+  }
+
+  private func save() {
+    guard let count = entered else { return }
+    busy = true
+    problem = nil
+    Task {
+      defer { busy = false }
+      do {
+        let history = model.history
+        try await Task.detached { try history.setLimit(count) }.value
+        saved = count
+      } catch { problem = L("Could not save the settings.") + " " + message(for: error) }
+    }
+  }
+}

@@ -1,0 +1,322 @@
+import AppKit
+import FolioEditor
+import FolioStrings
+import SwiftUI
+
+enum FolioAction: String, CaseIterable, Codable {
+  case preferences, openVault, newNote, newWorkbook, openNote, save, history, pin, quick, recent,
+    vaultSearch,
+    folderSearch, folders, focus,
+    preview, source
+  case find, next, previous, bold, italic, strike, link, highlight, checkbox, indent, outdent
+  case paragraph, h1, h2, h3, h4, h5, h6
+
+  var title: String {
+    switch self {
+    case .preferences: L("Settings…")
+    case .openVault: L("Open Vault…")
+    case .newNote: L("New Note")
+    case .newWorkbook: L("New Spreadsheet…")
+    case .openNote: L("Open File…")
+    case .save: L("Save")
+    case .history: L("Revision History…")
+    case .pin: L("Pin Note")
+    case .quick: L("Find Note")
+    case .recent: L("Switch Recent Notes")
+    case .vaultSearch: L("Search Vault")
+    case .folderSearch: L("Find Folder")
+    case .folders: L("Toggle Sidebar")
+    case .focus: L("Focus Mode")
+    case .preview: L("Switch Reading and Visual Editing")
+    case .source: L("Toggle Markdown Source")
+    case .find: L("Find in Document")
+    case .next: L("Find Next")
+    case .previous: L("Find Previous")
+    case .bold: L("Bold")
+    case .italic: L("Italic")
+    case .strike: L("Strikethrough")
+    case .link: L("Link")
+    case .highlight: L("Highlight")
+    case .checkbox: L("Checklist")
+    case .indent: L("Indent")
+    case .outdent: L("Outdent")
+    case .paragraph: L("Body")
+    case .h1, .h2, .h3, .h4, .h5, .h6: L("Heading \(String(rawValue.suffix(1)))")
+    }
+  }
+
+  var editorAction: EditorAction? {
+    switch self {
+    case .find: .find
+    case .next: .findNext
+    case .previous: .findPrevious
+    case .bold: .bold
+    case .italic: .italic
+    case .strike: .strikethrough
+    case .link: .link
+    case .highlight: .highlight
+    case .checkbox: .checkbox
+    case .indent: .indent
+    case .outdent: .outdent
+    case .paragraph: .paragraph
+    case .h1, .h2, .h3, .h4, .h5, .h6: .heading(Int(rawValue.suffix(1)) ?? 1)
+    default: nil
+    }
+  }
+
+  var standard: Shortcut {
+    switch self {
+    case .preferences: Shortcut(",")
+    case .newNote: Shortcut("n")
+    case .newWorkbook: Shortcut("n", [.command, .shift])
+    case .openNote: Shortcut("o")
+    case .openVault: Shortcut("o", [.command, .shift])
+    case .save: Shortcut("s")
+    case .history: Shortcut("h")
+    case .pin: Shortcut("p", [.command, .shift])
+    case .quick: Shortcut("p")
+    case .recent: Shortcut("e", [.command, .shift])
+    case .vaultSearch: Shortcut("f", [.command, .shift])
+    case .folderSearch: Shortcut("l")
+    case .folders: Shortcut("b")
+    case .focus: Shortcut("r", [.command, .shift])
+    case .preview: Shortcut("e")
+    case .source: Shortcut("m", [.command, .shift])
+    case .find: Shortcut("f")
+    case .next: Shortcut("g")
+    case .previous: Shortcut("g", [.command, .shift])
+    case .bold: Shortcut("b")
+    case .italic: Shortcut("i")
+    case .strike: Shortcut("x", [.command, .shift])
+    case .link: Shortcut("k")
+    case .highlight: Shortcut("h", [.command, .shift])
+    case .checkbox: Shortcut("l", [.command, .shift])
+    case .indent: Shortcut("]")
+    case .outdent: Shortcut("[")
+    case .paragraph: Shortcut("0")
+    case .h1, .h2, .h3, .h4, .h5, .h6: Shortcut(String(rawValue.suffix(1)))
+    }
+  }
+}
+
+enum ContentWidth: String, CaseIterable {
+  case narrow, normal, wide
+  var title: String {
+    switch self {
+    case .narrow: L("Narrow")
+    case .normal: L("Normal")
+    case .wide: L("Wide")
+    }
+  }
+  /// Includes the margins on both sides.
+  var points: CGFloat {
+    switch self {
+    case .narrow: NoteTypography.columnWidth
+    case .normal: 960
+    case .wide: 1200
+    }
+  }
+}
+
+struct Shortcut: Codable, Equatable {
+  let key: String
+  let rawModifiers: UInt
+  var modifiers: NSEvent.ModifierFlags { NSEvent.ModifierFlags(rawValue: rawModifiers) }
+
+  init(_ key: String, _ modifiers: NSEvent.ModifierFlags = .command) {
+    self.key = key
+    rawModifiers = modifiers.intersection([.command, .control, .shift, .option]).rawValue
+  }
+
+  // IMEs may report a composing character even when Command is held.
+  private static let latinKeys: [UInt16: String] = [
+    0: "a", 1: "s", 2: "d", 3: "f", 4: "h", 5: "g", 6: "z", 7: "x", 8: "c", 9: "v",
+    11: "b", 12: "q", 13: "w", 14: "e", 15: "r", 16: "y", 17: "t", 18: "1", 19: "2",
+    20: "3", 21: "4", 22: "6", 23: "5", 24: "=", 25: "9", 26: "7", 27: "-", 28: "8",
+    29: "0", 30: "]", 31: "o", 32: "u", 33: "[", 34: "i", 35: "p", 37: "l", 38: "j",
+    39: "'", 40: "k", 41: ";", 42: "\\", 43: ",", 44: "/", 45: "n", 46: "m", 47: ".", 50: "`",
+  ]
+
+  init?(event: NSEvent) {
+    guard !event.modifierFlags.intersection([.control, .command, .option]).isEmpty else {
+      return nil
+    }
+    let input = event.characters(byApplyingModifiers: [])?.lowercased() ?? ""
+    if input.utf8.count == 1, let byte = input.utf8.first, (33...126).contains(byte) {
+      self.init(input, event.modifierFlags)
+    } else if let fallback = Self.latinKeys[event.keyCode] {
+      self.init(fallback, event.modifierFlags)
+    } else {
+      return nil
+    }
+  }
+
+  var display: String {
+    var result = ""
+    if modifiers.contains(.control) { result += "⌃" }
+    if modifiers.contains(.option) { result += "⌥" }
+    if modifiers.contains(.shift) { result += "⇧" }
+    if modifiers.contains(.command) { result += "⌘" }
+    return result + key.uppercased()
+  }
+}
+
+struct Swatch: Identifiable {
+  /// Written to the settings, so it stays the same in every language.
+  let id: String
+  let name: InterfaceText
+  let color: NSColor
+
+  init(_ id: String, name: InterfaceText, _ hex: Int? = nil, dark: Int? = nil) {
+    self.id = id
+    self.name = name
+    guard let hex else {
+      color = .controlAccentColor
+      return
+    }
+    let light = Self.srgb(hex)
+    guard let dark else {
+      color = light
+      return
+    }
+    let darkColor = Self.srgb(dark)
+    color = NSColor(name: nil) { appearance in
+      appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? darkColor : light
+    }
+  }
+
+  private static func srgb(_ hex: Int) -> NSColor {
+    NSColor(
+      srgbRed: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255,
+      blue: CGFloat(hex & 255) / 255, alpha: 1)
+  }
+}
+
+@MainActor @Observable
+final class Preferences {
+  static let accents = [
+    Swatch("시스템", name: "System"), Swatch("비취", name: "Jade", 0x147C65, dark: 0x55D6B1),
+    Swatch("파랑", name: "Blue", 0x1677ED, dark: 0x74B6FF),
+    Swatch("남색", name: "Indigo", 0x5656D6, dark: 0xA8A3FF),
+    Swatch("보라", name: "Purple", 0x9651BF, dark: 0xDC9CFF),
+    Swatch("분홍", name: "Pink", 0xD84083, dark: 0xF995C5),
+    Swatch("빨강", name: "Red", 0xDC503D, dark: 0xFF9184),
+    Swatch("주황", name: "Orange", 0xDC8113, dark: 0xFFBB65),
+    Swatch("회색", name: "Gray", 0x656B74, dark: 0xB9C2D2),
+  ]
+  static let markers = [
+    Swatch("노랑", name: "Yellow", 0xFFCA23), Swatch("민트", name: "Mint", 0x44CFA1),
+    Swatch("파랑", name: "Blue", 0x55ACFF),
+    Swatch("보라", name: "Purple", 0xBC8AFF), Swatch("분홍", name: "Pink", 0xFF84BA),
+  ]
+
+  @ObservationIgnored let defaults: UserDefaults
+  @ObservationIgnored var shortcutsChanged: () -> Void = {}
+  @ObservationIgnored var languageChanged: () -> Void = {}
+  private var overrides: [String: Shortcut]
+  var accentID: String { didSet { defaults.set(accentID, forKey: "accent") } }
+  var markerID: String { didSet { defaults.set(markerID, forKey: "marker") } }
+  var recording: FolioAction?
+  var shortcutError: String?
+  var showFolders: Bool { didSet { defaults.set(showFolders, forKey: "showFolders") } }
+  var folderWidth: Double { didSet { defaults.set(folderWidth, forKey: "folderWidth") } }
+  var listWidth: Double { didSet { defaults.set(listWidth, forKey: "listWidth") } }
+
+  /// The mode a note opens in.
+  var defaultMode: DocumentMode {
+    didSet { defaults.set(defaultMode.rawValue, forKey: "defaultMode") }
+  }
+  var contentWidth: ContentWidth {
+    didSet { defaults.set(contentWidth.rawValue, forKey: "contentWidth") }
+  }
+  static let previewLineRange = 1...3
+  var previewLines: Int { didSet { defaults.set(previewLines, forKey: "previewLines") } }
+  var wrapsCode: Bool { didSet { defaults.set(wrapsCode, forKey: "wrapsCode") } }
+  var numbersCode: Bool { didSet { defaults.set(numbersCode, forKey: "numbersCode") } }
+
+  /// Nil follows the language of the Mac.
+  var language: String? {
+    didSet {
+      guard language != oldValue else { return }
+      defaults.set(language, forKey: "language")
+      // AppKit reads this at launch for its own panels and menu items.
+      if defaults === UserDefaults.standard {
+        defaults.set(language.map { [$0] }, forKey: "AppleLanguages")
+      }
+      Language.use(language)
+      languageChanged()
+    }
+  }
+
+  init(defaults: UserDefaults = .standard) {
+    self.defaults = defaults
+    let language = defaults.string(forKey: "language")
+    self.language = language
+    Language.use(language)
+    accentID = defaults.string(forKey: "accent") ?? "비취"
+    markerID = defaults.string(forKey: "marker") ?? "노랑"
+    showFolders = defaults.bool(forKey: "showFolders")
+    folderWidth = defaults.object(forKey: "folderWidth") as? Double ?? 223
+    listWidth = defaults.object(forKey: "listWidth") as? Double ?? 290
+    defaultMode = defaults.string(forKey: "defaultMode").flatMap(DocumentMode.init) ?? .reading
+    contentWidth = defaults.string(forKey: "contentWidth").flatMap(ContentWidth.init) ?? .normal
+    let lines = defaults.object(forKey: "previewLines") as? Int ?? 2
+    previewLines = min(
+      max(lines, Self.previewLineRange.lowerBound), Self.previewLineRange.upperBound)
+    wrapsCode = defaults.bool(forKey: "wrapsCode")
+    numbersCode = defaults.object(forKey: "numbersCode") as? Bool ?? true
+    overrides =
+      (defaults.data(forKey: "shortcuts").flatMap {
+        try? JSONDecoder().decode([String: Shortcut].self, from: $0)
+      }) ?? [:]
+  }
+
+  var accent: NSColor { Self.accents.first { $0.id == accentID }?.color ?? .controlAccentColor }
+  var tint: Color { Color(nsColor: accent) }
+  var marker: NSColor { Self.markers.first { $0.id == markerID }?.color ?? .systemYellow }
+  func shortcut(_ action: FolioAction) -> Shortcut { overrides[action.rawValue] ?? action.standard }
+  /// A key the user chose wins over a default that uses the same combination. The sidebar and
+  /// bold share a default: it is bold while something that can be made bold is selected.
+  func action(for key: Shortcut, formatting: Bool = false) -> FolioAction? {
+    if let chosen = FolioAction.allCases.first(where: { overrides[$0.rawValue] == key }) {
+      return chosen
+    }
+    let matches = FolioAction.allCases.filter { shortcut($0) == key }
+    if matches.count > 1, matches.contains(.bold) {
+      return formatting ? .bold : matches.first { $0 != .bold }
+    }
+    return matches.first ?? (key == Shortcut("s", [.control, .command]) ? .folders : nil)
+  }
+  func help(_ action: FolioAction) -> String { "\(action.title)  \(shortcut(action).display)" }
+
+  func assign(_ key: Shortcut, to action: FolioAction) {
+    if let conflict = FolioAction.allCases.first(where: {
+      $0 != action && shortcut($0) == key
+        && !(key == action.standard && key == $0.standard)
+    }) {
+      shortcutError = L("Already used by “\(conflict.title)”.")
+      return
+    }
+    let reserved = [
+      "⌘A", "⌘C", "⌘X", "⌘V", "⌘Z", "⇧⌘Z", "⌘Q", "⌥⌘H", "⌘M", "⌘W", "⌥⇧⌘V", "⌃⌘F",
+    ]
+    guard !reserved.contains(key.display) else {
+      shortcutError = L("A standard system command uses these keys.")
+      return
+    }
+    overrides[action.rawValue] = key == action.standard ? nil : key
+    persistKeys()
+  }
+
+  func resetAll() {
+    overrides.removeAll()
+    persistKeys()
+  }
+
+  private func persistKeys() {
+    recording = nil
+    shortcutError = nil
+    defaults.set(try? JSONEncoder().encode(overrides), forKey: "shortcuts")
+    shortcutsChanged()
+  }
+}
