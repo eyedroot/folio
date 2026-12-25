@@ -191,7 +191,7 @@ extension AppDelegate: NSMenuItemValidation {
     guard NSApp.keyWindow === mainWindow, workspace.search == nil, workspace.gallery == nil,
       mainWindow?.attachedSheet == nil
     else { return false }
-    if [.openNote, .openVault, .newNote, .newWorkbook].contains(action) {
+    if [.openNote, .openVault, .newVault, .newNote, .newWorkbook].contains(action) {
       return !workspace.switching
     }
     guard workspace.session != nil else { return false }
@@ -274,7 +274,7 @@ extension AppDelegate: NSMenuItemValidation {
       withTitle: L("Quit Folio"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"
     )
     let file = menu(L("File"))
-    add(file, [.newNote, .newWorkbook, .openVault, .openNote, .save, .history, .pin])
+    add(file, [.newNote, .newWorkbook, .newVault, .openVault, .openNote, .save, .history, .pin])
     file.addItem(.separator())
     file.addItem(
       withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"

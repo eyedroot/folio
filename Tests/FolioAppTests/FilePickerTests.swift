@@ -1,5 +1,6 @@
 import AppKit
 import FolioPanels
+import SwiftUI
 import UniformTypeIdentifiers
 import XCTest
 
@@ -57,13 +58,76 @@ import XCTest
 
   func testRequestRoundTripsSelectionAndInitialFolder() throws {
     let folder = URL(fileURLWithPath: "/tmp/folio-panel-tests", isDirectory: true)
-    for purpose: FileSelection in [.vault, .note, .parentFolder, .attachment] {
+    for purpose: FileSelection in [.vault, .newVault, .note, .parentFolder, .attachment] {
       let sent = FilePickerRequest(purpose: purpose, directory: folder)
       let received = try JSONDecoder().decode(
         FilePickerRequest.self, from: JSONEncoder().encode(sent))
       XCTAssertEqual(received.purpose, purpose)
       XCTAssertEqual(received.directory, folder)
     }
+  }
+
+  func testANewVaultNeverReplacesAFolder() async throws {
+    let domain = "FolioTests." + UUID().uuidString
+    let base = FileManager.default.temporaryDirectory.appending(path: domain)
+    try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    let model = Workspace(
+      preferences: Preferences(defaults: defaults), support: base.appending(path: "Support"),
+      isolated: true)
+    defer {
+      model.tearDown()
+      defaults.removePersistentDomain(forName: domain)
+      try? FileManager.default.removeItem(at: base)
+    }
+    let panel = FileSelection.newVault.chooser(directory: base)
+    XCTAssertFalse(panel is NSOpenPanel)
+    XCTAssertEqual(panel.prompt, "보관함 만들기")
+    let wanted = base.appending(path: "내 메모".decomposedStringWithCanonicalMapping)
+    let folder = try FileSelection.newVault.accept(wanted)
+    let names = try FileManager.default.contentsOfDirectory(atPath: base.path)
+    XCTAssertTrue(names.contains { $0.unicodeScalars.elementsEqual("내 메모".unicodeScalars) })
+
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1100, height: 720),
+      styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+    window.titlebarAppearsTransparent = true
+    window.contentView = NSHostingView(rootView: LibraryView(model: model))
+    window.orderBackOnBuiltInDisplay()
+    defer {
+      window.orderOut(nil)
+      window.contentView = nil
+    }
+    try await capture(window, "Welcome")
+    await model.start(folder)
+    for _ in 0..<100 where model.indexing { try await Task.sleep(for: .milliseconds(50)) }
+    try await capture(window, "NewVault")
+    XCTAssertEqual(model.name, "내 메모")
+    XCTAssertEqual(model.mode, .visual)
+    XCTAssertNil(model.notice)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path), [])
+
+    model.session?.edit("# 첫 메모\n")
+    let saved = await model.flush()
+    XCTAssertTrue(saved)
+    XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).count, 1)
+
+    let file = folder.appending(path: "note.md")
+    try Data("text".utf8).write(to: file)
+    XCTAssertThrowsError(try FileSelection.newVault.accept(wanted)) {
+      XCTAssertEqual(($0 as? CocoaError)?.code, .fileWriteFileExists)
+    }
+    XCTAssertEqual(try Data(contentsOf: file), Data("text".utf8))
+  }
+
+  private func capture(_ window: NSWindow, _ name: String) async throws {
+    guard let output = ProcessInfo.processInfo.environment["FOLIO_SNAPSHOTS"] else { return }
+    try await Task.sleep(for: .milliseconds(500))
+    let view = try XCTUnwrap(window.contentView)
+    let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+    view.cacheDisplay(in: view.bounds, to: bitmap)
+    try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+      .write(to: URL(filePath: output).appending(path: name + ".png"))
   }
 
   func testInvalidSelectionCannotBecomeAVault() {

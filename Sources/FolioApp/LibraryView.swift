@@ -131,18 +131,24 @@ struct LibraryView: View {
       Spacer()
       Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 104, height: 104)
       Text("Folio").font(.system(size: 34, weight: .bold, design: .rounded)).padding(.top, 10)
-      Text(L("Open a folder of Markdown notes or start in a new one."))
+      Text(L("A vault is a folder on your Mac that keeps your notes as Markdown files."))
         .font(.system(size: 15)).foregroundStyle(.secondary).padding(.top, 10)
-      Text(L("Obsidian vaults in iCloud Drive work as they are."))
-        .foregroundStyle(.secondary).padding(.top, 5)
       VStack(spacing: 12) {
+        Button {
+          model.chooseNewVault()
+        } label: {
+          Label(L("New Vault…"), systemImage: "plus").frame(width: 206, height: 26)
+        }.buttonStyle(.borderedProminent)
         Button {
           model.chooseVault()
         } label: {
           Label(L("Open Vault…"), systemImage: "folder").frame(width: 206, height: 26)
-        }.buttonStyle(.borderedProminent).controlSize(.large)
+        }.buttonStyle(.bordered)
+        Text(L("Obsidian vaults in iCloud Drive work as they are."))
+          .font(.system(size: 12)).foregroundStyle(.secondary)
         Button(L("Look at Example Notes")) { Task { await model.openExample() } }.buttonStyle(.link)
-      }.padding(.top, 32).disabled(model.switching)
+          .padding(.top, 10)
+      }.controlSize(.large).padding(.top, 32).disabled(model.switching)
       Spacer()
       Spacer()
     }
@@ -447,6 +453,7 @@ private struct VaultMenu: View {
   let model: Workspace
   var body: some View {
     Menu {
+      Button(L("New Vault…")) { model.chooseNewVault() }
       Button(L("Open Another Vault…")) { model.chooseVault() }
       Button(L("Show in Finder")) {
         if let vault = model.vault { NSWorkspace.shared.open(vault.root) }

@@ -219,7 +219,6 @@
 "New Folder" = "Új mappa";
 "Folder name" = "Mappa neve";
 "Location: {1}" = "Hely: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Nyisson meg egy Markdown-jegyzeteket tartalmazó mappát, vagy kezdjen egy újban.";
 "Obsidian vaults in iCloud Drive work as they are." = "Az iCloud Drive-on lévő Obsidian-tárolók változtatás nélkül használhatók.";
 "Open Vault…" = "Tároló megnyitása…";
 "Look at Example Notes" = "Példajegyzetek megtekintése";
@@ -565,3 +564,10 @@
 "Updates" = "Frissítések";
 "Check for updates automatically" = "Frissítések automatikus keresése";
 "Download updates automatically" = "Frissítések automatikus letöltése";
+"New Vault…" = "Új tároló…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "A tároló egy mappa a Macen, amely Markdown-fájlokként őrzi a jegyzeteit.";
+"My Notes" = "Saját jegyzetek";
+"Create Vault" = "Tároló létrehozása";
+"Choose a name and a location for the new vault." = "Válasszon nevet és helyet az új tárolónak.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Már létezik ilyen nevű mappa, és nem módosult. Válasszon másik nevet, vagy nyissa meg a mappát tárolóként.";
+"The vault could not be created. Choose another location." = "A tárolót nem sikerült létrehozni. Válasszon másik helyet.";

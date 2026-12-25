@@ -4,7 +4,8 @@ import FolioStrings
 import SwiftUI
 
 enum FolioAction: String, CaseIterable, Codable {
-  case preferences, openVault, newNote, newWorkbook, openNote, save, history, pin, quick, recent,
+  case preferences, openVault, newVault, newNote, newWorkbook, openNote, save, history, pin, quick,
+    recent,
     vaultSearch,
     folderSearch, folders, focus,
     preview, source
@@ -15,6 +16,7 @@ enum FolioAction: String, CaseIterable, Codable {
     switch self {
     case .preferences: L("Settings…")
     case .openVault: L("Open Vault…")
+    case .newVault: L("New Vault…")
     case .newNote: L("New Note")
     case .newWorkbook: L("New Spreadsheet…")
     case .openNote: L("Open File…")
@@ -71,6 +73,7 @@ enum FolioAction: String, CaseIterable, Codable {
     case .newWorkbook: Shortcut("n", [.command, .shift])
     case .openNote: Shortcut("o")
     case .openVault: Shortcut("o", [.command, .shift])
+    case .newVault: Shortcut("n", [.command, .option])
     case .save: Shortcut("s")
     case .history: Shortcut("h")
     case .pin: Shortcut("p", [.command, .shift])

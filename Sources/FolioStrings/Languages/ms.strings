@@ -219,7 +219,6 @@
 "New Folder" = "Folder Baharu";
 "Folder name" = "Nama folder";
 "Location: {1}" = "Lokasi: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Buka folder nota Markdown atau mulakan dalam folder baharu.";
 "Obsidian vaults in iCloud Drive work as they are." = "Peti besi Obsidian dalam iCloud Drive boleh terus digunakan.";
 "Open Vault…" = "Buka Peti Besi…";
 "Look at Example Notes" = "Lihat Contoh Nota";
@@ -565,3 +564,10 @@
 "Updates" = "Kemas Kini";
 "Check for updates automatically" = "Semak kemas kini secara automatik";
 "Download updates automatically" = "Muat turun kemas kini secara automatik";
+"New Vault…" = "Peti Besi Baharu…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Peti besi ialah folder pada Mac yang menyimpan nota anda sebagai fail Markdown.";
+"My Notes" = "Nota Saya";
+"Create Vault" = "Cipta Peti Besi";
+"Choose a name and a location for the new vault." = "Pilih nama dan lokasi untuk peti besi baharu.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Folder dengan nama ini sudah wujud dan tidak diubah. Pilih nama lain, atau buka folder itu sebagai peti besi.";
+"The vault could not be created. Choose another location." = "Peti besi tidak dapat dicipta. Pilih lokasi lain.";

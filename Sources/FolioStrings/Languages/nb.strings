@@ -219,7 +219,6 @@
 "New Folder" = "Ny mappe";
 "Folder name" = "Mappenavn";
 "Location: {1}" = "Plassering: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Åpne en mappe med Markdown-notater, eller start i en ny.";
 "Obsidian vaults in iCloud Drive work as they are." = "Obsidian-hvelv i iCloud Drive virker som de er.";
 "Open Vault…" = "Åpne hvelv…";
 "Look at Example Notes" = "Se eksempelnotater";
@@ -565,3 +564,10 @@
 "Updates" = "Oppdateringer";
 "Check for updates automatically" = "Se etter oppdateringer automatisk";
 "Download updates automatically" = "Last ned oppdateringer automatisk";
+"New Vault…" = "Nytt hvelv…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Et hvelv er en mappe på Macen som oppbevarer notatene dine som Markdown-filer.";
+"My Notes" = "Mine notater";
+"Create Vault" = "Opprett hvelv";
+"Choose a name and a location for the new vault." = "Velg et navn og en plassering for det nye hvelvet.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Det finnes allerede en mappe med dette navnet, og den er ikke endret. Velg et annet navn, eller åpne mappen som et hvelv.";
+"The vault could not be created. Choose another location." = "Hvelvet kunne ikke opprettes. Velg en annen plassering.";

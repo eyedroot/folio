@@ -219,7 +219,6 @@
 "New Folder" = "Нова папка";
 "Folder name" = "Назва папки";
 "Location: {1}" = "Місце: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Відкрийте папку з нотатками Markdown або почніть у новій.";
 "Obsidian vaults in iCloud Drive work as they are." = "Сховища Obsidian в iCloud Drive працюють без змін.";
 "Open Vault…" = "Відкрити сховище…";
 "Look at Example Notes" = "Переглянути приклади нотаток";
@@ -565,3 +564,10 @@
 "Updates" = "Оновлення";
 "Check for updates automatically" = "Автоматично перевіряти оновлення";
 "Download updates automatically" = "Автоматично завантажувати оновлення";
+"New Vault…" = "Нове сховище…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Сховище — це папка на Mac, у якій нотатки зберігаються як файли Markdown.";
+"My Notes" = "Мої нотатки";
+"Create Vault" = "Створити сховище";
+"Choose a name and a location for the new vault." = "Виберіть назву й розташування нового сховища.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Папка з такою назвою вже існує, її не змінено. Виберіть іншу назву або відкрийте цю папку як сховище.";
+"The vault could not be created. Choose another location." = "Не вдалося створити сховище. Виберіть інше розташування.";

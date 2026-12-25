@@ -219,7 +219,6 @@
 "New Folder" = "Thư mục mới";
 "Folder name" = "Tên thư mục";
 "Location: {1}" = "Vị trí: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Mở một thư mục ghi chú Markdown hoặc bắt đầu trong thư mục mới.";
 "Obsidian vaults in iCloud Drive work as they are." = "Kho Obsidian trong iCloud Drive dùng được nguyên trạng.";
 "Open Vault…" = "Mở kho…";
 "Look at Example Notes" = "Xem ghi chú mẫu";
@@ -565,3 +564,10 @@
 "Updates" = "Bản cập nhật";
 "Check for updates automatically" = "Tự động kiểm tra bản cập nhật";
 "Download updates automatically" = "Tự động tải về bản cập nhật";
+"New Vault…" = "Kho mới…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Kho là một thư mục trên máy Mac lưu ghi chú của bạn dưới dạng tệp Markdown.";
+"My Notes" = "Ghi chú của tôi";
+"Create Vault" = "Tạo kho";
+"Choose a name and a location for the new vault." = "Chọn tên và vị trí cho kho mới.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Thư mục có tên này đã tồn tại và không bị thay đổi. Hãy chọn tên khác hoặc mở thư mục đó làm kho.";
+"The vault could not be created. Choose another location." = "Không thể tạo kho. Hãy chọn vị trí khác.";

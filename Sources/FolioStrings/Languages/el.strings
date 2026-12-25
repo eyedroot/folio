@@ -219,7 +219,6 @@
 "New Folder" = "Νέος φάκελος";
 "Folder name" = "Όνομα φακέλου";
 "Location: {1}" = "Τοποθεσία: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Ανοίξτε έναν φάκελο με σημειώσεις Markdown ή ξεκινήστε σε νέο.";
 "Obsidian vaults in iCloud Drive work as they are." = "Οι κρύπτες Obsidian στο iCloud Drive λειτουργούν ως έχουν.";
 "Open Vault…" = "Άνοιγμα κρύπτης…";
 "Look at Example Notes" = "Δείτε παραδείγματα σημειώσεων";
@@ -565,3 +564,10 @@
 "Updates" = "Ενημερώσεις";
 "Check for updates automatically" = "Αυτόματος έλεγχος για ενημερώσεις";
 "Download updates automatically" = "Αυτόματη λήψη ενημερώσεων";
+"New Vault…" = "Νέα κρύπτη…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Η κρύπτη είναι ένας φάκελος στο Mac που φυλάσσει τις σημειώσεις σας ως αρχεία Markdown.";
+"My Notes" = "Οι σημειώσεις μου";
+"Create Vault" = "Δημιουργία κρύπτης";
+"Choose a name and a location for the new vault." = "Επιλέξτε όνομα και τοποθεσία για τη νέα κρύπτη.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Υπάρχει ήδη φάκελος με αυτό το όνομα και δεν άλλαξε. Επιλέξτε άλλο όνομα ή ανοίξτε τον φάκελο ως κρύπτη.";
+"The vault could not be created. Choose another location." = "Δεν ήταν δυνατή η δημιουργία της κρύπτης. Επιλέξτε άλλη τοποθεσία.";

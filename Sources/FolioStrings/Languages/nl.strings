@@ -219,7 +219,6 @@
 "New Folder" = "Nieuwe map";
 "Folder name" = "Mapnaam";
 "Location: {1}" = "Locatie: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Open een map met Markdown-notities of begin in een nieuwe.";
 "Obsidian vaults in iCloud Drive work as they are." = "Obsidian-kluizen in iCloud Drive werken zoals ze zijn.";
 "Open Vault…" = "Open kluis…";
 "Look at Example Notes" = "Bekijk voorbeeldnotities";
@@ -565,3 +564,10 @@
 "Updates" = "Updates";
 "Check for updates automatically" = "Zoek automatisch naar updates";
 "Download updates automatically" = "Download updates automatisch";
+"New Vault…" = "Nieuwe kluis…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Een kluis is een map op je Mac die je notities als Markdown-bestanden bewaart.";
+"My Notes" = "Mijn notities";
+"Create Vault" = "Maak kluis aan";
+"Choose a name and a location for the new vault." = "Kies een naam en een locatie voor de nieuwe kluis.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Er bestaat al een map met deze naam. Die is niet gewijzigd. Kies een andere naam of open de map als kluis.";
+"The vault could not be created. Choose another location." = "De kluis kan niet worden aangemaakt. Kies een andere locatie.";

@@ -32,7 +32,9 @@ A build you make yourself does not check for updates. The version from [GitHub R
 
 ## Opening a vault
 
-Choose a Markdown folder once with Open Vault and Folio remembers it. The next launch reopens the last vault with the same folder and note. Each vault remembers the note you read last.
+A vault is a folder that keeps your notes. If you have none yet, choose New Vault on the start screen, in the File menu or in the vault menu. Pick a name and a location, and Folio makes the folder and opens an empty note. The note becomes a file once you write in it. Folio never replaces an existing folder.
+
+If you already have Markdown notes, choose their folder once with Open Vault and Folio remembers it. The next launch reopens the last vault with the same folder and note. Each vault remembers the note you read last.
 
 Close Vault in the vault menu brings back the start screen on the next launch. If Folio loses access to the folder or cannot find it, choose the folder again.
 
@@ -40,7 +42,7 @@ Look at Example Notes creates a separate vault under Application Support. The sa
 
 | Action | Default shortcut |
 | --- | --- |
-| Open vault / open file | ⇧⌘O / ⌘O |
+| New vault / open vault / open file | ⌥⌘N / ⇧⌘O / ⌘O |
 | New note / new spreadsheet / save | ⌘N / ⇧⌘N / ⌘S |
 | Pin or unpin the note | ⇧⌘P |
 | Find note / find folder / recent notes | ⌘P / ⌘L / ⇧⌘E |

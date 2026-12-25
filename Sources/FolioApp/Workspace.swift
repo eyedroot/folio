@@ -161,6 +161,27 @@ final class Workspace {
     }
   }
 
+  func chooseNewVault() {
+    Task {
+      do {
+        if let url = try await filePicker.choose(.newVault) { await start(url) }
+      } catch CocoaError.fileWriteFileExists {
+        notice = L(
+          "A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault."
+        )
+      } catch {
+        notice = L("The vault could not be created. Choose another location.")
+      }
+    }
+  }
+
+  /// Opens a new vault with an empty note to write in. The note becomes a file once it has text.
+  func start(_ url: URL) async {
+    await connect(url)
+    guard vault?.root.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() else { return }
+    await newNote()
+  }
+
   func chooseFile() {
     Task {
       do {
@@ -934,6 +955,7 @@ final class Workspace {
     switch action {
     case .preferences: openSettings()
     case .openVault: chooseVault()
+    case .newVault: chooseNewVault()
     case .openNote: chooseFile()
     case .newNote: Task { await newNote() }
     case .newWorkbook:

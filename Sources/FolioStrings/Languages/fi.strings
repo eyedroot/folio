@@ -219,7 +219,6 @@
 "New Folder" = "Uusi kansio";
 "Folder name" = "Kansion nimi";
 "Location: {1}" = "Sijainti: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Avaa Markdown-muistiinpanojen kansio tai aloita uudessa.";
 "Obsidian vaults in iCloud Drive work as they are." = "iCloud Driven Obsidian-holvit toimivat sellaisinaan.";
 "Open Vault…" = "Avaa holvi…";
 "Look at Example Notes" = "Tutustu esimerkkimuistiinpanoihin";
@@ -565,3 +564,10 @@
 "Updates" = "Päivitykset";
 "Check for updates automatically" = "Etsi päivityksiä automaattisesti";
 "Download updates automatically" = "Lataa päivitykset automaattisesti";
+"New Vault…" = "Uusi holvi…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Holvi on Macissa oleva kansio, jossa muistiinpanosi säilyvät Markdown-tiedostoina.";
+"My Notes" = "Omat muistiinpanot";
+"Create Vault" = "Luo holvi";
+"Choose a name and a location for the new vault." = "Valitse uudelle holville nimi ja sijainti.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Tämänniminen kansio on jo olemassa, eikä sitä muutettu. Valitse toinen nimi tai avaa kansio holvina.";
+"The vault could not be created. Choose another location." = "Holvia ei voitu luoda. Valitse toinen sijainti.";

@@ -219,7 +219,6 @@
 "New Folder" = "Nuova cartella";
 "Folder name" = "Nome della cartella";
 "Location: {1}" = "Posizione: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Apri una cartella di note Markdown o inizia in una nuova.";
 "Obsidian vaults in iCloud Drive work as they are." = "Le casseforti di Obsidian in iCloud Drive funzionano così come sono.";
 "Open Vault…" = "Apri cassaforte…";
 "Look at Example Notes" = "Guarda le note di esempio";
@@ -565,3 +564,10 @@
 "Updates" = "Aggiornamenti";
 "Check for updates automatically" = "Verifica automaticamente gli aggiornamenti";
 "Download updates automatically" = "Scarica automaticamente gli aggiornamenti";
+"New Vault…" = "Nuova cassaforte…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Una cassaforte è una cartella del Mac che conserva le note come file Markdown.";
+"My Notes" = "Le mie note";
+"Create Vault" = "Crea cassaforte";
+"Choose a name and a location for the new vault." = "Scegli un nome e una posizione per la nuova cassaforte.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Esiste già una cartella con questo nome e non è stata modificata. Scegli un altro nome o apri la cartella come cassaforte.";
+"The vault could not be created. Choose another location." = "Impossibile creare la cassaforte. Scegli un’altra posizione.";

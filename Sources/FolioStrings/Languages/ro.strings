@@ -219,7 +219,6 @@
 "New Folder" = "Dosar nou";
 "Folder name" = "Numele dosarului";
 "Location: {1}" = "Locație: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Deschideți un dosar cu notițe Markdown sau începeți într-unul nou.";
 "Obsidian vaults in iCloud Drive work as they are." = "Seifurile Obsidian din iCloud Drive funcționează ca atare.";
 "Open Vault…" = "Deschideți seiful…";
 "Look at Example Notes" = "Vedeți notițele exemplu";
@@ -565,3 +564,10 @@
 "Updates" = "Actualizări";
 "Check for updates automatically" = "Caută automat actualizări";
 "Download updates automatically" = "Descarcă automat actualizările";
+"New Vault…" = "Seif nou…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Un seif este un dosar de pe Mac care păstrează notițele ca fișiere Markdown.";
+"My Notes" = "Notițele mele";
+"Create Vault" = "Creați seiful";
+"Choose a name and a location for the new vault." = "Alegeți un nume și un loc pentru noul seif.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Există deja un dosar cu acest nume și nu a fost modificat. Alegeți alt nume sau deschideți dosarul ca seif.";
+"The vault could not be created. Choose another location." = "Seiful nu a putut fi creat. Alegeți alt loc.";

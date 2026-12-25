@@ -190,7 +190,10 @@ private struct ShortcutSettings: View {
   private static let groups: [(String, [FolioAction])] = [
     (
       L("Files and Vault"),
-      [.newNote, .newWorkbook, .openNote, .openVault, .save, .history, .pin, .preferences]
+      [
+        .newNote, .newWorkbook, .openNote, .newVault, .openVault, .save, .history, .pin,
+        .preferences,
+      ]
     ),
     (
       L("View and Navigate"),

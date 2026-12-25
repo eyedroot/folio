@@ -219,7 +219,6 @@
 "New Folder" = "Ny mappe";
 "Folder name" = "Mappens navn";
 "Location: {1}" = "Placering: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Åbn en mappe med Markdown-noter, eller start i en ny.";
 "Obsidian vaults in iCloud Drive work as they are." = "Obsidian-bokse i iCloud Drive virker, som de er.";
 "Open Vault…" = "Åbn boks…";
 "Look at Example Notes" = "Se eksempelnoter";
@@ -565,3 +564,10 @@
 "Updates" = "Opdateringer";
 "Check for updates automatically" = "Søg automatisk efter opdateringer";
 "Download updates automatically" = "Hent opdateringer automatisk";
+"New Vault…" = "Ny boks…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "En boks er en mappe på din Mac, der opbevarer dine noter som Markdown-filer.";
+"My Notes" = "Mine noter";
+"Create Vault" = "Opret boks";
+"Choose a name and a location for the new vault." = "Vælg et navn og en placering til den nye boks.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Der findes allerede en mappe med dette navn, og den er ikke ændret. Vælg et andet navn, eller åbn mappen som en boks.";
+"The vault could not be created. Choose another location." = "Boksen kunne ikke oprettes. Vælg en anden placering.";

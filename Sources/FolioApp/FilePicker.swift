@@ -4,7 +4,7 @@ import FolioStrings
 
 @MainActor final class FilePicker {
   private var worker: Process?
-  private var panel: NSOpenPanel?
+  private var panel: NSSavePanel?
   private var requestID: UUID?
 
   func choose(_ purpose: FileSelection, directory: URL? = nil) async throws -> URL? {
@@ -31,7 +31,7 @@ import FolioStrings
     let helpers = Bundle.main.bundleURL.appending(path: "Contents/Helpers")
     let binary = helpers.appending(path: "FolioPicker.app/Contents/MacOS/FolioPicker")
     if !FileManager.default.isExecutableFile(atPath: binary.path) {
-      return await chooseInProcess(purpose, directory: directory, id: id)
+      return try await chooseInProcess(purpose, directory: directory, id: id)
     }
     let process = Process()
     let input = Pipe()
@@ -57,6 +57,9 @@ import FolioStrings
       Result {
         let data = try output.fileHandleForReading.readToEnd()
         process.waitUntilExit()
+        if process.terminationStatus == FilePickerRequest.folderExists {
+          throw CocoaError(.fileWriteFileExists)
+        }
         guard process.terminationStatus == 0 else { throw CocoaError(.fileReadUnknown) }
         return data
       }
@@ -66,14 +69,16 @@ import FolioStrings
     return try Self.resolveSelection(data)
   }
 
-  private func chooseInProcess(_ purpose: FileSelection, directory: URL?, id: UUID) async -> URL? {
-    let panel = purpose.panel(directory: directory)
+  private func chooseInProcess(_ purpose: FileSelection, directory: URL?, id: UUID) async throws
+    -> URL?
+  {
+    let panel = purpose.chooser(directory: directory)
     self.panel = panel
     let response = await withCheckedContinuation { continuation in
       panel.begin { continuation.resume(returning: $0) }
     }
     guard requestID == id, !Task.isCancelled, response == .OK else { return nil }
-    return panel.url
+    return try panel.url.map(purpose.accept)
   }
 
   static func resolveSelection(_ data: Data) throws -> URL {

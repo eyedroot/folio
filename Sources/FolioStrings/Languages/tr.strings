@@ -219,7 +219,6 @@
 "New Folder" = "Yeni Klasör";
 "Folder name" = "Klasör adı";
 "Location: {1}" = "Konum: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Markdown notları içeren bir klasör açın veya yeni bir klasörde başlayın.";
 "Obsidian vaults in iCloud Drive work as they are." = "iCloud Drive’daki Obsidian kasaları olduğu gibi çalışır.";
 "Open Vault…" = "Kasa Aç…";
 "Look at Example Notes" = "Örnek Notlara Bak";
@@ -565,3 +564,10 @@
 "Updates" = "Güncellemeler";
 "Check for updates automatically" = "Güncellemeleri otomatik olarak denetle";
 "Download updates automatically" = "Güncellemeleri otomatik olarak indir";
+"New Vault…" = "Yeni Kasa…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Kasa, notlarınızı Markdown dosyaları olarak saklayan, Mac’inizdeki bir klasördür.";
+"My Notes" = "Notlarım";
+"Create Vault" = "Kasa Yarat";
+"Choose a name and a location for the new vault." = "Yeni kasa için bir ad ve konum seçin.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Bu adda bir klasör zaten var ve değiştirilmedi. Başka bir ad seçin veya klasörü kasa olarak açın.";
+"The vault could not be created. Choose another location." = "Kasa yaratılamadı. Başka bir konum seçin.";

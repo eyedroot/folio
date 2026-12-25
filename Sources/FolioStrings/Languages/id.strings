@@ -219,7 +219,6 @@
 "New Folder" = "Folder Baru";
 "Folder name" = "Nama folder";
 "Location: {1}" = "Lokasi: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Buka folder catatan Markdown atau mulai di folder baru.";
 "Obsidian vaults in iCloud Drive work as they are." = "Brankas Obsidian di iCloud Drive dapat langsung digunakan.";
 "Open Vault…" = "Buka Brankas…";
 "Look at Example Notes" = "Lihat Contoh Catatan";
@@ -565,3 +564,10 @@
 "Updates" = "Pembaruan";
 "Check for updates automatically" = "Periksa pembaruan secara otomatis";
 "Download updates automatically" = "Unduh pembaruan secara otomatis";
+"New Vault…" = "Brankas Baru…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Brankas adalah folder di Mac yang menyimpan catatan Anda sebagai file Markdown.";
+"My Notes" = "Catatan Saya";
+"Create Vault" = "Buat Brankas";
+"Choose a name and a location for the new vault." = "Pilih nama dan lokasi untuk brankas baru.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Folder dengan nama ini sudah ada dan tidak diubah. Pilih nama lain, atau buka folder tersebut sebagai brankas.";
+"The vault could not be created. Choose another location." = "Brankas tidak dapat dibuat. Pilih lokasi lain.";

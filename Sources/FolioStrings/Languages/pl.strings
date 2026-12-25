@@ -219,7 +219,6 @@
 "New Folder" = "Nowy folder";
 "Folder name" = "Nazwa folderu";
 "Location: {1}" = "Położenie: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Otwórz folder z notatkami Markdown lub zacznij w nowym.";
 "Obsidian vaults in iCloud Drive work as they are." = "Sejfy Obsidian w iCloud Drive działają bez zmian.";
 "Open Vault…" = "Otwórz sejf…";
 "Look at Example Notes" = "Zobacz przykładowe notatki";
@@ -565,3 +564,10 @@
 "Updates" = "Uaktualnienia";
 "Check for updates automatically" = "Automatycznie sprawdzaj uaktualnienia";
 "Download updates automatically" = "Automatycznie pobieraj uaktualnienia";
+"New Vault…" = "Nowy sejf…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Sejf to folder na Macu, który przechowuje notatki jako pliki Markdown.";
+"My Notes" = "Moje notatki";
+"Create Vault" = "Utwórz sejf";
+"Choose a name and a location for the new vault." = "Wybierz nazwę i położenie nowego sejfu.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Folder o tej nazwie już istnieje i nie został zmieniony. Wybierz inną nazwę lub otwórz ten folder jako sejf.";
+"The vault could not be created. Choose another location." = "Nie udało się utworzyć sejfu. Wybierz inne położenie.";

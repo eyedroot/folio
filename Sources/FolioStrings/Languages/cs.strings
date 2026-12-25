@@ -219,7 +219,6 @@
 "New Folder" = "Nová složka";
 "Folder name" = "Název složky";
 "Location: {1}" = "Umístění: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Otevřete složku s poznámkami Markdown nebo začněte v nové.";
 "Obsidian vaults in iCloud Drive work as they are." = "Trezory Obsidian na iCloud Drive fungují tak, jak jsou.";
 "Open Vault…" = "Otevřít trezor…";
 "Look at Example Notes" = "Prohlédnout ukázkové poznámky";
@@ -565,3 +564,10 @@
 "Updates" = "Aktualizace";
 "Check for updates automatically" = "Automaticky vyhledávat aktualizace";
 "Download updates automatically" = "Automaticky stahovat aktualizace";
+"New Vault…" = "Nový trezor…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Trezor je složka v Macu, která uchovává vaše poznámky jako soubory Markdown.";
+"My Notes" = "Moje poznámky";
+"Create Vault" = "Vytvořit trezor";
+"Choose a name and a location for the new vault." = "Vyberte název a umístění nového trezoru.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Složka s tímto názvem už existuje a nebyla změněna. Vyberte jiný název nebo složku otevřete jako trezor.";
+"The vault could not be created. Choose another location." = "Trezor se nepodařilo vytvořit. Vyberte jiné umístění.";

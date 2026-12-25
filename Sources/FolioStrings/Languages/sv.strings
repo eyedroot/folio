@@ -219,7 +219,6 @@
 "New Folder" = "Ny mapp";
 "Folder name" = "Mappens namn";
 "Location: {1}" = "Plats: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Öppna en mapp med Markdown-anteckningar eller börja i en ny.";
 "Obsidian vaults in iCloud Drive work as they are." = "Obsidian-valv i iCloud Drive fungerar som de är.";
 "Open Vault…" = "Öppna valv…";
 "Look at Example Notes" = "Titta på exempelanteckningar";
@@ -565,3 +564,10 @@
 "Updates" = "Uppdateringar";
 "Check for updates automatically" = "Sök automatiskt efter uppdateringar";
 "Download updates automatically" = "Hämta uppdateringar automatiskt";
+"New Vault…" = "Nytt valv…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Ett valv är en mapp på din Mac där anteckningarna sparas som Markdown-filer.";
+"My Notes" = "Mina anteckningar";
+"Create Vault" = "Skapa valv";
+"Choose a name and a location for the new vault." = "Välj ett namn och en plats för det nya valvet.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Det finns redan en mapp med det här namnet och den har inte ändrats. Välj ett annat namn eller öppna mappen som ett valv.";
+"The vault could not be created. Choose another location." = "Valvet kunde inte skapas. Välj en annan plats.";

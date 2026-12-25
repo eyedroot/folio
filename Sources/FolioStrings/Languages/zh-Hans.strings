@@ -219,7 +219,6 @@
 "New Folder" = "新建文件夹";
 "Folder name" = "文件夹名称";
 "Location: {1}" = "位置：{1}";
-"Open a folder of Markdown notes or start in a new one." = "打开一个 Markdown 笔记文件夹，或在新文件夹中开始。";
 "Obsidian vaults in iCloud Drive work as they are." = "iCloud Drive 中的 Obsidian 仓库可直接使用。";
 "Open Vault…" = "打开仓库…";
 "Look at Example Notes" = "查看示例笔记";
@@ -565,3 +564,10 @@
 "Updates" = "更新";
 "Check for updates automatically" = "自动检查更新";
 "Download updates automatically" = "自动下载更新";
+"New Vault…" = "新建仓库…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "仓库是 Mac 上的一个文件夹，将笔记保存为 Markdown 文件。";
+"My Notes" = "我的笔记";
+"Create Vault" = "创建仓库";
+"Choose a name and a location for the new vault." = "请选择新仓库的名称和位置。";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "已有同名文件夹，未作更改。请选择其他名称，或将该文件夹作为仓库打开。";
+"The vault could not be created. Choose another location." = "无法创建仓库。请选择其他位置。";

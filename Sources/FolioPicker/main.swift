@@ -22,16 +22,19 @@ func run() -> Never {
   let app = NSApplication.shared
   app.setActivationPolicy(.accessory)
   app.finishLaunching()
-  let panel = request.purpose.panel(directory: request.directory)
+  let panel = request.purpose.chooser(directory: request.directory)
   app.activate(ignoringOtherApps: true)
   let response = withExtendedLifetime(parentExit) { panel.runModal() }
-  guard response == .OK, let url = panel.url else { exit(0) }
+  guard response == .OK, let chosen = panel.url else { exit(0) }
   do {
+    let url = try request.purpose.accept(chosen)
     // The parent creates a persistent bookmark only when it opens a vault.
     let bookmark = try url.bookmarkData(
       options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
     try FileHandle.standardOutput.write(contentsOf: bookmark)
     exit(0)
+  } catch CocoaError.fileWriteFileExists {
+    exit(FilePickerRequest.folderExists)
   } catch { exit(1) }
 }
 

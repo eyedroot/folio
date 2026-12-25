@@ -219,7 +219,6 @@
 "New Folder" = "Nova pasta";
 "Folder name" = "Nome da pasta";
 "Location: {1}" = "Localização: {1}";
-"Open a folder of Markdown notes or start in a new one." = "Abra uma pasta de notas Markdown ou comece numa nova.";
 "Obsidian vaults in iCloud Drive work as they are." = "Os cofres do Obsidian no iCloud Drive funcionam tal como estão.";
 "Open Vault…" = "Abrir cofre…";
 "Look at Example Notes" = "Ver notas de exemplo";
@@ -565,3 +564,10 @@
 "Updates" = "Atualizações";
 "Check for updates automatically" = "Procurar atualizações automaticamente";
 "Download updates automatically" = "Descarregar atualizações automaticamente";
+"New Vault…" = "Novo cofre…";
+"A vault is a folder on your Mac that keeps your notes as Markdown files." = "Um cofre é uma pasta no Mac que guarda as suas notas como ficheiros Markdown.";
+"My Notes" = "As minhas notas";
+"Create Vault" = "Criar cofre";
+"Choose a name and a location for the new vault." = "Escolha um nome e uma localização para o novo cofre.";
+"A folder with this name already exists and was not changed. Choose another name, or open the folder as a vault." = "Já existe uma pasta com este nome e não foi alterada. Escolha outro nome ou abra a pasta como cofre.";
+"The vault could not be created. Choose another location." = "Não foi possível criar o cofre. Escolha outra localização.";
