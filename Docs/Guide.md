@@ -6,7 +6,7 @@ English | [한국어](Guide.ko.md)
 
 ## Build and run
 
-You need macOS 15 or later, Swift 6.2 or later and Xcode. The first build downloads Swift Markdown, cmark and ZIPFoundation.
+You need macOS 15 or later, Swift 6.2 or later and Xcode. The first build downloads Swift Markdown, cmark, ZIPFoundation and Sparkle.
 
 ```sh
 make test
@@ -18,6 +18,17 @@ make run
 - `make debug` creates `dist/debug/Folio.app`.
 - `open Package.swift` opens the project in Xcode. Use the bundle to test the app icon and the built-in CLI.
 - `make benchmark` measures indexing and search with 10,000 synthetic notes in a temporary folder and deletes them afterwards.
+
+## Updates
+
+Folio has no published release yet, and a build you make yourself does not check for updates. A released version works like this:
+
+- Folio looks for a new version once a day and shows its changes in a window. You can install it, skip it or decide later. A checkbox in the window downloads and installs later versions by itself.
+- While a new version waits, an Update button stays beside the vault's name. Click it to open the window again.
+- Choose Folio > Check for Updates… to check at once. Settings > View and Appearance turns the daily check and the automatic download on or off.
+- The check reads a file from GitHub. It sends no notes and no information about your Mac beyond the request itself.
+
+[Releasing Folio](Releasing.md) describes how to publish a version.
 
 ## Opening a vault
 

@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude 可以將其製作的 Artifact（例如在 Claude Code 中）儲存到這個儲存庫。它們會以完整頁面開啟，並在筆記列表中顯示 claude 標記。儲存需要讀寫權限。";
 "Save an artifact or web page" = "儲存 Artifact 或網頁";
 "Artifact made with Claude" = "以 Claude 製作的 Artifact";
+"Check for Updates…" = "檢查更新項目…";
+"Update" = "更新";
+"Folio {1} is available" = "Folio {1} 可供使用";
+"Updates" = "更新項目";
+"Check for updates automatically" = "自動檢查更新項目";
+"Download updates automatically" = "自動下載更新項目";

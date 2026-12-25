@@ -13,6 +13,7 @@ let package = Package(
   dependencies: [
     .package(url: "https://github.com/swiftlang/swift-markdown.git", exact: "0.9.0"),
     .package(url: "https://github.com/weichsel/ZIPFoundation.git", exact: "0.9.21"),
+    .package(url: "https://github.com/sparkle-project/Sparkle.git", exact: "2.11.1"),
   ],
   targets: [
     .target(name: "FolioStrings", resources: [.copy("Languages")]),
@@ -32,6 +33,7 @@ let package = Package(
       name: "FolioApp",
       dependencies: [
         "FolioCore", "FolioEditor", "FolioAgent", "FolioPanels", "FolioSheets", "FolioStrings",
+        .product(name: "Sparkle", package: "Sparkle"),
       ],
       resources: [.copy("Mermaid")]),
     .testTarget(name: "FolioStringsTests", dependencies: ["FolioStrings"]),

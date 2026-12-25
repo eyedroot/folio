@@ -20,6 +20,6 @@ smoke: build
 
 lint:
 	xcrun swift-format lint --strict --recursive Sources Tests Package.swift
-	bash -n Scripts/bundle.sh
+	bash -n Scripts/bundle.sh Scripts/release.sh
 	plutil -lint Resources/Info.plist
 	python3 -B Scripts/strings.py

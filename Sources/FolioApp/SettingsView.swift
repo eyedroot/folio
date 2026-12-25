@@ -76,7 +76,7 @@ struct SettingsView: View {
             .fixedSize(horizontal: false, vertical: true)
         }.padding(.horizontal, 24).padding(.top, 26).padding(.bottom, 4)
         switch page {
-        case .colors: ColorSettings(prefs: prefs)
+        case .colors: ColorSettings(prefs: prefs, updates: model.updates)
         case .agent: AgentSettings(model: model, installer: installer)
         case .keys: ShortcutSettings(prefs: prefs)
         case .history: HistorySettings(model: model)
@@ -91,6 +91,7 @@ struct SettingsView: View {
 
 private struct ColorSettings: View {
   @Bindable var prefs: Preferences
+  @Bindable var updates: Updates
   var body: some View {
     Form {
       Section {
@@ -142,6 +143,14 @@ private struct ColorSettings: View {
             Color(nsColor: prefs.marker).opacity(0.46), in: RoundedRectangle(cornerRadius: 3))
           Text(L("link to a note")).foregroundStyle(prefs.tint).underline()
         }.font(.system(size: NoteTypography.body)).padding(.vertical, 8)
+      }
+      if updates.isActive {
+        Section(L("Updates")) {
+          Toggle(L("Check for updates automatically"), isOn: $updates.checksAutomatically)
+          Toggle(L("Download updates automatically"), isOn: $updates.downloadsAutomatically)
+            .disabled(!updates.checksAutomatically)
+          Button(L("Check for Updates…")) { updates.check() }
+        }
       }
     }.formStyle(.grouped).scrollContentBackground(.hidden)
   }

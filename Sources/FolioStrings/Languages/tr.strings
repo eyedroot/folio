@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude, örneğin Claude Code’da oluşturduğu artifact’leri bu kasaya kaydedebilir. Tam sayfa olarak açılırlar ve not listesinde claude rozeti taşırlar. Kaydetmek için okuma ve yazma erişimi gerekir.";
 "Save an artifact or web page" = "Artifact veya web sayfası kaydet";
 "Artifact made with Claude" = "Claude ile oluşturulan artifact";
+"Check for Updates…" = "Güncellemeleri Denetle…";
+"Update" = "Güncelle";
+"Folio {1} is available" = "Folio {1} kullanılabilir";
+"Updates" = "Güncellemeler";
+"Check for updates automatically" = "Güncellemeleri otomatik olarak denetle";
+"Download updates automatically" = "Güncellemeleri otomatik olarak indir";

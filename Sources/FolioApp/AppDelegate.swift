@@ -68,6 +68,7 @@ extension AppDelegate: NSMenuItemValidation {
       workspace.refresh()
     }
     workspace.openSettings = { [weak self] in self?.openSettings() }
+    workspace.updates.start()
     buildMenu()
     eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       guard let self else { return event }
@@ -208,6 +209,8 @@ extension AppDelegate: NSMenuItemValidation {
     return true
   }
 
+  @objc private func checkForUpdates() { workspace.updates.check() }
+
   @objc private func execute(_ sender: NSMenuItem) {
     guard let id = sender.representedObject as? String, let action = FolioAction(rawValue: id)
     else { return }
@@ -245,6 +248,11 @@ extension AppDelegate: NSMenuItemValidation {
       withTitle: L("About Folio"),
       action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
       keyEquivalent: "")
+    if workspace.updates.isActive {
+      app.addItem(
+        withTitle: L("Check for Updates…"), action: #selector(checkForUpdates), keyEquivalent: ""
+      ).target = self
+    }
     app.addItem(.separator())
     add(app, [.preferences])
     app.addItem(.separator())

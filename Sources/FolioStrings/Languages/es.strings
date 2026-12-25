@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude puede guardar en este baúl los artefactos que crea, por ejemplo en Claude Code. Se abren como páginas completas y llevan la etiqueta claude en la lista de notas. Para guardarlos se necesita acceso de lectura y escritura.";
 "Save an artifact or web page" = "Guardar un artefacto o una página web";
 "Artifact made with Claude" = "Artefacto creado con Claude";
+"Check for Updates…" = "Buscar actualizaciones…";
+"Update" = "Actualizar";
+"Folio {1} is available" = "Folio {1} está disponible";
+"Updates" = "Actualizaciones";
+"Check for updates automatically" = "Buscar actualizaciones automáticamente";
+"Download updates automatically" = "Descargar actualizaciones automáticamente";

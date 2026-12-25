@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude có thể lưu vào kho này các artifact do nó tạo, ví dụ trong Claude Code. Chúng mở thành trang đầy đủ và có huy hiệu claude trong danh sách ghi chú. Cần quyền đọc và ghi để lưu.";
 "Save an artifact or web page" = "Lưu artifact hoặc trang web";
 "Artifact made with Claude" = "Artifact được tạo bằng Claude";
+"Check for Updates…" = "Kiểm tra bản cập nhật…";
+"Update" = "Cập nhật";
+"Folio {1} is available" = "Đã có Folio {1}";
+"Updates" = "Bản cập nhật";
+"Check for updates automatically" = "Tự động kiểm tra bản cập nhật";
+"Download updates automatically" = "Tự động tải về bản cập nhật";

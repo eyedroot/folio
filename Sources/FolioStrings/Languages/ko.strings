@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude Code 등에서 Claude가 만든 아티팩트를 이 보관함에 저장할 수 있습니다. 전체 페이지로 열리고 메모 목록에 claude 배지가 표시됩니다. 저장하려면 ‘읽기 및 쓰기’ 권한이 필요합니다.";
 "Save an artifact or web page" = "아티팩트나 웹페이지 저장";
 "Artifact made with Claude" = "Claude로 만든 아티팩트";
+"Check for Updates…" = "업데이트 확인…";
+"Update" = "업데이트";
+"Folio {1} is available" = "Folio {1} 버전을 사용할 수 있습니다";
+"Updates" = "업데이트";
+"Check for updates automatically" = "자동으로 업데이트 확인";
+"Download updates automatically" = "자동으로 업데이트 다운로드";

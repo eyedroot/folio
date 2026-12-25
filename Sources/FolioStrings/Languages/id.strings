@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude dapat menyimpan artefak yang dibuatnya, misalnya di Claude Code, ke brankas ini. Artefak dibuka sebagai halaman penuh dan memiliki lencana claude di daftar catatan. Menyimpan memerlukan akses baca dan tulis.";
 "Save an artifact or web page" = "Simpan artefak atau halaman web";
 "Artifact made with Claude" = "Artefak yang dibuat dengan Claude";
+"Check for Updates…" = "Periksa Pembaruan…";
+"Update" = "Perbarui";
+"Folio {1} is available" = "Folio {1} tersedia";
+"Updates" = "Pembaruan";
+"Check for updates automatically" = "Periksa pembaruan secara otomatis";
+"Download updates automatically" = "Unduh pembaruan secara otomatis";

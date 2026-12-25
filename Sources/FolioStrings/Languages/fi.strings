@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude voi tallentaa tähän holviin esimerkiksi Claude Codessa tekemänsä artefaktit. Ne avautuvat kokonaisina sivuina, ja muistiinpanoluettelossa niillä on claude-merkki. Tallentaminen vaatii luku- ja kirjoitusoikeuden.";
 "Save an artifact or web page" = "Tallenna artefakti tai verkkosivu";
 "Artifact made with Claude" = "Claudella tehty artefakti";
+"Check for Updates…" = "Etsi päivityksiä…";
+"Update" = "Päivitä";
+"Folio {1} is available" = "Folio {1} on saatavilla";
+"Updates" = "Päivitykset";
+"Check for updates automatically" = "Etsi päivityksiä automaattisesti";
+"Download updates automatically" = "Lataa päivitykset automaattisesti";

@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude может сохранять в этом хранилище артефакты, которые создает, например в Claude Code. Они открываются на всю страницу и отмечены значком claude в списке заметок. Для сохранения нужен доступ для чтения и записи.";
 "Save an artifact or web page" = "Сохранить артефакт или веб-страницу";
 "Artifact made with Claude" = "Артефакт, созданный в Claude";
+"Check for Updates…" = "Проверить обновления…";
+"Update" = "Обновить";
+"Folio {1} is available" = "Доступна версия Folio {1}";
+"Updates" = "Обновления";
+"Check for updates automatically" = "Автоматически проверять обновления";
+"Download updates automatically" = "Автоматически загружать обновления";

@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude kan gemme de artefakter, den laver, f.eks. i Claude Code, i denne boks. De åbnes som hele sider og har et claude-mærke på notelisten. Lagring kræver læse- og skriveadgang.";
 "Save an artifact or web page" = "Gem en artefakt eller webside";
 "Artifact made with Claude" = "Artefakt lavet med Claude";
+"Check for Updates…" = "Søg efter opdateringer…";
+"Update" = "Opdater";
+"Folio {1} is available" = "Folio {1} er tilgængelig";
+"Updates" = "Opdateringer";
+"Check for updates automatically" = "Søg automatisk efter opdateringer";
+"Download updates automatically" = "Hent opdateringer automatisk";

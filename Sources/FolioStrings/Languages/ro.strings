@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude poate salva în acest seif artefactele pe care le creează, de exemplu în Claude Code. Acestea se deschid ca pagini întregi și au o insignă claude în lista de notițe. Pentru salvare este necesar accesul de citire și scriere.";
 "Save an artifact or web page" = "Salvează un artefact sau o pagină web";
 "Artifact made with Claude" = "Artefact creat cu Claude";
+"Check for Updates…" = "Căutați actualizări…";
+"Update" = "Actualizați";
+"Folio {1} is available" = "Folio {1} este disponibil";
+"Updates" = "Actualizări";
+"Check for updates automatically" = "Caută automat actualizări";
+"Download updates automatically" = "Descarcă automat actualizările";

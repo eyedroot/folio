@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude kan de artefacten die het maakt, bijvoorbeeld in Claude Code, in deze kluis bewaren. Ze openen als volledige pagina en hebben een claude-badge in de notitielijst. Voor bewaren is lees- en schrijftoegang nodig.";
 "Save an artifact or web page" = "Bewaar een artefact of webpagina";
 "Artifact made with Claude" = "Artefact gemaakt met Claude";
+"Check for Updates…" = "Zoek naar updates…";
+"Update" = "Werk bij";
+"Folio {1} is available" = "Folio {1} is beschikbaar";
+"Updates" = "Updates";
+"Check for updates automatically" = "Zoek automatisch naar updates";
+"Download updates automatically" = "Download updates automatisch";

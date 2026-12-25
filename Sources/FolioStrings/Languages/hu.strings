@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "A Claude ebbe a tárolóba mentheti az általa, például a Claude Code-ban készített artefaktumokat. Teljes oldalként nyílnak meg, és claude jelvény látható rajtuk a jegyzetlistában. A mentéshez olvasási és írási hozzáférés szükséges.";
 "Save an artifact or web page" = "Artefaktum vagy weboldal mentése";
 "Artifact made with Claude" = "Claude segítségével készült artefaktum";
+"Check for Updates…" = "Frissítések keresése…";
+"Update" = "Frissítés";
+"Folio {1} is available" = "Elérhető a Folio {1}";
+"Updates" = "Frissítések";
+"Check for updates automatically" = "Frissítések automatikus keresése";
+"Download updates automatically" = "Frissítések automatikus letöltése";

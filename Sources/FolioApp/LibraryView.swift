@@ -228,8 +228,11 @@ private struct FolderColumn: View {
         layout: FolderTreeLayout(
           rows: visibleFolderRows(model.snapshot.folders, expanded: model.state.expandedFolders)))
       Divider()
-      VaultMenu(model: model).padding(.horizontal, 17).frame(
-        height: ToolbarMetrics.footer)
+      HStack(spacing: 6) {
+        VaultMenu(model: model)
+        Spacer(minLength: 0)
+        UpdateButton(model: model, showsText: true)
+      }.padding(.horizontal, 17).frame(height: ToolbarMetrics.footer)
     }.background(Color(nsColor: .windowBackgroundColor))
   }
 
@@ -465,6 +468,30 @@ private struct VaultMenu: View {
   }
 }
 
+/// Beside the vault's name while a new version waits. Opens the update window again.
+private struct UpdateButton: View {
+  let model: Workspace
+  let showsText: Bool
+  var body: some View {
+    if let version = model.updates.version {
+      Button {
+        model.updates.check()
+      } label: {
+        HStack(spacing: 4) {
+          Image(systemName: "arrow.down.circle.fill")
+          if showsText { Text(L("Update")).fontWeight(.medium) }
+        }
+        .font(.system(size: 12)).foregroundStyle(model.preferences.tint)
+        .padding(.horizontal, showsText ? 8 : 4).frame(height: 22)
+        .background(model.preferences.tint.opacity(0.13), in: Capsule())
+        .fixedSize().hitTarget(6)
+      }
+      .buttonStyle(.plain).help(L("Folio \(version) is available"))
+      .accessibilityLabel(L("Folio \(version) is available"))
+    }
+  }
+}
+
 private struct NotesColumn: View {
   let model: Workspace
   let showsFolders: Bool
@@ -553,7 +580,10 @@ private struct NotesColumn: View {
           .font(.caption).foregroundStyle(.secondary).padding(6)
       }
       HStack(spacing: 6) {
-        if !showsFolders { VaultMenu(model: model).frame(maxWidth: 125) }
+        if !showsFolders {
+          VaultMenu(model: model).frame(maxWidth: 125)
+          UpdateButton(model: model, showsText: false)
+        }
         Spacer(minLength: 2)
         if let progress = model.progress {
           Text(progress).font(.caption).foregroundStyle(.secondary)

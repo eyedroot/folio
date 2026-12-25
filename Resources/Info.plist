@@ -12,6 +12,7 @@
   <key>CFBundleVersion</key><string>3</string>
   <key>CFBundleIconFile</key><string>Folio-Mint.icns</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>SUFeedURL</key><string>https://github.com/eyedroot/folio/releases/latest/download/appcast.xml</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSDocumentsFolderUsageDescription</key><string>Folio reads and saves the Markdown notes in the vault you choose.</string>

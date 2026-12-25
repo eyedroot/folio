@@ -559,3 +559,9 @@
 "Claude can save the artifacts it makes, for example in Claude Code, in this vault. They open as full pages and have a claude badge in the note list. Saving needs read and write access." = "Claude může do tohoto trezoru ukládat artefakty, které vytvoří, například v Claude Code. Otevírají se jako celé stránky a v seznamu poznámek mají odznak claude. K ukládání je potřeba přístup pro čtení a zápis.";
 "Save an artifact or web page" = "Uložit artefakt nebo webovou stránku";
 "Artifact made with Claude" = "Artefakt vytvořený pomocí Claude";
+"Check for Updates…" = "Vyhledat aktualizace…";
+"Update" = "Aktualizovat";
+"Folio {1} is available" = "Je k dispozici Folio {1}";
+"Updates" = "Aktualizace";
+"Check for updates automatically" = "Automaticky vyhledávat aktualizace";
+"Download updates automatically" = "Automaticky stahovat aktualizace";

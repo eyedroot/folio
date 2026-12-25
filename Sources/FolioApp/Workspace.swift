@@ -56,6 +56,7 @@ final class Workspace {
   let support: URL
   let history: NoteHistory
   let isolated: Bool
+  let updates: Updates
   @ObservationIgnored var pageOffset: CGFloat = 0
   @ObservationIgnored var carriedOffset: CGFloat?
   private(set) var session: NoteSession?
@@ -125,6 +126,7 @@ final class Workspace {
     self.support = support
     history = NoteHistory(directory: support.appending(path: "History"))
     self.isolated = isolated
+    updates = Updates(defaults: preferences.defaults)
   }
 
   var vault: Vault? { session?.vault }
