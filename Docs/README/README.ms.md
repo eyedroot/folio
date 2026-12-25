@@ -64,9 +64,15 @@ Lihat [panduan ejen](../../Docs/Agents.md) (bahasa Korea).
 - Nota, indeks carian dan sejarah kekal pada Mac anda. Folio tiada akaun dan tiada perkhidmatan awan.
 - Antara muka tersedia dalam 29 bahasa dan mengikut bahasa Mac anda.
 
+## Muat Turun
+
+[**Muat turun Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Nyahzip fail dan alihkan Folio ke folder Aplikasi. Anda memerlukan macOS 15 atau lebih baharu dan Mac dengan cip Apple. App ini dinotari oleh Apple dan memberitahu anda apabila ada versi baharu.
+
 ## Bina
 
-Belum ada muat turun. Anda memerlukan macOS 15 atau lebih baharu, Swift 6.2 atau lebih baharu dan Xcode.
+Anda memerlukan macOS 15 atau lebih baharu, Swift 6.2 atau lebih baharu dan Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

@@ -64,9 +64,15 @@ Folio 内置 MCP 服务器和命令行工具。在设置中连接 Claude Code、
 - 笔记、搜索索引和历史记录都保留在你的 Mac 上。Folio 没有账户，也没有云服务。
 - 界面提供 29 种语言，并跟随 Mac 的语言。
 
+## 下载
+
+[**下载 Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+解压文件，然后将 Folio 移到“应用程序”文件夹。需要 macOS 15 或更高版本，以及搭载 Apple 芯片的 Mac。该 App 已通过 Apple 公证，有新版本时会通知你。
+
 ## 构建
 
-目前还没有可下载的版本。需要 macOS 15 或更高版本、Swift 6.2 或更高版本以及 Xcode。
+需要 macOS 15 或更高版本、Swift 6.2 或更高版本以及 Xcode。
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

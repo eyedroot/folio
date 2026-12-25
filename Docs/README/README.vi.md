@@ -64,9 +64,15 @@ Xem [hướng dẫn cho tác nhân](../../Docs/Agents.md) (tiếng Hàn).
 - Ghi chú, chỉ mục tìm kiếm và lịch sử nằm trên máy Mac của bạn. Folio không có tài khoản và không có dịch vụ đám mây.
 - Giao diện có 29 ngôn ngữ và theo ngôn ngữ của máy Mac.
 
+## Tải về
+
+[**Tải về Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Giải nén tệp và di chuyển Folio vào thư mục Ứng dụng. Bạn cần macOS 15 trở lên và máy Mac có chip Apple. Ứng dụng đã được Apple công chứng và sẽ báo khi có phiên bản mới.
+
 ## Dựng ứng dụng
 
-Hiện chưa có bản tải về. Bạn cần macOS 15 trở lên, Swift 6.2 trở lên và Xcode.
+Bạn cần macOS 15 trở lên, Swift 6.2 trở lên và Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

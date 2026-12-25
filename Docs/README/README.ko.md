@@ -64,9 +64,15 @@ Folio에는 MCP 서버와 명령줄 도구가 들어 있습니다. 설정에서 
 - 메모, 검색 색인, 기록은 Mac에 남습니다. Folio에는 계정도 클라우드 서비스도 없습니다.
 - 인터페이스는 29개 언어를 지원하며 Mac의 언어를 따릅니다.
 
+## 다운로드
+
+[**Folio 다운로드**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+압축을 풀고 Folio를 응용 프로그램 폴더로 옮깁니다. macOS 15 이상과 Apple Silicon을 탑재한 Mac이 필요합니다. Apple의 공증을 받은 앱이며, 새 버전이 나오면 알려 줍니다.
+
 ## 빌드
 
-아직 다운로드는 제공하지 않습니다. macOS 15 이상, Swift 6.2 이상, Xcode가 필요합니다.
+macOS 15 이상, Swift 6.2 이상, Xcode가 필요합니다.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

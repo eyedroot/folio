@@ -64,9 +64,15 @@ Lásd az [ügynök-útmutatót](../../Docs/Agents.md) (koreai nyelvű).
 - A jegyzetek, a keresési index és az előzmények a Macjén maradnak. A Folio alkalmazásnak nincs fiókja és felhőszolgáltatása.
 - A felület 29 nyelven érhető el, és a Mac nyelvét követi.
 
+## Letöltés
+
+[**A Folio letöltése**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Csomagolja ki a fájlt, és helyezze a Foliót az Alkalmazások mappába. macOS 15 vagy újabb és Apple chippel rendelkező Mac szükséges. Az appot az Apple hitelesítette, és jelzi, ha új verzió érhető el.
+
 ## Fordítás forrásból
 
-Letölthető változat még nincs. macOS 15 vagy újabb, Swift 6.2 vagy újabb és Xcode szükséges.
+macOS 15 vagy újabb, Swift 6.2 vagy újabb és Xcode szükséges.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

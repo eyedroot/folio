@@ -64,9 +64,15 @@ Consultați [ghidul pentru agenți](../../Docs/Agents.md) (în coreeană).
 - Notițele, indexul de căutare și istoricul rămân pe Mac. Folio nu are conturi și niciun serviciu cloud.
 - Interfața este disponibilă în 29 de limbi și urmează limba Mac-ului dvs.
 
+## Descărcare
+
+[**Descărcați Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Dezarhivați fișierul și mutați Folio în dosarul Aplicații. Aveți nevoie de macOS 15 sau mai nou și de un Mac cu cip Apple. Aplicația este notarizată de Apple și vă anunță când apare o versiune nouă.
+
 ## Compilare
 
-Nu există încă o versiune de descărcat. Aveți nevoie de macOS 15 sau mai nou, Swift 6.2 sau mai nou și Xcode.
+Aveți nevoie de macOS 15 sau mai nou, Swift 6.2 sau mai nou și Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

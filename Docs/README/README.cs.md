@@ -64,9 +64,15 @@ Přečtěte si [příručku k agentům](../../Docs/Agents.md) (korejsky).
 - Poznámky, vyhledávací index i historie zůstávají ve vašem Macu. Folio nemá žádné účty ani cloudovou službu.
 - Rozhraní je k dispozici ve 29 jazycích a řídí se jazykem vašeho Macu.
 
+## Stažení
+
+[**Stáhnout Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Rozbalte soubor a přesuňte Folio do složky Aplikace. Potřebujete macOS 15 nebo novější a Mac s čipem Apple. Aplikace je notářsky ověřená společností Apple a upozorní vás na novou verzi.
+
 ## Sestavení
 
-Zatím není k dispozici žádné stažení. Potřebujete macOS 15 nebo novější, Swift 6.2 nebo novější a Xcode.
+Potřebujete macOS 15 nebo novější, Swift 6.2 nebo novější a Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

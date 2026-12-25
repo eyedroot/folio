@@ -64,9 +64,15 @@ Consulte o [guia de agentes](../../Docs/Agents.md) (em coreano).
 - As notas, o índice de pesquisa e o histórico ficam no seu Mac. O Folio não tem conta nem serviço na nuvem.
 - A interface está disponível em 29 idiomas e segue o idioma do seu Mac.
 
+## Transferência
+
+[**Transferir o Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Descomprima o ficheiro e mova o Folio para a pasta Aplicações. Precisa do macOS 15 ou posterior e de um Mac com chip da Apple. A app é autenticada pela Apple e avisa quando há uma nova versão.
+
 ## Compilação
 
-Ainda não há uma transferência disponível. Precisa do macOS 15 ou posterior, do Swift 6.2 ou posterior e do Xcode.
+Precisa do macOS 15 ou posterior, do Swift 6.2 ou posterior e do Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

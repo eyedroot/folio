@@ -64,9 +64,15 @@ Katso [agenttiopas](../../Docs/Agents.md) (koreaksi).
 - Muistiinpanot, hakemisto ja historia pysyvät Macillasi. Foliossa ei ole käyttäjätilejä eikä pilvipalvelua.
 - Käyttöliittymä on saatavilla 29 kielellä ja noudattaa Macisi kieltä.
 
+## Lataus
+
+[**Lataa Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Pura tiedosto ja siirrä Folio Ohjelmat-kansioon. Tarvitset macOS 15:n tai uudemman ja Macin, jossa on Applen siru. Appi on Applen notarisoima, ja se kertoo, kun uusi versio on saatavilla.
+
 ## Kääntäminen
 
-Ladattavaa versiota ei vielä ole. Tarvitset macOS 15:n tai uudemman, Swift 6.2:n tai uudemman ja Xcoden.
+Tarvitset macOS 15:n tai uudemman, Swift 6.2:n tai uudemman ja Xcoden.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

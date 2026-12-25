@@ -21,7 +21,7 @@ make run
 
 ## Updates
 
-Folio has no published release yet, and a build you make yourself does not check for updates. A released version works like this:
+A build you make yourself does not check for updates. The version from [GitHub Releases](https://github.com/eyedroot/folio/releases) works like this:
 
 - Folio looks for a new version once a day and shows its changes in a window. You can install it, skip it or decide later. A checkbox in the window downloads and installs later versions by itself.
 - While a new version waits, an Update button stays beside the vault's name. Click it to open the window again.

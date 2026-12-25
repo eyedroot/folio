@@ -22,6 +22,8 @@ bundle="dist/$configuration/Folio.app"
 contents="$bundle/Contents"
 mkdir -p "$contents/MacOS" "$contents/Helpers" "$contents/Resources"
 cp Resources/Info.plist "$contents/Info.plist"
+# A local build has no update feature, so a release never replaces it.
+[ "$identity" != - ] || plutil -remove SUPublicEDKey "$contents/Info.plist"
 install -m 755 "$bin/Folio" "$contents/MacOS/Folio"
 install -m 755 "$bin/folio-cli" "$contents/Helpers/folio"
 picker="$contents/Helpers/FolioPicker.app"

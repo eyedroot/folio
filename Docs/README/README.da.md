@@ -64,9 +64,15 @@ Se [agentvejledningen](../../Docs/Agents.md) (på koreansk).
 - Noter, søgeindeks og historik bliver på din Mac. Folio har ingen konti og ingen skytjeneste.
 - Brugerfladen findes på 29 sprog og følger sproget på din Mac.
 
+## Download
+
+[**Hent Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Pak filen ud, og flyt Folio til mappen Apps. Du skal bruge macOS 15 eller nyere og en Mac med Apple-chip. Appen er notariseret af Apple og giver besked, når der er en ny version.
+
 ## Byg selv
 
-Der er endnu ingen download. Du skal bruge macOS 15 eller nyere, Swift 6.2 eller nyere og Xcode.
+Du skal bruge macOS 15 eller nyere, Swift 6.2 eller nyere og Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

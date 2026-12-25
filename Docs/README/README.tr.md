@@ -64,9 +64,15 @@ Folio bir MCP sunucusu ve bir komut satırı aracı içerir. Ayarlar’da Claude
 - Notlar, arama dizini ve geçmiş Mac’inizde kalır. Folio’da hesap veya bulut hizmeti yoktur.
 - Arayüz 29 dilde kullanılabilir ve Mac’inizin dilini izler.
 
+## İndirme
+
+[**Folio’yu indir**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Dosyayı açın ve Folio’yu Uygulamalar klasörüne taşıyın. macOS 15 veya sonrası ve Apple çipli bir Mac gerekir. Uygulama Apple tarafından onaylanmıştır ve yeni bir sürüm çıktığında haber verir.
+
 ## Derleme
 
-Henüz indirilebilir bir sürüm yok. macOS 15 veya sonrası, Swift 6.2 veya sonrası ve Xcode gerekir.
+macOS 15 veya sonrası, Swift 6.2 veya sonrası ve Xcode gerekir.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

@@ -64,9 +64,15 @@ Consulte o [guia de agentes](../../Docs/Agents.md) (em coreano).
 - As notas, o índice de busca e o histórico ficam no seu Mac. O Folio não tem conta nem serviço na nuvem.
 - A interface está disponível em 29 idiomas e segue o idioma do seu Mac.
 
+## Download
+
+[**Baixar o Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Descompacte o arquivo e mova o Folio para a pasta Aplicativos. Você precisa do macOS 15 ou posterior e de um Mac com chip da Apple. O app é autenticado pela Apple e avisa quando há uma nova versão.
+
 ## Compilação
 
-Ainda não há download. Você precisa do macOS 15 ou posterior, do Swift 6.2 ou posterior e do Xcode.
+Você precisa do macOS 15 ou posterior, do Swift 6.2 ou posterior e do Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

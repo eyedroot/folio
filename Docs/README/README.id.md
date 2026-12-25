@@ -64,9 +64,15 @@ Lihat [panduan agen](../../Docs/Agents.md) (bahasa Korea).
 - Catatan, indeks pencarian, dan riwayat tetap berada di Mac Anda. Folio tidak memiliki akun maupun layanan cloud.
 - Antarmuka tersedia dalam 29 bahasa dan mengikuti bahasa Mac Anda.
 
+## Unduhan
+
+[**Unduh Folio**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+Ekstrak file dan pindahkan Folio ke folder Aplikasi. Anda memerlukan macOS 15 atau lebih baru dan Mac dengan chip Apple. App ini dinotarisasi oleh Apple dan memberi tahu saat ada versi baru.
+
 ## Build
 
-Belum ada unduhan. Anda memerlukan macOS 15 atau lebih baru, Swift 6.2 atau lebih baru, dan Xcode.
+Anda memerlukan macOS 15 atau lebih baru, Swift 6.2 atau lebih baru, dan Xcode.
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

@@ -3,7 +3,7 @@ import Foundation
 
 /// Answers Model Context Protocol requests: tools, notes as resources, prompts and completions.
 public final class MCPServer {
-  public static let version = "0.2.1"
+  public static let version = "0.0.1"
   private static let protocols = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
   private let service: AgentService
   private let allowWrite: Bool

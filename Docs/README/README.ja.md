@@ -64,9 +64,15 @@ FolioにはMCPサーバとコマンドラインツールが含まれています
 - メモ、検索索引、履歴はMac内に残ります。Folioにはアカウントもクラウドサービスもありません。
 - インターフェイスは29の言語に対応し、Macの言語に従います。
 
+## ダウンロード
+
+[**Folioをダウンロード**](https://github.com/eyedroot/folio/releases/latest/download/Folio.zip)
+
+ファイルを展開し、Folioをアプリケーションフォルダに移動します。macOS 15以降と、Appleシリコンを搭載したMacが必要です。Appleの公証を受けたアプリで、新しいバージョンがあるとお知らせします。
+
 ## ビルド
 
-ダウンロード版はまだありません。macOS 15以降、Swift 6.2以降、Xcodeが必要です。
+macOS 15以降、Swift 6.2以降、Xcodeが必要です。
 
 ```sh
 git clone https://github.com/eyedroot/folio.git

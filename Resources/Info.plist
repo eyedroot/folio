@@ -8,11 +8,12 @@
   <key>CFBundleIdentifier</key><string>app.eyedroot.Folio</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleDevelopmentRegion</key><string>en</string>
-  <key>CFBundleShortVersionString</key><string>0.2.1</string>
-  <key>CFBundleVersion</key><string>3</string>
+  <key>CFBundleShortVersionString</key><string>0.0.1</string>
+  <key>CFBundleVersion</key><string>4</string>
   <key>CFBundleIconFile</key><string>Folio-Mint.icns</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>SUFeedURL</key><string>https://github.com/eyedroot/folio/releases/latest/download/appcast.xml</string>
+  <key>SUPublicEDKey</key><string>qPvMt+g53zfvx76J8l1ZHr6jUcmReL1atJL06wqpGzI=</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSDocumentsFolderUsageDescription</key><string>Folio reads and saves the Markdown notes in the vault you choose.</string>
