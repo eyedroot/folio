@@ -305,6 +305,54 @@ public struct VisualBlock: Identifiable, Sendable {
     }
   }
 
+  private static let imageDestinationPattern =
+    #"^[ \t]*!\[(?:[^\]\\]|\\.)*\]\(\s*(?:<([^<>\r\n]+)>|((?:[^\s()\\]|\([^()\r\n]*\))+))(?:[ \t]+(?:"[^"\r\n]*"|'[^'\r\n]*'|\([^()\r\n]*\)))?[ \t]*\)[ \t]*$"#
+  private static let imageDestinationRegex = try! NSRegularExpression(
+    pattern: imageDestinationPattern)
+
+  private static func imageDestinationRange(_ text: String) -> Range<String.Index>? {
+    guard
+      let match = imageDestinationRegex.firstMatch(
+        in: text, range: NSRange(text.startIndex..., in: text))
+    else { return nil }
+    for index in 1...2 {
+      if let range = Range(match.range(at: index), in: text) { return range }
+    }
+    return nil
+  }
+
+  package var canStoreRemoteImage: Bool {
+    guard case .image(let target) = kind, RemoteImageTarget(target) != nil else { return false }
+    if RemoteImageTarget.isDirectImage(original.trimmingCharacters(in: .whitespacesAndNewlines)) {
+      return true
+    }
+    return Self.imageDestinationRange(original) != nil
+  }
+
+  @discardableResult package mutating func replaceRemoteImage(with localMarkdown: String) -> Bool {
+    guard canStoreRemoteImage, let localRange = Self.imageDestinationRange(localMarkdown) else {
+      return false
+    }
+    let local = String(localMarkdown[localRange])
+    guard !local.hasPrefix("/"), !local.contains(":"),
+      NoteAttachment.imageTypes.contains((local as NSString).pathExtension.lowercased())
+    else { return false }
+    var updated = original
+    if let range = Self.imageDestinationRange(updated) {
+      updated.replaceSubrange(range, with: local)
+    } else {
+      guard let range = updated.range(of: updated.trimmingCharacters(in: .whitespacesAndNewlines))
+      else { return false }
+      updated.replaceSubrange(range, with: localMarkdown)
+    }
+    let records = ReadingDocument(updated).records
+    guard records.count == 1, case .image = records[0].block else { return false }
+    original = updated
+    kind = records[0].block
+    content = updated
+    return true
+  }
+
   public mutating func setImageWidth(_ width: Int?) {
     guard case .image(let target) = kind, width != imageWidth else { return }
     // Inside a table or a link label the separator would be escaped, but an image block has neither.

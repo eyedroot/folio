@@ -1,12 +1,19 @@
 import AppKit
 import Darwin
+import FolioCore
 import FolioStrings
 import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum RemoteImageError: Error {
+enum RemoteImageError: Error, Equatable {
   case blocked, invalidResponse, tooLarge, invalidImage
+}
+
+func imageSaveMessage(for error: Error) -> String {
+  if case RemoteImageError.tooLarge = error { return L("Images must be 12 MiB or smaller.") }
+  if error is VaultError { return message(for: error) }
+  return L("Could not save the image. Check the address or try again.")
 }
 
 struct RemoteImageLoader: Sendable {
@@ -23,8 +30,44 @@ struct RemoteImageLoader: Sendable {
   }
 
   @concurrent func load(_ url: URL) async throws -> CGImage {
-    guard let host = url.host, url.user == nil, url.password == nil,
-      allowsHost(host), url.scheme?.lowercased() == "https"
+    let data = try await fetch(url)
+    return try decoded(data).image
+  }
+
+  @concurrent func download(_ url: URL) async throws -> (data: Data, filename: String) {
+    let data = try await fetch(url)
+    let type = try decoded(data).type
+    guard let ext = type.preferredFilenameExtension?.lowercased(),
+      NoteAttachment.imageTypes.contains(ext)
+    else { throw RemoteImageError.invalidImage }
+    let component = url.lastPathComponent.precomposedStringWithCanonicalMapping
+    let stem = (component as NSString).deletingPathExtension
+    let safe =
+      !stem.isEmpty && !stem.hasPrefix(".") && stem.utf8.count <= 180
+      && !stem.contains("/") && !stem.contains("\\") && !stem.contains(":")
+      && stem.rangeOfCharacter(from: .controlCharacters) == nil
+    return (data, (safe ? stem : "Image") + "." + ext)
+  }
+
+  private func decoded(_ data: Data) throws -> (image: CGImage, type: UTType) {
+    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+      let identifier = CGImageSourceGetType(source) as String?,
+      let imageType = UTType(identifier), imageType.conforms(to: .image),
+      !imageType.conforms(to: .svg),
+      let image = CGImageSourceCreateThumbnailAtIndex(
+        source, 0,
+        [
+          kCGImageSourceCreateThumbnailFromImageAlways: true,
+          kCGImageSourceCreateThumbnailWithTransform: true,
+          kCGImageSourceThumbnailMaxPixelSize: 2200,
+        ] as CFDictionary)
+    else { throw RemoteImageError.invalidImage }
+    return (image, imageType)
+  }
+
+  @concurrent private func fetch(_ url: URL) async throws -> Data {
+    guard url.scheme?.lowercased() == "https", let host = url.host, url.user == nil,
+      url.password == nil, allowsHost(host)
     else {
       throw RemoteImageError.blocked
     }
@@ -55,19 +98,8 @@ struct RemoteImageLoader: Sendable {
       guard data.count < Self.byteLimit else { throw RemoteImageError.tooLarge }
       data.append(byte)
     }
-    guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-      let identifier = CGImageSourceGetType(source) as String?,
-      let imageType = UTType(identifier), imageType.conforms(to: .image),
-      !imageType.conforms(to: .svg),
-      let image = CGImageSourceCreateThumbnailAtIndex(
-        source, 0,
-        [
-          kCGImageSourceCreateThumbnailFromImageAlways: true,
-          kCGImageSourceCreateThumbnailWithTransform: true,
-          kCGImageSourceThumbnailMaxPixelSize: 2200,
-        ] as CFDictionary)
-    else { throw RemoteImageError.invalidImage }
-    return image
+    try Task.checkCancellation()
+    return data
   }
 
   static func publicHost(_ host: String) -> Bool {
@@ -159,19 +191,16 @@ struct RemoteImageView: View {
   let enabled: Bool
   let width: CGFloat?
   let maxWidth: CGFloat
+  var saveToVault: (@MainActor (URL, RemoteImageLoader) async -> Void)? = nil
   @Environment(\.remoteImageLoader) private var loader
   @State private var image: CGImage?
   @State private var failed = false
   @State private var attempt = 0
+  @State private var saving = false
 
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
-      HStack(spacing: 5) {
-        Image(systemName: "globe")
-        Text(L("External image"))
-        Text(url.host ?? "").lineLimit(1).truncationMode(.middle).layoutPriority(-1)
-        Button(L("Open")) { NSWorkspace.shared.open(url) }.buttonStyle(.link).fixedSize()
-      }.font(.caption).foregroundStyle(.secondary).padding(.trailing, 40)
+      sourceHeader
       if let image, enabled {
         Image(decorative: image, scale: 1)
           .resizable().scaledToFit()
@@ -204,6 +233,63 @@ struct RemoteImageView: View {
         return
       } catch {
         if !Task.isCancelled { failed = true }
+      }
+    }
+  }
+
+  private var sourceHeader: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 7) {
+        Image(systemName: "globe")
+        Text(L("External image")).fixedSize()
+        Text(url.host ?? "").lineLimit(1).truncationMode(.middle)
+          .frame(minWidth: 44, idealWidth: 64, alignment: .leading).layoutPriority(-1)
+        actions
+      }
+      .buttonStyle(.link).labelStyle(.titleOnly).padding(.trailing, 40)
+      HStack(spacing: 10) {
+        Image(systemName: "globe").help(url.host ?? "")
+        actions
+      }
+      .buttonStyle(.link).labelStyle(.iconOnly).padding(.trailing, 40)
+      if saving {
+        ProgressView(L("Downloading image…")).labelsHidden().controlSize(.small)
+      } else {
+        Menu {
+          Text(url.host ?? "")
+          actions
+        } label: {
+          Image(systemName: "globe").frame(width: 22, height: 20).contentShape(Rectangle())
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .help(url.host ?? "").accessibilityLabel(L("External image"))
+      }
+    }.font(.caption).foregroundStyle(.secondary)
+  }
+
+  @ViewBuilder private var actions: some View {
+    Button {
+      NSWorkspace.shared.open(url)
+    } label: {
+      Label(L("Open"), systemImage: "arrow.up.right.square").hitTarget(3)
+    }
+    .fixedSize().help(L("Open")).accessibilityLabel(L("Open"))
+    if let saveToVault {
+      if saving {
+        ProgressView(L("Downloading image…")).labelsHidden().controlSize(.small)
+      } else {
+        Button {
+          guard !saving else { return }
+          saving = true
+          Task {
+            await saveToVault(url, loader)
+            saving = false
+          }
+        } label: {
+          Label(L("Save to Vault"), systemImage: "arrow.down.circle").hitTarget(3)
+        }
+        .fixedSize().help(L("Save to Vault")).accessibilityLabel(L("Save to Vault"))
+        .accessibilityIdentifier("save-linked-image")
       }
     }
   }

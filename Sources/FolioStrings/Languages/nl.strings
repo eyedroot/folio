@@ -744,3 +744,10 @@
 "Image URL" = "Afbeeldings-URL";
 "Choose File…" = "Kies bestand…";
 "Enter an HTTPS image URL." = "Voer een HTTPS-adres voor de afbeelding in.";
+"Insert Link Only" = "Alleen koppeling";
+"Save to Vault" = "Bewaar in kluis";
+"Folio loads the image from its original site." = "Folio laadt de afbeelding van de oorspronkelijke website.";
+"Save a copy to view the image offline." = "Bewaar een kopie om de afbeelding offline te bekijken.";
+"Downloading image…" = "Afbeelding downloaden…";
+"Images must be 12 MiB or smaller." = "Afbeeldingen mogen maximaal 12 MiB groot zijn.";
+"Could not save the image. Check the address or try again." = "De afbeelding kan niet worden bewaard. Controleer het adres en probeer het opnieuw.";

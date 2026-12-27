@@ -744,3 +744,10 @@
 "Image URL" = "इमेज URL";
 "Choose File…" = "फ़ाइल चुनें…";
 "Enter an HTTPS image URL." = "HTTPS इमेज पता दर्ज करें।";
+"Insert Link Only" = "सिर्फ़ लिंक डालें";
+"Save to Vault" = "वॉल्ट में सहेजें";
+"Folio loads the image from its original site." = "Folio मूल वेबसाइट से इमेज लोड करता है।";
+"Save a copy to view the image offline." = "इमेज को ऑफ़लाइन देखने के लिए एक कॉपी सहेजें।";
+"Downloading image…" = "इमेज डाउनलोड हो रही है…";
+"Images must be 12 MiB or smaller." = "इमेज का आकार 12 MiB से अधिक नहीं होना चाहिए।";
+"Could not save the image. Check the address or try again." = "इमेज सहेजी नहीं जा सकी। पता जाँचें और फिर से कोशिश करें।";

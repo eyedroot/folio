@@ -3,6 +3,51 @@ import XCTest
 @testable import FolioCore
 
 final class TypedMarkdownTests: XCTestCase {
+  func testRemoteImageStoragePreservesOriginalMarkup() throws {
+    let local = "![photo.png](../Assets/photo%20name.png)"
+    for (source, expected, width) in [
+      ("![](<https://cdn.example/a.png?x=1&amp;y=2>)", "![](<../Assets/photo%20name.png>)", nil),
+      (
+        "![alt|320](https://cdn.example/a(1).png?x=1 \"title\")",
+        "![alt|320](../Assets/photo%20name.png \"title\")", 320
+      ),
+      ("https://cdn.example/a.png", local, nil),
+    ] as [(String, String, Int?)] {
+      var document = VisualDocument(source + "\r\n")
+      var block = try XCTUnwrap(document.blocks.first)
+      XCTAssertTrue(block.canStoreRemoteImage, source)
+      XCTAssertTrue(block.replaceRemoteImage(with: local), source)
+      XCTAssertEqual(block.markdown, expected)
+      XCTAssertEqual(block.imageWidth, width)
+      XCTAssertEqual(block.newline, "\r\n")
+      document.update(block.id) { $0 = block }
+      XCTAssertTrue(document.markdown.contains(expected))
+    }
+  }
+
+  func testRemoteImageStorageRejectsUnrecognizedSyntax() throws {
+    for source in [
+      "![alt][id]\n\n[id]: https://cdn.example/a.png", "![[https://cdn.example/a.png]]",
+    ] {
+      let document = VisualDocument(source)
+      for var block in document.blocks {
+        let before = block.markdown
+        XCTAssertFalse(block.canStoreRemoteImage, source)
+        XCTAssertFalse(block.replaceRemoteImage(with: "![a](a.png)"), source)
+        XCTAssertEqual(block.markdown, before)
+      }
+    }
+    let original = "![image](https://cdn.example/photo.png)"
+    var block = try XCTUnwrap(VisualDocument(original).blocks.first)
+    for invalid in [
+      "[link](document.pdf)", "![image](https://cdn.example/other.png)", "![image](/temp.png)",
+      "![image](not-an-image.pdf)",
+    ] {
+      XCTAssertFalse(block.replaceRemoteImage(with: invalid), invalid)
+      XCTAssertEqual(block.markdown, original)
+    }
+  }
+
   func testExplicitRemoteImageAllowsCDNAddressesAndPreservesDestinations() throws {
     for address in [
       "https://cdn.example/transform?id=5",

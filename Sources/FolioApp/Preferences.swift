@@ -268,6 +268,9 @@ final class Preferences {
   var loadRemoteImages: Bool {
     didSet { defaults.set(loadRemoteImages, forKey: "loadRemoteImages") }
   }
+  var saveImageURLsToVault: Bool {
+    didSet { defaults.set(saveImageURLsToVault, forKey: "saveImageURLsToVault") }
+  }
   var showFolders: Bool { didSet { defaults.set(showFolders, forKey: "showFolders") } }
   var sidebarOnRight: Bool { didSet { defaults.set(sidebarOnRight, forKey: "sidebarOnRight") } }
   var folderWidth: Double { didSet { defaults.set(folderWidth, forKey: "folderWidth") } }
@@ -318,6 +321,7 @@ final class Preferences {
     markerID = defaults.string(forKey: "marker") ?? "노랑"
     showSuccessMessages = defaults.object(forKey: "showSuccessMessages") as? Bool ?? true
     loadRemoteImages = defaults.object(forKey: "loadRemoteImages") as? Bool ?? true
+    saveImageURLsToVault = defaults.bool(forKey: "saveImageURLsToVault")
     showFolders = defaults.bool(forKey: "showFolders")
     sidebarOnRight = defaults.bool(forKey: "sidebarOnRight")
     folderWidth = defaults.object(forKey: "folderWidth") as? Double ?? 223

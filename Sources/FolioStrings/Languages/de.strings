@@ -744,3 +744,10 @@
 "Image URL" = "Bild-URL";
 "Choose File…" = "Datei auswählen…";
 "Enter an HTTPS image URL." = "Eine HTTPS-Bildadresse eingeben.";
+"Insert Link Only" = "Nur Link einfügen";
+"Save to Vault" = "Im Vault sichern";
+"Folio loads the image from its original site." = "Folio lädt das Bild von der ursprünglichen Website.";
+"Save a copy to view the image offline." = "Sichere eine Kopie, um das Bild offline anzusehen.";
+"Downloading image…" = "Bild wird geladen …";
+"Images must be 12 MiB or smaller." = "Bilder dürfen höchstens 12 MiB groß sein.";
+"Could not save the image. Check the address or try again." = "Das Bild konnte nicht gesichert werden. Prüfe die Adresse und versuche es erneut.";

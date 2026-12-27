@@ -744,3 +744,10 @@
 "Image URL" = "URL gambar";
 "Choose File…" = "Pilih File…";
 "Enter an HTTPS image URL." = "Masukkan alamat gambar HTTPS.";
+"Insert Link Only" = "Hanya Tautan";
+"Save to Vault" = "Simpan ke Brankas";
+"Folio loads the image from its original site." = "Folio memuat gambar dari situs aslinya.";
+"Save a copy to view the image offline." = "Simpan salinan untuk melihat gambar saat offline.";
+"Downloading image…" = "Mengunduh gambar…";
+"Images must be 12 MiB or smaller." = "Ukuran gambar tidak boleh melebihi 12 MiB.";
+"Could not save the image. Check the address or try again." = "Gambar tidak dapat disimpan. Periksa alamat dan coba lagi.";

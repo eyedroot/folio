@@ -744,3 +744,10 @@
 "Image URL" = "URL obrázku";
 "Choose File…" = "Vybrat soubor…";
 "Enter an HTTPS image URL." = "Zadejte URL obrázku HTTPS.";
+"Insert Link Only" = "Vložit jen odkaz";
+"Save to Vault" = "Uložit do trezoru";
+"Folio loads the image from its original site." = "Folio načte obrázek z původního webu.";
+"Save a copy to view the image offline." = "Uložte kopii, abyste mohli obrázek zobrazit i offline.";
+"Downloading image…" = "Stahování obrázku…";
+"Images must be 12 MiB or smaller." = "Obrázek může mít nejvýše 12 MiB.";
+"Could not save the image. Check the address or try again." = "Obrázek se nepodařilo uložit. Zkontrolujte adresu a zkuste to znovu.";

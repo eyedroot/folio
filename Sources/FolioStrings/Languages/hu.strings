@@ -744,3 +744,10 @@
 "Image URL" = "Kép URL-címe";
 "Choose File…" = "Fájl kiválasztása…";
 "Enter an HTTPS image URL." = "Adjon meg egy HTTPS-képcímet.";
+"Insert Link Only" = "Csak hivatkozás";
+"Save to Vault" = "Mentés a tárolóba";
+"Folio loads the image from its original site." = "A Folio az eredeti webhelyről tölti be a képet.";
+"Save a copy to view the image offline." = "Mentsen egy másolatot, hogy a képet offline is megtekinthesse.";
+"Downloading image…" = "Kép letöltése…";
+"Images must be 12 MiB or smaller." = "A kép mérete legfeljebb 12 MiB lehet.";
+"Could not save the image. Check the address or try again." = "A kép mentése nem sikerült. Ellenőrizze a címet, majd próbálja újra.";

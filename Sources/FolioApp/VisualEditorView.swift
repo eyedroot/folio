@@ -131,7 +131,8 @@ private struct VisualRow: View {
     case .image(let target):
       NoteImage(
         target: target, model: model, session: session, placement: block.placement,
-        blockID: block.id, resize: resize, menu: AnyView(imageMenu))
+        blockID: block.id, resize: resize, menu: AnyView(imageMenu),
+        saveToVault: block.canStoreRemoteImage ? saveLinkedImage : nil)
     case .table:
       if let table = block.table {
         NoteTable(
@@ -159,6 +160,16 @@ private struct VisualRow: View {
   private func resize(_ width: Int?) {
     editor.focusBlock(block.id)
     editor.edit(block.id, title: L("Resize Image")) { $0.setImageWidth(width) }
+  }
+
+  private func saveLinkedImage(_ url: URL, using loader: RemoteImageLoader) async {
+    guard let insertion = AttachmentInsertion(model, linkedImage: block) else { return }
+    do {
+      try await insertion.saveImage(url, using: loader, in: model)
+    } catch is CancellationError {
+    } catch {
+      if insertion.isCurrent(in: model) { model.notice = imageSaveMessage(for: error) }
+    }
   }
 
   private var imageMenu: some View {

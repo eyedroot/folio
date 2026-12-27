@@ -744,3 +744,10 @@
 "Image URL" = "画像のURL";
 "Choose File…" = "ファイルを選択…";
 "Enter an HTTPS image URL." = "HTTPSの画像URLを入力してください。";
+"Insert Link Only" = "リンクのみ挿入";
+"Save to Vault" = "保管庫に保存";
+"Folio loads the image from its original site." = "元のサイトから画像を読み込みます。";
+"Save a copy to view the image offline." = "コピーを保存すると、オフラインでも画像を表示できます。";
+"Downloading image…" = "画像をダウンロード中…";
+"Images must be 12 MiB or smaller." = "12 MiB 以下の画像のみ保存できます。";
+"Could not save the image. Check the address or try again." = "画像を保存できませんでした。アドレスを確認して、もう一度お試しください。";

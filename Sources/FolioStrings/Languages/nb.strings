@@ -744,3 +744,10 @@
 "Image URL" = "Bilde-URL";
 "Choose File…" = "Velg fil…";
 "Enter an HTTPS image URL." = "Skriv inn en HTTPS-adresse til et bilde.";
+"Insert Link Only" = "Sett inn kun lenke";
+"Save to Vault" = "Lagre i hvelvet";
+"Folio loads the image from its original site." = "Folio laster bildet fra det opprinnelige nettstedet.";
+"Save a copy to view the image offline." = "Lagre en kopi for å se bildet uten nett.";
+"Downloading image…" = "Laster ned bilde…";
+"Images must be 12 MiB or smaller." = "Bildet kan ikke være større enn 12 MiB.";
+"Could not save the image. Check the address or try again." = "Kunne ikke lagre bildet. Kontroller adressen og prøv igjen.";

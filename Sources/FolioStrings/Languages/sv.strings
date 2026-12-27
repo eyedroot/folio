@@ -744,3 +744,10 @@
 "Image URL" = "Bildens URL";
 "Choose File…" = "Välj fil…";
 "Enter an HTTPS image URL." = "Ange en HTTPS-adress till en bild.";
+"Insert Link Only" = "Infoga endast länk";
+"Save to Vault" = "Spara i valvet";
+"Folio loads the image from its original site." = "Folio läser in bilden från den ursprungliga webbplatsen.";
+"Save a copy to view the image offline." = "Spara en kopia för att kunna se bilden offline.";
+"Downloading image…" = "Hämtar bild…";
+"Images must be 12 MiB or smaller." = "Bilden får vara högst 12 MiB.";
+"Could not save the image. Check the address or try again." = "Det gick inte att spara bilden. Kontrollera adressen och försök igen.";

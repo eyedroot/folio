@@ -244,6 +244,7 @@ struct NoteImage: View {
   var blockID: Int? = nil
   var resize: ((Int?) -> Void)? = nil
   var menu: AnyView? = nil
+  var saveToVault: (@MainActor (URL, RemoteImageLoader) async -> Void)? = nil
   @Environment(\.noteMeasure) private var measure
   @State private var draft: CGFloat?
   @State private var shown: CGFloat = 0
@@ -255,11 +256,11 @@ struct NoteImage: View {
     let ext = (name as NSString).pathExtension.lowercased()
     Group {
       if let remote = RemoteImageTarget(target) {
-        pictureControls {
+        pictureControls(hasHeader: true) {
           RemoteImageView(
             url: remote.url, enabled: model.preferences.loadRemoteImages,
             width: draft ?? explicitWidth,
-            maxWidth: placement == nil ? 720 : 470)
+            maxWidth: placement == nil ? 720 : 470, saveToVault: saveToVault)
         }
       } else if ext != "md",
         let url = model.attachmentURL(name: name, from: source, vault: session.vault)
@@ -317,7 +318,9 @@ struct NoteImage: View {
     return max(0, (min(width, measure.pane) - measure.column) / 2)
   }
 
-  private func pictureControls<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+  private func pictureControls<Content: View>(
+    hasHeader: Bool = false, @ViewBuilder _ content: () -> Content
+  ) -> some View {
     content()
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width
@@ -333,7 +336,9 @@ struct NoteImage: View {
           ImageResizeHandles(
             placement: placement, width: shown, measure: measure, hovered: hovered, draft: $draft,
             peerWidths: { blockID.flatMap { model.visual?.nearbyWidths(for: $0) } ?? [] },
-            commit: { resize($0) })
+            commit: { resize($0) }
+          )
+          .padding(.top, hasHeader ? 24 : 0)
         }
       }
       .overlay(alignment: .topTrailing) {

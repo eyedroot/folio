@@ -76,7 +76,8 @@ If a note has no level 1 heading (`# Title`), its file name appears below the da
 - Press ⌘V to paste images or files in visual editing or Markdown source. Visual editing displays images in the note and inserts links for files such as PDFs and ZIP archives. Press ⌘Z once to undo a batch of pasted links. The copied files stay in the vault.
 - Folio copies external files into the attachment folder set in Obsidian, or beside the note if no folder is set. It adds a number to duplicate names and links to files already in the vault using relative paths. Folders, hidden files, symbolic links and Markdown notes cannot be attached.
 - Drag the edge of an image to resize it, or choose a size in its menu. The width is saved as in Obsidian, for example `![[photo.png|1200]]`. An image can be wider than the text.
-- Paste a single HTTPS image address such as `https://example.org/photo.jpg`. Visual editing shows the image and source domain. Markdown source inserts `![](<https://example.org/photo.jpg>)`. The image stays on the server. Addresses in prose or code and ordinary page links stay as text.
+- Paste a single HTTPS image address such as `https://example.org/photo.jpg`. Visual editing shows the image and source domain. Markdown source inserts `![](<https://example.org/photo.jpg>)`. Pasting saves only the address. Addresses in prose or code and ordinary page links stay as text.
+- To keep a linked image, click Save to Vault above the image in visual editing. For narrow images, click the download icon or choose Save to Vault from the globe menu. Once the download finishes, Folio replaces that image’s URL with a relative path. Press ⌘Z to restore the original URL. The downloaded file stays in the vault.
 - Folio also displays a direct image address typed in its own paragraph and converts it to Markdown image syntax when you resize it. For an image address without a file extension, use `![Product photo](https://example.org/photo)`.
 - Folio requests images up to 12 MiB from their hosts as you view a note. Turn off Load external images in notes under Settings → View and Appearance to prevent automatic requests.
 - When you resize an image or table, guides appear at 50%, 75% and 100% of the text width and at wider sizes where space permits. Nearby tables and images in the same note also provide guides. The active line becomes solid when an edge snaps to it. The current width appears at the top right. Hold Option while dragging to resize freely.
@@ -127,7 +128,12 @@ Cell text and column alignment stay in the Markdown table. Folio stores individu
 
 In visual editing and Markdown source, type `/` at the start of a line or after a space. Keep typing to filter, for example `/table`, and choose with ↑↓ and Return or with the mouse. Esc closes the menu and leaves the typed text. The menu stays closed in code blocks and URLs. It is not available in table cells, quotes and callouts of the visual editor.
 
-Type `/image` or `/photo` and choose Insert Image. Click Choose File… to select an image on your Mac, or enter an HTTPS address in Image URL and press Return. The field accepts image addresses without a file extension. Images inserted by URL stay on their original server. The command becomes a picture in visual editing and an image link in Markdown source. Canceling leaves the command in place.
+Type `/image` or `/photo` and choose Insert Image. Click Choose File… to select an image on your Mac. For an external image, enter an HTTPS address in Image URL, choose how to store it and press Return. Addresses without a file extension also work.
+
+- **Insert Link Only** saves the address in the note and loads the image from its original site. This is the initial selection.
+- **Save to Vault** downloads the original file to the Obsidian attachment folder and inserts a relative path. If you haven’t set an attachment folder, Folio saves the file beside the note. You can explicitly save an image even when automatic loading is off. The saved image remains available offline or if the original link breaks.
+
+Folio remembers the choice from the last successful URL insertion. If the download fails, you can retry or switch to Insert Link Only without retyping the address. Canceling leaves the command in place.
 
 After `/link` or `/embed`, type a title or path to choose a note. Folio writes `[[folder/note.md]]` or `![[folder/note.md]]`. An embed shows up to 256 KiB and 100 blocks of the target note. Notes that contain themselves and embeds inside embeds appear as a message or a link instead.
 

@@ -744,3 +744,10 @@
 "Image URL" = "URL hình ảnh";
 "Choose File…" = "Chọn tệp…";
 "Enter an HTTPS image URL." = "Nhập địa chỉ hình ảnh HTTPS.";
+"Insert Link Only" = "Chỉ chèn liên kết";
+"Save to Vault" = "Lưu vào kho";
+"Folio loads the image from its original site." = "Folio tải hình ảnh từ trang web gốc.";
+"Save a copy to view the image offline." = "Lưu một bản sao để xem hình ảnh khi ngoại tuyến.";
+"Downloading image…" = "Đang tải hình ảnh về…";
+"Images must be 12 MiB or smaller." = "Kích thước hình ảnh không được vượt quá 12 MiB.";
+"Could not save the image. Check the address or try again." = "Không thể lưu hình ảnh. Hãy kiểm tra địa chỉ và thử lại.";

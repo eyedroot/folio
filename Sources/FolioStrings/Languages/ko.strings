@@ -744,3 +744,10 @@
 "Image URL" = "이미지 URL";
 "Choose File…" = "파일 선택…";
 "Enter an HTTPS image URL." = "HTTPS 이미지 주소를 입력하세요.";
+"Insert Link Only" = "링크만 삽입";
+"Save to Vault" = "보관함에 저장";
+"Folio loads the image from its original site." = "원본 사이트에서 이미지를 불러옵니다.";
+"Save a copy to view the image offline." = "이미지를 복사해 오프라인에서도 볼 수 있습니다.";
+"Downloading image…" = "이미지 다운로드 중…";
+"Images must be 12 MiB or smaller." = "12MiB 이하의 이미지만 저장할 수 있습니다.";
+"Could not save the image. Check the address or try again." = "이미지를 저장하지 못했습니다. 주소를 확인하고 다시 시도하세요.";

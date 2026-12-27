@@ -744,3 +744,10 @@
 "Image URL" = "URL зображення";
 "Choose File…" = "Вибрати файл…";
 "Enter an HTTPS image URL." = "Введіть HTTPS-адресу зображення.";
+"Insert Link Only" = "Лише посилання";
+"Save to Vault" = "Зберегти в сховищі";
+"Folio loads the image from its original site." = "Folio завантажує зображення з початкового сайту.";
+"Save a copy to view the image offline." = "Збережіть копію, щоб переглядати зображення без інтернету.";
+"Downloading image…" = "Завантаження зображення…";
+"Images must be 12 MiB or smaller." = "Розмір зображення не має перевищувати 12 МіБ.";
+"Could not save the image. Check the address or try again." = "Не вдалося зберегти зображення. Перевірте адресу й повторіть спробу.";

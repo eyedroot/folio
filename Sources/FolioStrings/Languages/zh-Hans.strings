@@ -744,3 +744,10 @@
 "Image URL" = "图像 URL";
 "Choose File…" = "选择文件…";
 "Enter an HTTPS image URL." = "请输入 HTTPS 图像地址。";
+"Insert Link Only" = "仅插入链接";
+"Save to Vault" = "存储到仓库";
+"Folio loads the image from its original site." = "Folio 会从原网站载入图像。";
+"Save a copy to view the image offline." = "存储副本，以便离线查看图像。";
+"Downloading image…" = "正在下载图像…";
+"Images must be 12 MiB or smaller." = "图像大小不能超过 12 MiB。";
+"Could not save the image. Check the address or try again." = "无法存储图像。请检查地址后重试。";

@@ -77,49 +77,101 @@ private enum IncomingAttachment: Sendable {
 }
 
 @MainActor struct AttachmentInsertion: Identifiable {
+  private enum Destination {
+    case text(field: Int?, selection: NSRange, command: NSRange?)
+    case linkedImage(id: Int, original: String)
+  }
+
   let id = UUID()
   let documentID: String
   private let revision: Int
   private let visual: VisualEditing?
-  private let field: Int?
-  private let selection: NSRange
-  private let command: NSRange?
+  private let destination: Destination
 
   init?(_ model: Workspace, replacing command: NSRange? = nil) {
+    guard let selection = model.visual?.controller.selection ?? model.editor.selection
+    else { return nil }
+    self.init(
+      model,
+      destination: .text(
+        field: model.visual?.controller.currentID, selection: selection, command: command))
+  }
+
+  init?(_ model: Workspace, linkedImage block: VisualBlock) {
+    guard block.canStoreRemoteImage, model.visual != nil else { return nil }
+    self.init(model, destination: .linkedImage(id: block.id, original: block.original))
+  }
+
+  private init?(_ model: Workspace, destination: Destination) {
     guard let session = model.session, session.isOpen, !model.reading, !model.switching,
-      model.current == session.path,
-      let selection = model.visual?.controller.selection ?? model.editor.selection
+      model.current == session.path
     else { return nil }
     documentID = session.documentID
     revision = session.revision
     visual = model.visual
-    field = visual?.controller.currentID
-    self.selection = selection
-    self.command = command
+    self.destination = destination
   }
 
   func isCurrent(in model: Workspace) -> Bool {
     guard let session = model.session, session.documentID == documentID,
-      session.revision == revision,
       !model.switching, !model.reading, visual === model.visual, model.current == session.path
     else { return false }
-    if let visual {
-      return visual.controller.currentID == field && visual.controller.selection == selection
-        && !visual.controller.isComposing
+    switch destination {
+    case .linkedImage(let id, let original):
+      guard let visual, !visual.controller.isComposing else { return false }
+      return visual.document.blocks.first(where: { $0.id == id })?.original == original
+    case .text(let field, let selection, _):
+      guard session.revision == revision else { return false }
+      if let visual {
+        return visual.controller.currentID == field && visual.controller.selection == selection
+          && !visual.controller.isComposing
+      }
+      return model.editor.selection == selection && !model.editor.isComposing
     }
-    return model.editor.selection == selection && !model.editor.isComposing
   }
 
   func insert(_ links: [String], in model: Workspace) -> Bool {
     guard !links.isEmpty, isCurrent(in: model) else { return false }
-    if links.count == 1 && !links[0].hasPrefix("![") {
-      if let visual { visual.controller.insert(links[0]) } else { model.editor.insert(links[0]) }
-    } else if let visual {
-      return visual.pasteAttachmentBlocks(links, replacing: command)
-    } else {
-      model.editor.insertAttachmentBlocks(links, replacing: command)
+    switch destination {
+    case .linkedImage(let id, _):
+      guard links.count == 1, let visual else { return false }
+      var replaced = false
+      visual.edit(id, title: L("Save to Vault")) {
+        replaced = $0.replaceRemoteImage(with: links[0])
+      }
+      return replaced
+    case .text(_, _, let command):
+      if links.count == 1 && !links[0].hasPrefix("![") {
+        if let visual { visual.controller.insert(links[0]) } else { model.editor.insert(links[0]) }
+      } else if let visual {
+        return visual.pasteAttachmentBlocks(links, replacing: command)
+      } else {
+        model.editor.insertAttachmentBlocks(links, replacing: command)
+      }
+      return true
     }
-    return true
+  }
+
+  func saveImage(_ url: URL, using loader: RemoteImageLoader, in model: Workspace) async throws {
+    guard let session = model.session, isCurrent(in: model) else { throw CancellationError() }
+    let image = try await loader.download(url)
+    try Task.checkCancellation()
+    guard isCurrent(in: model) else { throw CancellationError() }
+    let link = try await Self.store(image, in: session.vault, folder: session.folder)
+    guard !Task.isCancelled, insert([link], in: model) else {
+      model.notice = L(
+        "The document changed, so the attachment link was not inserted. The file is in your vault."
+      )
+      throw CancellationError()
+    }
+    model.showSuccess(L("Attachments added"), symbol: "paperclip")
+  }
+
+  @concurrent private static func store(
+    _ image: (data: Data, filename: String), in vault: Vault, folder: String
+  ) async throws -> String {
+    try Task.checkCancellation()
+    return try vault.importAttachment(data: image.data, filename: image.filename, into: folder)
   }
 }
 

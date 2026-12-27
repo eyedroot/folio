@@ -744,3 +744,10 @@
 "Image URL" = "影像 URL";
 "Choose File…" = "選擇檔案…";
 "Enter an HTTPS image URL." = "請輸入 HTTPS 影像網址。";
+"Insert Link Only" = "只插入連結";
+"Save to Vault" = "儲存到儲存庫";
+"Folio loads the image from its original site." = "Folio 會從原始網站載入影像。";
+"Save a copy to view the image offline." = "儲存副本，方便離線檢視影像。";
+"Downloading image…" = "正在下載影像⋯";
+"Images must be 12 MiB or smaller." = "影像大小不得超過 12 MiB。";
+"Could not save the image. Check the address or try again." = "無法儲存影像。請檢查網址後再試一次。";

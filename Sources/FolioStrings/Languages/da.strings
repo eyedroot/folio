@@ -744,3 +744,10 @@
 "Image URL" = "Billed-URL";
 "Choose File…" = "Vælg fil…";
 "Enter an HTTPS image URL." = "Indtast en HTTPS-adresse til et billede.";
+"Insert Link Only" = "Indsæt kun link";
+"Save to Vault" = "Gem i boks";
+"Folio loads the image from its original site." = "Folio henter billedet fra det oprindelige websted.";
+"Save a copy to view the image offline." = "Gem en kopi, så du kan se billedet offline.";
+"Downloading image…" = "Henter billede…";
+"Images must be 12 MiB or smaller." = "Billedet må højst fylde 12 MiB.";
+"Could not save the image. Check the address or try again." = "Billedet kunne ikke gemmes. Tjek adressen, og prøv igen.";

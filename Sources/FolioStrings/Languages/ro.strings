@@ -744,3 +744,10 @@
 "Image URL" = "URL imagine";
 "Choose File…" = "Alege fișierul…";
 "Enter an HTTPS image URL." = "Introduceți o adresă HTTPS a imaginii.";
+"Insert Link Only" = "Doar link";
+"Save to Vault" = "Salvează în seif";
+"Folio loads the image from its original site." = "Folio încarcă imaginea de pe site-ul original.";
+"Save a copy to view the image offline." = "Salvează o copie pentru a vedea imaginea offline.";
+"Downloading image…" = "Se descarcă imaginea…";
+"Images must be 12 MiB or smaller." = "Dimensiunea imaginii nu poate depăși 12 MiB.";
+"Could not save the image. Check the address or try again." = "Imaginea nu a putut fi salvată. Verifică adresa și încearcă din nou.";

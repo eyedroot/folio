@@ -744,3 +744,10 @@
 "Image URL" = "Kuvan URL";
 "Choose File…" = "Valitse tiedosto…";
 "Enter an HTTPS image URL." = "Anna kuvan HTTPS-osoite.";
+"Insert Link Only" = "Lisää vain linkki";
+"Save to Vault" = "Tallenna holviin";
+"Folio loads the image from its original site." = "Folio lataa kuvan alkuperäiseltä sivustolta.";
+"Save a copy to view the image offline." = "Tallenna kopio, jotta voit katsella kuvaa ilman verkkoyhteyttä.";
+"Downloading image…" = "Ladataan kuvaa…";
+"Images must be 12 MiB or smaller." = "Kuvan koko saa olla enintään 12 MiB.";
+"Could not save the image. Check the address or try again." = "Kuvaa ei voitu tallentaa. Tarkista osoite ja yritä uudelleen.";
