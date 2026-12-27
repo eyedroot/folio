@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "Με {1} γίνεται εναλλαγή μεταξύ ανάγνωσης και οπτικής επεξεργασίας. Μια εικόνα με ορισμένο πλάτος μπορεί να είναι πλατύτερη από το κείμενο.";
 "Note List" = "Λίστα σημειώσεων";
 "Lines of preview" = "Γραμμές προεπισκόπησης";
+"Show folder paths" = "Εμφάνιση διαδρομών φακέλων";
 "Show line numbers" = "Εμφάνιση αριθμών γραμμών";
 "Accent Color" = "Χρώμα έμφασης";
 "Highlight Color" = "Χρώμα επισήμανσης";
@@ -550,7 +551,7 @@
 "Open Vault" = "Άνοιγμα κρύπτης";
 "Choose Attachments" = "Επιλογή συνημμένων";
 "Copy and Insert Link" = "Αντιγραφή και εισαγωγή συνδέσμου";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Τα εξωτερικά αρχεία αντιγράφονται δίπλα στη σημείωση. Τα αρχεία της κρύπτης συνδέονται εκεί που βρίσκονται.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Τα εξωτερικά αρχεία αντιγράφονται στην κρύπτη. Τα αρχεία της κρύπτης συνδέονται εκεί που βρίσκονται.";
 "This is not a valid Excel file." = "Αυτό δεν είναι έγκυρο αρχείο Excel.";
 "This Excel file is not supported." = "Αυτό το αρχείο Excel δεν υποστηρίζεται.";
 "The Excel file is too large." = "Το αρχείο Excel είναι πολύ μεγάλο.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Δεν ήταν δυνατή η εφαρμογή περιγραμμάτων. Ανοίξτε ξανά τον πίνακα ή επιλέξτε λιγότερα κελιά.";
 "Rows and Columns" = "Γραμμές και στήλες";
 "Size and Alignment" = "Μέγεθος και στοίχιση";
+"Insert Image" = "Εισαγωγή εικόνας";
+"File or URL" = "Αρχείο ή URL";
+"Image URL" = "URL εικόνας";
+"Choose File…" = "Επιλογή αρχείου…";
+"Enter an HTTPS image URL." = "Εισαγάγετε μια διεύθυνση εικόνας HTTPS.";

@@ -318,7 +318,8 @@ public struct VisualBlock: Identifiable, Sendable {
       if let width { parts.append(String(width)) }
       return parts.joined(separator: "|")
     }
-    if let width, RemoteImageTarget.isDirectImage(target), let range = original.range(of: target) {
+    if let width, RemoteImageTarget.isDirectImage(original), let range = original.range(of: target)
+    {
       original.replaceSubrange(range, with: "![\(width)](<\(target)>)")
     } else if let match = original.firstMatch(of: /!\[\[(.+?)\]\]/) {
       original.replaceSubrange(
@@ -550,14 +551,60 @@ public struct VisualDocument: Sendable {
   public mutating func insert(_ raw: String, after id: Int?, compact: Bool = false) -> Int {
     let insertion =
       id.flatMap { match in blocks.firstIndex { $0.id == match }.map { $0 + 1 } } ?? blocks.count
-    let gap = compact ? newline : newline + newline
+    return insert(raw, at: insertion, leading: compact ? newline : newline + newline)
+  }
+
+  @discardableResult
+  private mutating func insert(_ raw: String, at insertion: Int, leading: String) -> Int {
     let record = ReadingDocument(raw).records.first ?? ReadingRecord(.paragraph(raw), lines: 0..<1)
     let next = nextID
     nextID += 1
     blocks.insert(
-      VisualBlock(id: next, record: record, raw: raw, leading: gap, newline: newline, marker: ""),
+      VisualBlock(
+        id: next, record: record, raw: raw, leading: leading, newline: newline, marker: ""),
       at: insertion)
     return next
+  }
+
+  package mutating func pasteAttachments(
+    _ links: [String], into id: Int, left: String, right: String
+  ) -> Int? {
+    guard let index = blocks.firstIndex(where: { $0.id == id }), blocks[index].isSimple,
+      !links.isEmpty
+    else { return nil }
+    let block = blocks[index]
+    let gap = newline + newline
+    let position: Int
+    let leading: String
+    let paragraph = if case .paragraph = block.kind { true } else { false }
+    if !block.suggestedTitle, left.isEmpty, paragraph || !right.isEmpty {
+      position = index
+      leading = block.leading
+      blocks[index].setContent(right)
+      blocks[index].leading = gap
+    } else {
+      position = index + 1
+      leading = gap
+      if !block.suggestedTitle, !right.isEmpty {
+        split(id, left: left, right: right)
+        blocks[position].leading = gap
+      } else {
+        if !block.suggestedTitle { blocks[index].setContent(left) }
+        if position == blocks.count || !blocks[position].isSimple
+          || !blocks[position].leading.hasPrefix(gap)
+        {
+          insert("", at: position, leading: gap)
+        }
+      }
+    }
+    let following = blocks[position].id
+    if position == blocks.count - 1, blocks[position].content.isEmpty {
+      pendingEndParagraph = following
+    }
+    for (offset, link) in links.enumerated() {
+      insert(link, at: position + offset, leading: offset == 0 ? leading : gap)
+    }
+    return following
   }
 
   // Returns the inserted block. The empty paragraph stays below blocks that cannot hold a caret.

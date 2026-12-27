@@ -3,8 +3,9 @@ import FolioStrings
 import SwiftUI
 
 struct NoteListLayout {
-  /// The title and the date, then one line of 18 points for each line of preview.
-  static func rowHeight(previewLines: Int) -> Double { 60 + Double(previewLines) * 18 }
+  static func rowHeight(previewLines: Int, showsFolderPaths: Bool = false) -> Double {
+    60 + Double(previewLines) * 18 + (showsFolderPaths ? 18 : 0)
+  }
   let rowHeight: Double
   enum Content {
     case header(String, first: Bool)
@@ -19,8 +20,8 @@ struct NoteListLayout {
   private let starts: [Double]
   let height: Double
 
-  init(_ sections: [NoteSection], previewLines: Int = 2) {
-    rowHeight = Self.rowHeight(previewLines: previewLines)
+  init(_ sections: [NoteSection], previewLines: Int = 2, showsFolderPaths: Bool = false) {
+    rowHeight = Self.rowHeight(previewLines: previewLines, showsFolderPaths: showsFolderPaths)
     self.sections = sections
     var y = 0.0
     var starts = [Double]()
@@ -93,7 +94,11 @@ struct NoteList: View {
   private final class ScrollOffset { var y = 0.0 }
 
   var body: some View {
-    let layout = NoteListLayout(sections, previewLines: model.preferences.previewLines)
+    let showsFolderPaths = NoteFolderPath.showsPaths(
+      enabled: model.preferences.showFolderPaths, scope: model.filter,
+      folders: model.snapshot.folders)
+    let layout = NoteListLayout(
+      sections, previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths)
     let pageHeight = layout.rowHeight * 4
     let aboveSelection =
       model.listSelection.paths == nil ? pathAbove(model.current, in: sections) : nil
@@ -107,8 +112,11 @@ struct NoteList: View {
               switch slot.content {
               case .header(let title, let first): NoteSectionHeader(title: title, first: first)
               case .note(let note):
-                NoteRow(model: model, note: note, showsDivider: note.path != aboveSelection)
-                  .frame(height: layout.rowHeight)
+                NoteRow(
+                  model: model, note: note, showsDivider: note.path != aboveSelection,
+                  showsFolderPaths: showsFolderPaths
+                )
+                .frame(height: layout.rowHeight)
               }
             }.offset(y: slot.y)
           }
@@ -126,13 +134,60 @@ struct NoteList: View {
         let next = max(0, Int(offset / pageHeight))
         if next != page { page = next }
       }
-      .onChange(of: model.listCursor, initial: true) { _, path in
-        guard let path, let y = layout.position(of: path),
+      .onChange(of: NoteListPosition(model: model, rowHeight: layout.rowHeight), initial: true) {
+        _, selection in
+        page = max(0, Int(scroll.y / pageHeight))
+        guard let path = selection.cursor, let y = layout.position(of: path),
           let target = layout.offset(revealing: y, current: scroll.y, viewport: viewport)
         else { return }
         position.scrollTo(y: target)
       }
     }
+  }
+}
+
+struct NoteListPosition: Equatable {
+  let cursor: String?
+  let scope: FolderScope
+  let rowHeight: Double
+  let reselection: Int
+
+  @MainActor init(model: Workspace, rowHeight: Double = 0) {
+    cursor = model.listCursor
+    scope = model.filter
+    reselection = model.scopeReselection
+    self.rowHeight = rowHeight
+  }
+}
+
+enum NoteFolderPath {
+  static func showsPaths(enabled: Bool, scope: FolderScope, folders: [String]) -> Bool {
+    guard enabled else { return false }
+    guard case .folder(let path) = scope else { return true }
+    let prefix = path + "/"
+    return folders.contains { $0.hasPrefix(prefix) }
+  }
+
+  static func label(folder: String, scope: FolderScope, vaultName: String) -> String? {
+    if case .folder(let path) = scope {
+      if folder == path { return nil }
+      let prefix = path + "/"
+      if folder.hasPrefix(prefix) { return String(folder.dropFirst(prefix.count)) }
+    }
+    return folder.isEmpty ? vaultName : folder
+  }
+
+  static func candidates(_ folder: String) -> [String] {
+    let components = folder.split(separator: "/").map(String.init)
+    guard let last = components.last else { return [folder] }
+    if components.count == 1 { return [last] }
+    var choices = [components.joined(separator: " › ")]
+    if components.count > 2 {
+      choices.append("… › " + components.suffix(2).joined(separator: " › "))
+    }
+    choices.append("… › " + last)
+    choices.append(last)
+    return choices
   }
 }
 

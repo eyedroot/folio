@@ -280,6 +280,25 @@ final class VisualEditing {
     focus(inserted)
   }
 
+  func pasteAttachmentBlocks(_ links: [String], replacing command: NSRange? = nil) -> Bool {
+    guard let id = activeBlock, let block = document.blocks.first(where: { $0.id == id }) else {
+      return false
+    }
+    // Splitting a table cell, fenced code or callout would move text outside its container.
+    guard block.isSimple else {
+      controller.insert(links.joined(separator: " "))
+      return true
+    }
+    guard let (left, right) = controller.fragments(replacing: command) else { return false }
+    var next = document
+    guard let target = next.pasteAttachments(links, into: id, left: left, right: right) else {
+      return false
+    }
+    install(next, title: command == nil ? L("Paste") : L("Insert Image"))
+    focus(target, offset: 0)
+    return true
+  }
+
   func insertCommandBlock(_ markdown: String) {
     let raw = markdown.replacingOccurrences(of: "\n", with: document.newline)
     guard let id = activeBlock else { return insertBlock(raw) }

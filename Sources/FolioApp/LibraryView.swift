@@ -41,6 +41,9 @@ struct LibraryView: View {
     .tint(model.preferences.tint)
     .ignoresSafeArea()
     .shortcutTips()
+    .sheet(item: $model.imageInsertion) { insertion in
+      ImageInsertionSheet(model: model, insertion: insertion)
+    }
     .sheet(item: $model.fileAction) { request in
       FileActionSheet(model: model, request: request)
     }
@@ -294,7 +297,12 @@ private struct FolderTree: View {
       }
       .accessibilityIdentifier("folders-scroll")
       .scrollPosition($position)
-      .onChange(of: model.filter) { _, scope in reveal(scope.path, height: geometry.size.height) }
+      .onChange(of: model.filter, initial: true) { _, scope in
+        reveal(scope.path, height: geometry.size.height)
+      }
+      .onChange(of: model.scopeReselection) { _, _ in
+        reveal(model.filter.path, height: geometry.size.height)
+      }
       .onChange(of: model.activeVault?.id) { _, _ in
         reveal(model.filter.path, height: geometry.size.height)
       }
@@ -707,8 +715,8 @@ private struct NotesColumn: View {
                 }
               }
             }.padding(.horizontal, 10).padding(.bottom, 12)
-          }.onChange(of: model.listCursor, initial: true) { _, path in
-            if let path { proxy.scrollTo(path) }
+          }.onChange(of: NoteListPosition(model: model), initial: true) { _, position in
+            if let path = position.cursor { proxy.scrollTo(path) }
           }
         }
       }
@@ -1005,6 +1013,7 @@ struct NoteRow: View {
   let model: Workspace
   let note: NoteSummary
   let showsDivider: Bool
+  let showsFolderPaths: Bool
   @State private var hovered = false
 
   /// The full date, with the time for today while the column has room for it.
@@ -1049,6 +1058,27 @@ struct NoteRow: View {
     NoteListItem(model: model, note: note) { title in
       HStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 5) {
+          if showsFolderPaths {
+            let folder = NoteFolderPath.label(
+              folder: note.folder, scope: model.filter, vaultName: model.name)
+            HStack(spacing: 4) {
+              if let folder {
+                Image(systemName: "folder").accessibilityHidden(true)
+                let candidates = NoteFolderPath.candidates(folder)
+                ViewThatFits(in: .horizontal) {
+                  ForEach(Array(candidates.dropLast().enumerated()), id: \.offset) { _, candidate in
+                    Text(verbatim: candidate).fixedSize(horizontal: true, vertical: false)
+                  }
+                  Text(verbatim: candidates.last ?? folder).lineLimit(1).truncationMode(.middle)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text(verbatim: folder))
+                .accessibilityIdentifier("note-folder-" + note.path)
+              }
+            }
+            .font(.system(size: 11)).foregroundStyle(.secondary)
+            .frame(height: 13, alignment: .leading)
+          }
           HStack(spacing: 6) {
             title.font(.system(size: 14, weight: .semibold))
             if note.downloadRequired {
@@ -1064,7 +1094,11 @@ struct NoteRow: View {
             Spacer(minLength: 0)
             details
           }.font(.system(size: 12))
-          Text(note.preview.isEmpty ? note.path : note.preview).font(.system(size: 12))
+          Text(
+            note.preview.isEmpty
+              ? (showsFolderPaths ? (note.path as NSString).lastPathComponent : note.path)
+              : note.preview
+          ).font(.system(size: 12))
             .lineSpacing(3).foregroundStyle(.secondary)
             .lineLimit(model.preferences.previewLines, reservesSpace: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -1081,7 +1115,8 @@ struct NoteRow: View {
         }
       }.lineLimit(1).padding(.horizontal, 12).frame(
         maxWidth: .infinity,
-        minHeight: NoteListLayout.rowHeight(previewLines: model.preferences.previewLines),
+        minHeight: NoteListLayout.rowHeight(
+          previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths),
         alignment: .leading
       )
       .background {

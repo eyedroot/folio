@@ -21,6 +21,88 @@ struct NoteEnd: PreferenceKey {
   }
 }
 
+struct NoteLocationLine: View {
+  let model: Workspace
+  let session: NoteSession
+  @State private var hoveredPath: String?
+
+  var body: some View {
+    let folders = session.folder.split(separator: "/").map(String.init)
+    HStack(spacing: 7) {
+      if folders.isEmpty {
+        folderButton(model.name, path: "")
+      } else {
+        ViewThatFits(in: .horizontal) {
+          trail(folders, start: 0).fixedSize()
+          if folders.count > 2 {
+            trail(folders, start: folders.count - 2).fixedSize()
+          }
+          trail(folders, start: folders.count - 1)
+        }
+      }
+      Text("·").accessibilityHidden(true)
+      Text(
+        session.modified,
+        format: .dateTime.year().month(.wide).day().hour().minute().locale(Language.locale)
+      )
+      .layoutPriority(1)
+    }
+    .lineLimit(1).font(.system(size: 14)).foregroundStyle(.secondary)
+    .frame(maxWidth: .infinity)
+  }
+
+  private func trail(_ folders: [String], start: Int) -> some View {
+    HStack(spacing: 6) {
+      if start > 0 {
+        Menu {
+          ForEach(0..<start, id: \.self) { index in
+            let path = folders.prefix(index + 1).joined(separator: "/")
+            Button {
+              reveal(path)
+            } label: {
+              Text(verbatim: folders[index])
+            }
+          }
+        } label: {
+          Image(systemName: "ellipsis").frame(width: 18, height: 13)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().hitTarget(4)
+        .help(session.folder).accessibilityLabel(L("Folders"))
+      }
+      ForEach(start..<folders.count, id: \.self) { index in
+        if index > 0 {
+          Image(systemName: "chevron.right").font(.system(size: 9)).accessibilityHidden(true)
+        }
+        folderButton(folders[index], path: folders.prefix(index + 1).joined(separator: "/"))
+      }
+    }
+  }
+
+  private func folderButton(_ title: String, path: String) -> some View {
+    Button {
+      reveal(path)
+    } label: {
+      Text(verbatim: title).truncationMode(.middle).hitTarget(4)
+        .foregroundStyle(hoveredPath == path ? model.preferences.tint : Color.secondary)
+    }
+    .buttonStyle(.plain)
+    .disabled(session.path == nil || model.switching)
+    .onHover { inside in hoveredPath = inside ? path : nil }
+    .help(path.isEmpty ? L("All Notes") : path)
+    .accessibilityIdentifier("note-folder-link-" + path)
+  }
+
+  private func reveal(_ path: String) {
+    let id = session.documentID
+    Task {
+      guard model.session === session, session.documentID == id, session.path != nil,
+        !model.editor.isComposing, model.visual?.controller.isComposing != true
+      else { return }
+      await model.selectScope(path.isEmpty ? .all : .folder(path))
+    }
+  }
+}
+
 /// The scrolling page that reading and visual editing share.
 struct NotePage<Content: View>: View {
   /// Both modes end with this much room, so that a note is equally long in either of them.
@@ -38,13 +120,8 @@ struct NotePage<Content: View>: View {
       let width = min(geometry.size.width, model.preferences.contentWidth.points)
       ScrollView {
         LazyVStack(alignment: .leading, spacing: 0) {
-          Text(
-            session.modified,
-            format: .dateTime.year().month(.wide).day().hour().minute().locale(
-              Language.locale)
-          )
-          .font(.system(size: 14)).foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity).padding(.top, 6.5).padding(.bottom, 11.5).id("note-start")
+          NoteLocationLine(model: model, session: session)
+            .padding(.top, 6.5).padding(.bottom, 11.5).id("note-start")
           content
         }
         .coordinateSpace(name: "readingContent")

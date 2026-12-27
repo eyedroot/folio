@@ -34,12 +34,8 @@ struct DocumentColumn: View {
           }.padding(12).background(.orange.opacity(0.11))
         }
         if model.mode == .source {
-          Text(
-            session.modified,
-            format: .dateTime.year().month(.wide).day().hour().minute().locale(
-              Language.locale)
-          )
-          .font(.system(size: 14)).foregroundStyle(.secondary).padding(.top, 6.5)
+          NoteLocationLine(model: model, session: session)
+            .padding(.horizontal, NoteTypography.horizontalInset).padding(.top, 6.5)
         }
         ZStack {
           if let visual = model.visual {
@@ -58,10 +54,6 @@ struct DocumentColumn: View {
                 if id == session.documentID && model.visual == nil { session.edit(text) }
               }, onLink: model.follow
             )
-            .task(id: session.documentID) { [id = session.documentID] in
-              await Task.yield()
-              if !Task.isCancelled { model.focusMountedSource(id) }
-            }
             .onAppear { [model] in
               model.editor.slashProvider = { [weak model] query in
                 guard let model else { return [] }

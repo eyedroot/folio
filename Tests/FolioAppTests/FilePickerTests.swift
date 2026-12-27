@@ -1,4 +1,5 @@
 import AppKit
+import FolioCore
 import FolioPanels
 import SwiftUI
 import UniformTypeIdentifiers
@@ -58,11 +59,27 @@ import XCTest
     XCTAssertFalse(attachment.canChooseDirectories)
     XCTAssertEqual(attachment.title, "첨부 파일 선택")
     XCTAssertEqual(attachment.prompt, "복사하고 링크 삽입")
+    let image = FileSelection.image.panel(directory: folder)
+    XCTAssertTrue(image.canChooseFiles)
+    XCTAssertFalse(image.canChooseDirectories)
+    XCTAssertFalse(image.allowsMultipleSelection)
+    XCTAssertEqual(image.directoryURL, folder)
+    XCTAssertEqual(image.title, "이미지 삽입")
+    XCTAssertEqual(image.prompt, "삽입")
+    for ext in NoteAttachment.imageTypes {
+      XCTAssertTrue(
+        image.allowedContentTypes.contains(try XCTUnwrap(UTType(filenameExtension: ext))), ext)
+    }
+    XCTAssertEqual(Set(image.allowedContentTypes).count, image.allowedContentTypes.count)
+    for ext in ["pdf", "txt", "mp3", "html"] {
+      XCTAssertFalse(
+        image.allowedContentTypes.contains(try XCTUnwrap(UTType(filenameExtension: ext))), ext)
+    }
   }
 
   func testRequestRoundTripsSelectionFolderAndAppearance() throws {
     let folder = URL(fileURLWithPath: "/tmp/folio-panel-tests", isDirectory: true)
-    for purpose: FileSelection in [.vault, .newVault, .note, .parentFolder, .attachment] {
+    for purpose: FileSelection in [.vault, .newVault, .note, .parentFolder, .attachment, .image] {
       for mode in AppAppearance.allCases {
         let sent = FilePickerRequest(purpose: purpose, directory: folder, appearance: mode.native)
         let received = try JSONDecoder().decode(

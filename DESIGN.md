@@ -9,8 +9,8 @@ Use Apple Notes on macOS 26 as the reference for column density, toolbar groupin
 | Region | Content and behavior |
 | --- | --- |
 | Folders | Show the active scope, disclosure controls and counts. Keep the vault switcher reachable when the folder column closes. |
-| Notes | Lead with the title, followed by file type, date and preview. Reserve space for the configured preview lines. Truncate long row titles and let the full title wrap in the document. Keep selection visible when focus moves to the editor. |
-| Document | Give the page the remaining width. Keep creation and navigation at the edges of the toolbar and group tools for the current document together. Keep the file path and status in the footer. |
+| Notes | Keep the title prominent. When folder paths are enabled, use one secondary line above it for the path relative to the selected folder. Keep the nearest folder visible as the list narrows. Place the file type, date and configured preview lines below the title. Truncate long row titles and let the full title wrap in the document. Keep selection visible when focus moves to the editor. |
+| Document | Give the page the remaining width. Keep creation and navigation at the edges of the toolbar and group tools for the current document together. Place clickable folder names beside the modification date and collapse ancestors into a menu when space runs out. Keep the file path and status in the footer. |
 | Focus mode | Hide both navigation columns. Preserve the current file and the user's column choices on exit. |
 
 Place the folders at the chosen window edge and the note list next to the document. The default edge is the left. Moving the sidebar preserves the reading direction, selection and editor focus. Keep the top-left window controls clear in either layout.
@@ -28,7 +28,7 @@ The Swift definitions own the values. Use the same definitions in SwiftUI and Ap
 | Document text | [NoteTypography](Sources/FolioEditor/NoteTypography.swift) owns `body`, `heading(_:)`, `titleTracking`, `code`, `lineHeight`, `lineSpacing` and `textColor`. Use system type for prose and monospaced type for code. Keep heading levels distinguishable by size and weight. |
 | Page width | [ContentWidth.points](Sources/FolioApp/Preferences.swift) includes both margins. Apply `NoteTypography.horizontalInset` once. Keep long code and wide tables within their own scrolling regions when they cannot wrap. |
 | Toolbar and footer | [ToolbarMetrics](Sources/FolioApp/ToolbarChrome.swift) defines `height`, `button`, `spacing` and `footer`. Align adjacent bars and separators. Use `hitTarget(_:)` to enlarge small targets without shifting the glyph or covering another action. |
-| Row density and shape | Use [FolderTreeLayout](Sources/FolioApp/LibraryOptions.swift) for the tree and [NoteListLayout.rowHeight(previewLines:)](Sources/FolioApp/NoteList.swift) for note geometry. Follow [NoteRow](Sources/FolioApp/LibraryView.swift) for insets, thumbnail placement, rounded selection and the subtler hover fill. |
+| Row density and shape | Use [FolderTreeLayout](Sources/FolioApp/LibraryOptions.swift) for the tree and [NoteListLayout.rowHeight(previewLines:showsFolderPaths:)](Sources/FolioApp/NoteList.swift) for note geometry. Follow [NoteRow](Sources/FolioApp/LibraryView.swift) for insets, thumbnail placement, rounded selection and the subtler hover fill. |
 | Workbook | Use [SheetGridMetrics](Sources/FolioApp/SheetGridMetrics.swift) for cell geometry. Align headers with scrolled cells. Keep the active cell outline, address and formula field visible. Draw only the viewport. |
 
 ## Editing and feedback

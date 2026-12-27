@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "按 {1} 切换阅读与可视化编辑。设定了宽度的图像可以比正文更宽。";
 "Note List" = "笔记列表";
 "Lines of preview" = "预览行数";
+"Show folder paths" = "显示文件夹路径";
 "Show line numbers" = "显示行号";
 "Accent Color" = "强调色";
 "Highlight Color" = "高亮标记颜色";
@@ -550,7 +551,7 @@
 "Open Vault" = "打开仓库";
 "Choose Attachments" = "选取附件";
 "Copy and Insert Link" = "拷贝并插入链接";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "外部文件会拷贝到笔记旁边。仓库中的文件则在原位置链接。";
+"External files are copied into the vault. Files in the vault are linked where they are." = "外部文件会拷贝到仓库中。仓库中的文件则在原位置链接。";
 "This is not a valid Excel file." = "这不是有效的 Excel 文件。";
 "This Excel file is not supported." = "不支持此 Excel 文件。";
 "The Excel file is too large." = "Excel 文件过大。";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "无法应用边框。请重新打开表格或减少选中的单元格。";
 "Rows and Columns" = "行和列";
 "Size and Alignment" = "大小与对齐";
+"Insert Image" = "插入图像";
+"File or URL" = "文件或 URL";
+"Image URL" = "图像 URL";
+"Choose File…" = "选择文件…";
+"Enter an HTTPS image URL." = "请输入 HTTPS 图像地址。";

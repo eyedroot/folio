@@ -7,6 +7,18 @@ import XCTest
 @testable import FolioApp
 
 @MainActor final class AppearanceScopeTests: XCTestCase {
+  func testFolderPathPreferenceDefaultsOnAndPersistsChanges() throws {
+    let domain = "FolioFolderPaths." + UUID().uuidString
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let prefs = Preferences(defaults: defaults)
+    XCTAssertTrue(prefs.showFolderPaths)
+    prefs.showFolderPaths = false
+    XCTAssertFalse(Preferences(defaults: defaults).showFolderPaths)
+    prefs.showFolderPaths = true
+    XCTAssertTrue(Preferences(defaults: defaults).showFolderPaths)
+  }
+
   func testAppearanceFollowsSystemByDefaultAndRestoresOverrides() throws {
     let domain = "FolioAppearance." + UUID().uuidString
     let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))

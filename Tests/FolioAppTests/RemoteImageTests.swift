@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioEditor
 import ImageIO
 import SwiftUI
 import UniformTypeIdentifiers
@@ -127,6 +128,156 @@ private final class ImageFixtureProtocol: URLProtocol, @unchecked Sendable {
       }
     }
     return count
+  }
+
+  private func textViews(_ view: NSView) -> [NSTextView] {
+    ((view as? NSTextView).map { [$0] } ?? []) + view.subviews.flatMap(textViews)
+  }
+
+  private func withRemoteImageEditor(
+    _ exercise: (Workspace, NSWindow, String) async throws -> Void
+  ) async throws {
+    _ = NSApplication.shared
+    let domain = "FolioRemotePaste-" + UUID().uuidString
+    let directory = FileManager.default.temporaryDirectory.appending(path: domain)
+    let root = directory.appending(path: "Vault")
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    let model = Workspace(
+      preferences: Preferences(defaults: defaults), support: directory, isolated: true)
+    let vault = try Vault(root: root, history: model.history)
+    let original = "# 제목\n\n시작\n"
+    _ = try vault.create("사진.md", text: original)
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1260, height: 820),
+      styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.appearance = NSAppearance(named: .aqua)
+    model.mainWindow = window
+    window.contentView = NSHostingView(
+      rootView: LibraryView(model: model).environment(\.remoteImageLoader, loader()))
+    window.orderBackOnBuiltInDisplay()
+    defer {
+      window.orderOut(nil)
+      window.contentView = nil
+      model.tearDown()
+      defaults.removePersistentDomain(forName: domain)
+      try? FileManager.default.removeItem(at: directory)
+    }
+    await model.connect(root, preferred: "사진.md")
+    for _ in 0..<200 where model.indexing || model.current != "사진.md" {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    try await exercise(model, window, original)
+  }
+
+  func testImageCommandLoadsTheConfirmedURLInVisualEditing() async throws {
+    try await withRemoteImageEditor { model, window, original in
+      window.setContentSize(NSSize(width: 840, height: 540))
+      window.appearance = NSAppearance(named: .darkAqua)
+      model.setMode(.visual)
+      try await Task.sleep(for: .milliseconds(350))
+      let visual = try XCTUnwrap(model.visual)
+      let paragraph = try XCTUnwrap(
+        textViews(XCTUnwrap(window.contentView)).first { $0.string == "시작" })
+      XCTAssertTrue(window.makeFirstResponder(paragraph))
+      paragraph.setSelectedRange(NSRange(location: 0, length: 0))
+      paragraph.insertText("/이미지", replacementRange: paragraph.selectedRange())
+      XCTAssertTrue(visual.controller.isShowingSlashMenu)
+      let before = original.replacingOccurrences(of: "시작", with: "/이미지시작")
+      XCTAssertEqual(model.session?.text, before)
+      visual.undo.removeAllActions()
+      let enter = try XCTUnwrap(
+        NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+          windowNumber: window.windowNumber, context: nil, characters: "\r",
+          charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36))
+      paragraph.keyDown(with: enter)
+      for _ in 0..<150
+      where (window.attachedSheet?.firstResponder as? NSTextView)?.isFieldEditor != true {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      let sheet = try XCTUnwrap(window.attachedSheet)
+      let field = try XCTUnwrap(sheet.firstResponder as? NSTextView)
+      let address = "https://cdn.example/render(7)?size=240&name=a%2Fb"
+      ImageFixtureProtocol.requests.reset()
+      field.insertText(address, replacementRange: field.selectedRange())
+      try await Task.sleep(for: .milliseconds(200))
+      XCTAssertTrue(ImageFixtureProtocol.requests.all().isEmpty)
+      XCTAssertEqual(model.session?.text, before)
+      field.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+      for _ in 0..<150
+      where window.attachedSheet != nil || ImageFixtureProtocol.requests.all().isEmpty {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      XCTAssertNil(window.attachedSheet)
+      XCTAssertEqual(
+        ImageFixtureProtocol.requests.all().compactMap { $0.url?.absoluteString }, [address])
+      XCTAssertEqual(model.session?.text, "# 제목\n\n![](<\(address)>)\n\n시작\n")
+      try await Task.sleep(for: .milliseconds(250))
+      XCTAssertGreaterThan(
+        imagePixels(try bitmap(XCTUnwrap(window.contentView), named: "ImageURL-Visual")), 100)
+      XCTAssertEqual(visual.controller.displayText, "시작")
+      XCTAssertEqual(visual.controller.selection, NSRange(location: 0, length: 0))
+      visual.undo.undo()
+      XCTAssertEqual(model.session?.text, before)
+    }
+  }
+
+  func testPastingImageAddressRendersInBothEditorsAndRespectsOptOut() async throws {
+    try await withRemoteImageEditor { model, window, original in
+      let address = "https://cdn.example/photo(1).PNG?token=a%2Fb"
+      model.setMode(.visual)
+      try await Task.sleep(for: .milliseconds(350))
+      let visual = try XCTUnwrap(model.visual)
+      let paragraph = try XCTUnwrap(
+        textViews(XCTUnwrap(window.contentView)).first { $0.string == "시작" })
+      window.makeFirstResponder(paragraph)
+      paragraph.setSelectedRange(
+        NSRange(location: 0, length: (paragraph.string as NSString).length))
+      let pasteboard = NSPasteboard.withUniqueName()
+      defer { pasteboard.releaseGlobally() }
+      pasteboard.clearContents()
+      pasteboard.setString(address, forType: .string)
+      ImageFixtureProtocol.requests.reset()
+      XCTAssertTrue(paragraph.readSelection(from: pasteboard))
+      XCTAssertTrue(visual.document.markdown.contains("![](<\(address)>)"))
+      for _ in 0..<100 where ImageFixtureProtocol.requests.all().isEmpty {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      XCTAssertTrue(
+        ImageFixtureProtocol.requests.all().contains { $0.url?.absoluteString == address })
+      try await Task.sleep(for: .milliseconds(200))
+      XCTAssertGreaterThan(
+        imagePixels(try bitmap(XCTUnwrap(window.contentView), named: "RemotePaste-Visual")), 100)
+      visual.undo.undo()
+      XCTAssertEqual(model.session?.text, original)
+      model.setMode(.source)
+      try await Task.sleep(for: .milliseconds(350))
+      let source = try XCTUnwrap(
+        textViews(XCTUnwrap(window.contentView)).first { $0.string == original })
+      window.makeFirstResponder(source)
+      source.setSelectedRange((original as NSString).range(of: "시작"))
+      pasteboard.clearContents()
+      pasteboard.setString(address, forType: .URL)
+      XCTAssertTrue(source.readSelection(from: pasteboard))
+      let inserted = try XCTUnwrap(model.session?.text)
+      XCTAssertEqual(inserted, "# 제목\n\n![](<\(address)>)\n\n")
+      _ = try bitmap(XCTUnwrap(window.contentView), named: "RemotePaste-Source")
+      let target = try XCTUnwrap(
+        ReadingDocument(inserted).blocks.compactMap { block -> String? in
+          if case .image(let target) = block { return target }
+          return nil
+        }.first)
+      XCTAssertEqual(RemoteImageTarget(target)?.url.absoluteString, address)
+      model.preferences.loadRemoteImages = false
+      ImageFixtureProtocol.requests.reset()
+      model.setMode(.reading)
+      try await Task.sleep(for: .milliseconds(500))
+      XCTAssertTrue(ImageFixtureProtocol.requests.all().isEmpty)
+      XCTAssertEqual(
+        imagePixels(try bitmap(XCTUnwrap(window.contentView), named: "RemotePaste-Disabled")), 0)
+    }
   }
 
   func testRenderedSuccessFailureAndOptOut() async throws {

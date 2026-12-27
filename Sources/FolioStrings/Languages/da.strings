@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} skifter mellem læsning og visuel redigering. Et billede med angivet bredde kan være bredere end teksten.";
 "Note List" = "Noteliste";
 "Lines of preview" = "Linjer i forhåndsvisning";
+"Show folder paths" = "Vis mappestier";
 "Show line numbers" = "Vis linjenumre";
 "Accent Color" = "Accentfarve";
 "Highlight Color" = "Fremhævningsfarve";
@@ -550,7 +551,7 @@
 "Open Vault" = "Åbn boks";
 "Choose Attachments" = "Vælg bilag";
 "Copy and Insert Link" = "Kopier og indsæt link";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Arkiver udefra kopieres hen ved siden af noten. Arkiver i boksen linkes, hvor de ligger.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Eksterne arkiver kopieres til boksen. Arkiver i boksen linkes, hvor de ligger.";
 "This is not a valid Excel file." = "Dette er ikke et gyldigt Excel-arkiv.";
 "This Excel file is not supported." = "Dette Excel-arkiv understøttes ikke.";
 "The Excel file is too large." = "Excel-arkivet er for stort.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Kan ikke anvende kanter. Åbn tabellen igen, eller vælg færre celler.";
 "Rows and Columns" = "Rækker og kolonner";
 "Size and Alignment" = "Størrelse og justering";
+"Insert Image" = "Indsæt billede";
+"File or URL" = "Fil eller URL";
+"Image URL" = "Billed-URL";
+"Choose File…" = "Vælg fil…";
+"Enter an HTTPS image URL." = "Indtast en HTTPS-adresse til et billede.";

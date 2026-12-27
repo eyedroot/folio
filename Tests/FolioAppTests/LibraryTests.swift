@@ -183,4 +183,54 @@ import Testing
     #expect(layout.offset(revealing: 40, current: 80, viewport: 300) == 40)
     #expect(layout.offset(revealing: 400, current: 80, viewport: 300) == 196)
   }
+
+  @Test func folderPathsKeepTheirDeepestComponentsAndRespectTheCurrentScope() {
+    let deep = "엔지니어/개발도구 설정/프로젝트/2026/회의"
+    #expect(NoteFolderPath.label(folder: deep, scope: .all, vaultName: "내 보관함") == deep)
+    #expect(
+      NoteFolderPath.label(folder: deep, scope: .folder("엔지니어"), vaultName: "내 보관함")
+        == "개발도구 설정/프로젝트/2026/회의")
+    #expect(
+      NoteFolderPath.label(
+        folder: deep, scope: .folder("엔지니어/개발도구 설정/프로젝트/2026"), vaultName: "내 보관함"
+      ) == "회의")
+    #expect(NoteFolderPath.label(folder: deep, scope: .folder(deep), vaultName: "내 보관함") == nil)
+    #expect(NoteFolderPath.label(folder: "", scope: .all, vaultName: "내 보관함") == "내 보관함")
+    #expect(NoteFolderPath.label(folder: deep, scope: .pinned, vaultName: "내 보관함") == deep)
+    #expect(NoteFolderPath.label(folder: deep, scope: .tags(["태그"]), vaultName: "내 보관함") == deep)
+    #expect(!NoteFolderPath.showsPaths(enabled: false, scope: .all, folders: [deep]))
+    #expect(NoteFolderPath.showsPaths(enabled: true, scope: .all, folders: []))
+    #expect(!NoteFolderPath.showsPaths(enabled: true, scope: .folder(deep), folders: [deep]))
+    #expect(NoteFolderPath.showsPaths(enabled: true, scope: .folder("엔지니어"), folders: [deep]))
+    #expect(
+      !NoteFolderPath.showsPaths(
+        enabled: true, scope: .folder("엔지니어"),
+        folders: [
+          "엔지니어링/회의"
+        ]))
+    let nfd = "가/나".decomposedStringWithCanonicalMapping
+    #expect(NoteFolderPath.label(folder: nfd, scope: .folder("가"), vaultName: "Vault") == "나")
+    #expect(
+      NoteFolderPath.candidates(deep) == [
+        "엔지니어 › 개발도구 설정 › 프로젝트 › 2026 › 회의", "… › 2026 › 회의", "… › 회의", "회의",
+      ])
+    #expect(NoteFolderPath.candidates("프로젝트/회의") == ["프로젝트 › 회의", "… › 회의", "회의"])
+    #expect(NoteFolderPath.candidates("회의") == ["회의"])
+  }
+
+  @Test func folderPathRowsKeepVirtualizedScrollPositions() {
+    let notes = (0..<10_000).map {
+      NoteSummary(path: "폴더/\($0).md", title: "", preview: "", modified: .distantPast)
+    }
+    let sections = [NoteSection(id: "오늘", notes: notes)]
+    let expanded = NoteListLayout(sections, previewLines: 2, showsFolderPaths: true)
+    let compact = NoteListLayout(sections, previewLines: 2, showsFolderPaths: false)
+    #expect(expanded.rowHeight == 114)
+    #expect(compact.rowHeight == 96)
+    #expect(expanded.position(of: "폴더/9999.md") == expanded.height - expanded.rowHeight)
+    #expect(expanded.slots(from: expanded.height - 600, to: expanded.height).count == 6)
+    #expect(
+      expanded.slots(from: expanded.height - 600, to: expanded.height).last?.id
+        == "폴더/9999.md")
+  }
 }

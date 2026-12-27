@@ -5,6 +5,7 @@ public enum SlashAction: Equatable {
   case format(EditorAction)
   case insert(String)
   case block(String)
+  case insertImage
   case searchNotes(embedded: Bool)
 }
 

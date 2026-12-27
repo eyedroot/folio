@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} växlar mellan läsning och visuell redigering. En bild med angiven bredd kan vara bredare än texten.";
 "Note List" = "Anteckningslista";
 "Lines of preview" = "Rader i förhandsvisningen";
+"Show folder paths" = "Visa mappsökvägar";
 "Show line numbers" = "Visa radnummer";
 "Accent Color" = "Accentfärg";
 "Highlight Color" = "Markeringsfärg";
@@ -550,7 +551,7 @@
 "Open Vault" = "Öppna valv";
 "Choose Attachments" = "Välj bilagor";
 "Copy and Insert Link" = "Kopiera och infoga länk";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Filer utifrån kopieras till platsen bredvid anteckningen. Filer i valvet länkas där de ligger.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Externa filer kopieras till valvet. Filer i valvet länkas där de ligger.";
 "This is not a valid Excel file." = "Det här är ingen giltig Excel-fil.";
 "This Excel file is not supported." = "Den här Excel-filen stöds inte.";
 "The Excel file is too large." = "Excel-filen är för stor.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Kantlinjerna kunde inte användas. Öppna tabellen igen eller markera färre celler.";
 "Rows and Columns" = "Rader och kolumner";
 "Size and Alignment" = "Storlek och justering";
+"Insert Image" = "Infoga bild";
+"File or URL" = "Fil eller URL";
+"Image URL" = "Bildens URL";
+"Choose File…" = "Välj fil…";
+"Enter an HTTPS image URL." = "Ange en HTTPS-adress till en bild.";

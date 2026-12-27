@@ -4,6 +4,29 @@ import XCTest
 @testable import FolioEditor
 
 @MainActor final class RichTextTests: XCTestCase {
+  func testImageAddressesPastedInsideInlineCodeAndLinksKeepTheirContext() {
+    let url = "https://cdn.example/test.png"
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    clipboard.setString(url, forType: .string)
+    let controller = RichTextController()
+    controller.onPasteImageLink = { _ in
+      XCTFail("Pasting into code or links must not split the paragraph")
+      return false
+    }
+    for source in ["앞 `가나`", "앞 [가나](target)"] {
+      var result = ""
+      let field = RichNativeView()
+      field.configure(
+        RichTextBlock(
+          id: 1, markdown: source, controller: controller, font: .systemFont(ofSize: 15),
+          accent: .blue, highlight: .yellow, onChange: { result = $0 }))
+      field.setSelectedRange(NSRange(location: 3, length: 0))
+      XCTAssertTrue(field.readSelection(from: clipboard))
+      XCTAssertEqual(result, source.replacingOccurrences(of: "가나", with: "가" + url + "나"))
+    }
+  }
+
   func testRichTextRendersAndPreservesUntouchedMarkupWhileEditing() {
     var result = ""
     let controller = RichTextController()

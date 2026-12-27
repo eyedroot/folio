@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} переключает чтение и визуальное редактирование. Изображение с заданной шириной может быть шире текста.";
 "Note List" = "Список заметок";
 "Lines of preview" = "Строк предпросмотра";
+"Show folder paths" = "Показывать пути к папкам";
 "Show line numbers" = "Показывать номера строк";
 "Accent Color" = "Цвет акцента";
 "Highlight Color" = "Цвет выделения";
@@ -550,7 +551,7 @@
 "Open Vault" = "Открыть хранилище";
 "Choose Attachments" = "Выберите вложения";
 "Copy and Insert Link" = "Скопировать и вставить ссылку";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Внешние файлы копируются рядом с заметкой. На файлы из хранилища создаются ссылки без перемещения.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Внешние файлы копируются в хранилище. На файлы из хранилища создаются ссылки без перемещения.";
 "This is not a valid Excel file." = "Это некорректный файл Excel.";
 "This Excel file is not supported." = "Этот файл Excel не поддерживается.";
 "The Excel file is too large." = "Файл Excel слишком велик.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Не удалось применить границы. Откройте таблицу заново или выберите меньше ячеек.";
 "Rows and Columns" = "Строки и столбцы";
 "Size and Alignment" = "Размер и выравнивание";
+"Insert Image" = "Вставить изображение";
+"File or URL" = "Файл или URL";
+"Image URL" = "URL изображения";
+"Choose File…" = "Выбрать файл…";
+"Enter an HTTPS image URL." = "Введите HTTPS-адрес изображения.";

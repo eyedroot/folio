@@ -274,7 +274,7 @@ public struct Vault: Sendable {
       warnings: warnings.sorted())
   }
   // Reads Obsidian's setting so both apps treat the same folder as attachments.
-  private func attachmentFolderSetting() -> String? {
+  func attachmentFolderSetting() -> String? {
     struct Settings: Decodable { let attachmentFolderPath: String? }
     let file = root.appending(path: ".obsidian/app.json")
     guard let data = try? Data(contentsOf: file) else { return nil }

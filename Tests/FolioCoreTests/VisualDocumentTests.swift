@@ -305,6 +305,24 @@ final class VisualDocumentTests: XCTestCase {
     XCTAssertFalse(doc.markdown.replacingOccurrences(of: "\r\n", with: "").contains("\n"))
   }
 
+  func testPastingAnImageKeepsHeadingsAndDoesNotWriteASuggestedTitle() throws {
+    let image = "![지도](map.png)"
+    let front = "---\r\ntags: [여행]\r\n---\r\n\r\n"
+    var heading = VisualDocument(front + "## 여행\r\n\r\n오늘 일정\r\n")
+    let id = try XCTUnwrap(heading.blocks.first?.id)
+    let after = try XCTUnwrap(heading.pasteAttachments([image], into: id, left: "", right: "여행"))
+    XCTAssertEqual(heading.markdown, front + image + "\r\n\r\n## 여행\r\n\r\n오늘 일정\r\n")
+    XCTAssertEqual(heading.blocks.first { $0.id == after }?.content, "여행")
+
+    var implicit = VisualDocument(front + "오늘 일정\r\n")
+    implicit.showFileTitle("여행")
+    let title = try XCTUnwrap(implicit.blocks.first?.id)
+    let following = try XCTUnwrap(
+      implicit.pasteAttachments([image], into: title, left: "여", right: "행"))
+    XCTAssertEqual(implicit.markdown, front + image + "\r\n\r\n오늘 일정\r\n")
+    XCTAssertEqual(implicit.blocks.first { $0.id == following }?.content, "오늘 일정")
+  }
+
   func testCommandBlockReplacesTheEmptyParagraph() throws {
     var code = VisualDocument("앞\n\n뒤")
     let empty = code.insert("", after: code.blocks[0].id)

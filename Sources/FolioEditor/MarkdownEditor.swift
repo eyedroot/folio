@@ -1,4 +1,5 @@
 import AppKit
+import FolioCore
 import FolioStrings
 import SwiftUI
 
@@ -16,6 +17,15 @@ public enum EditorAction: Equatable {
     didSet { textView?.slashProvider = slashProvider }
   }
   public var text: String? { textView?.string }
+  package var onAttachment: ((AttachmentRequest) -> Void)?
+  package var onMount: ((String) -> Void)?
+  package var selection: NSRange? { textView?.selectedRange() }
+  package func insertAttachmentBlocks(_ links: [String], replacing command: NSRange? = nil) {
+    guard let textView else { return }
+    textView.insertBlock(
+      links.joined(separator: "\n\n"), replacing: command ?? textView.selectedRange(),
+      trimIndentation: false)
+  }
   public var isShowingSlashMenu: Bool { textView?.slashMenu?.isShowing == true }
   public var isComposing: Bool { textView?.hasMarkedText() ?? false }
   public func commitComposition() { textView?.unmarkText() }
@@ -23,7 +33,10 @@ public enum EditorAction: Equatable {
     guard let view = textView else { return "" }
     return (view.string as NSString).substring(with: view.selectedRange())
   }
-  public func focus() { if let view = textView { view.window?.makeFirstResponder(view) } }
+  @discardableResult public func focus() -> Bool {
+    guard let view = textView, let window = view.window, view.isEditable else { return false }
+    return window.makeFirstResponder(view)
+  }
   public func focusAtEnd() {
     guard let view = textView else { return }
     view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
@@ -112,6 +125,7 @@ public struct MarkdownEditor: NSViewRepresentable {
     coordinator.onChange = onChange
     coordinator.onLink = onLink
     controller.textView = view
+    view.controller = controller
     view.columnWidth = columnWidth
     view.slashProvider = controller.slashProvider
     view.isEditable = isEditable
@@ -137,6 +151,7 @@ public struct MarkdownEditor: NSViewRepresentable {
     }
   }
   @MainActor public final class Coordinator: NSObject, NSTextViewDelegate {
+    private weak var undoView: MarkdownTextView?
     var documentID: String?
     var onChange: (String) -> Void = { _ in }
     var onLink: (String) -> Void = { _ in }
@@ -154,6 +169,13 @@ public struct MarkdownEditor: NSViewRepresentable {
         || changed.contains("~")
       return true
     }
+    // TextKit can restore the text on undo without sending textDidChange to the delegate.
+    @objc private func undoCompleted(_ notification: Notification) {
+      guard let view = undoView, view.window != nil else { return }
+      needsFullStyle = true
+      reportChange(view)
+    }
+
     func reportChange(_ view: MarkdownTextView) {
       guard !view.hasMarkedText(), !view.string.utf8.elementsEqual(lastReportedText.utf8) else {
         return
@@ -166,6 +188,14 @@ public struct MarkdownEditor: NSViewRepresentable {
     }
     public func textDidChange(_ notification: Notification) {
       guard let view = notification.object as? MarkdownTextView else { return }
+      // The window's undo manager may still be nil when SwiftUI mounts the view.
+      if undoView == nil, let manager = view.undoManager {
+        undoView = view
+        for name: Notification.Name in [.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
+          NotificationCenter.default.addObserver(
+            self, selector: #selector(undoCompleted), name: name, object: manager)
+        }
+      }
       reportChange(view)
     }
     public func textViewDidChangeSelection(_ notification: Notification) {
@@ -183,6 +213,7 @@ public struct MarkdownEditor: NSViewRepresentable {
 }
 
 @MainActor final class MarkdownTextView: NSTextView {
+  weak var controller: EditorController?
   var slashProvider: (@MainActor (String) -> [SlashItem])?
   private(set) var slashMenu: SlashMenu?
 
@@ -199,6 +230,8 @@ public struct MarkdownEditor: NSViewRepresentable {
       [weak self] item, range in
       guard let self, !self.hasMarkedText() else { return }
       switch item.action {
+      case .insertImage:
+        self.controller?.onAttachment?(.insertImage(replacing: range))
       case .searchNotes(let embedded):
         self.replace(range, with: SlashItem.notePrefix(embedded: embedded))
       case .insert(let markdown):
@@ -213,14 +246,16 @@ public struct MarkdownEditor: NSViewRepresentable {
   }
 
   // Blocks need blank lines around them: "문단\n---" would turn the paragraph into a heading.
-  func insertBlock(_ markdown: String, replacing range: NSRange) {
+  func insertBlock(_ markdown: String, replacing range: NSRange, trimIndentation: Bool = true) {
     let source = string as NSString
     let nl = newline
     let end = NSMaxRange(range)
     let lines = markdown.components(separatedBy: "\n")
     let body = lines.joined(separator: nl)
     var start = range.location
-    while start > 0, [32, 9].contains(source.character(at: start - 1)) { start -= 1 }
+    while trimIndentation, start > 0, [32, 9].contains(source.character(at: start - 1)) {
+      start -= 1
+    }
     let breaks = { (text: String) in text.filter(\.isNewline).count }
     let before = source.substring(to: start)
     let leading = breaks(String(before.reversed().prefix(while: \.isNewline)))
@@ -263,6 +298,17 @@ public struct MarkdownEditor: NSViewRepresentable {
   override func viewWillMove(toWindow newWindow: NSWindow?) {
     super.viewWillMove(toWindow: newWindow)
     if newWindow !== window { slashMenu?.close(resetDismissal: true) }
+  }
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    guard window != nil else { return }
+    // A SwiftUI task can run before the text view has a window to accept focus.
+    DispatchQueue.main.async { [weak self] in
+      guard let self, window != nil, let controller, controller.textView === self,
+        let id = (delegate as? MarkdownEditor.Coordinator)?.documentID
+      else { return }
+      controller.onMount?(id)
+    }
   }
   override func resignFirstResponder() -> Bool {
     slashMenu?.close(resetDismissal: true)
@@ -538,14 +584,39 @@ public struct MarkdownEditor: NSViewRepresentable {
     let checkbox = match.range(at: 3).location == NSNotFound ? "" : "[ ] "
     replaceSelection(newline + indent + nextBullet + checkbox)
   }
-  override func paste(_ sender: Any?) {
-    guard let text = NSPasteboard.general.string(forType: .string) else {
-      super.paste(sender)
-      return
-    }
-    replaceSelection(text)
+  override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
+    guard controller?.onAttachment != nil else { return super.readablePasteboardTypes }
+    return AttachmentPasteboard.types + super.readablePasteboardTypes
   }
-  override func pasteAsPlainText(_ sender: Any?) { paste(sender) }
+  override func paste(_ sender: Any?) { _ = readSelection(from: .general) }
+  override func readSelection(from pasteboard: NSPasteboard) -> Bool {
+    guard isEditable, !hasMarkedText() else { return false }
+    if AttachmentPasteboard.accept(pasteboard, using: controller?.onAttachment) {
+      return true
+    }
+    guard let text = AttachmentPasteboard.text(from: pasteboard) else {
+      return super.readSelection(from: pasteboard)
+    }
+    if let markdown = RemoteImageTarget.pastedMarkdown(text), canPasteImageBlock {
+      insertBlock(markdown, replacing: selectedRange(), trimIndentation: false)
+    } else {
+      replaceSelection(text)
+    }
+    return true
+  }
+  private var canPasteImageBlock: Bool {
+    let offset = selectedRange().location
+    let text = string as NSString
+    let start = text.lineRange(for: NSRange(location: offset, length: 0)).location
+    let before = text.substring(with: NSRange(location: start, length: offset - start))
+    guard !isInFence(at: offset), !before.hasPrefix("    "), !before.hasPrefix("\t"),
+      before.filter({ $0 == "`" }).count.isMultiple(of: 2)
+    else { return false }
+    return before.range(of: #"\]\([^)]*$|\[\[[^\]]*$|<[^>]*$"#, options: .regularExpression) == nil
+  }
+  override func pasteAsPlainText(_ sender: Any?) {
+    if let text = NSPasteboard.general.string(forType: .string) { replaceSelection(text) }
+  }
   private func insertLineBreak() {
     replaceSelection(newline)
   }

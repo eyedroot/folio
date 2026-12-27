@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} ใช้สลับการอ่านกับการแก้ไขแบบภาพ รูปภาพที่กำหนดความกว้างไว้อาจกว้างกว่าข้อความ";
 "Note List" = "รายการโน้ต";
 "Lines of preview" = "จำนวนบรรทัดตัวอย่าง";
+"Show folder paths" = "แสดงเส้นทางโฟลเดอร์";
 "Show line numbers" = "แสดงหมายเลขบรรทัด";
 "Accent Color" = "สีเน้น";
 "Highlight Color" = "สีไฮไลท์";
@@ -550,7 +551,7 @@
 "Open Vault" = "เปิดคลัง";
 "Choose Attachments" = "เลือกไฟล์แนบ";
 "Copy and Insert Link" = "คัดลอกและแทรกลิงก์";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "ไฟล์จากภายนอกจะถูกคัดลอกไว้ข้างโน้ต ไฟล์ในคลังจะถูกลิงก์จากตำแหน่งเดิม";
+"External files are copied into the vault. Files in the vault are linked where they are." = "ไฟล์จากภายนอกจะถูกคัดลอกไปยังคลัง ไฟล์ในคลังจะถูกลิงก์จากตำแหน่งเดิม";
 "This is not a valid Excel file." = "นี่ไม่ใช่ไฟล์ Excel ที่ถูกต้อง";
 "This Excel file is not supported." = "ไม่รองรับไฟล์ Excel นี้";
 "The Excel file is too large." = "ไฟล์ Excel ใหญ่เกินไป";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "ไม่สามารถใช้เส้นขอบได้ เปิดตารางอีกครั้งหรือเลือกเซลล์ให้น้อยลง";
 "Rows and Columns" = "แถวและคอลัมน์";
 "Size and Alignment" = "ขนาดและการจัดแนว";
+"Insert Image" = "แทรกรูปภาพ";
+"File or URL" = "ไฟล์หรือ URL";
+"Image URL" = "URL รูปภาพ";
+"Choose File…" = "เลือกไฟล์…";
+"Enter an HTTPS image URL." = "ป้อนที่อยู่รูปภาพ HTTPS";

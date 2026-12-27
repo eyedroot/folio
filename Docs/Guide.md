@@ -73,8 +73,11 @@ If a note has no level 1 heading (`# Title`), its file name appears below the da
 
 - Visual editing covers headings, paragraphs, lists, checkboxes, quotes and table cells. Tab and Shift+Tab move between table cells. The paragraph menu adds tables, code blocks, callouts and Mermaid diagrams.
 - Markdown takes effect while you type: `## `, `- `, `1. `, `- [ ] `, `> `, `---`, ```` ``` ```` and inline marks such as `**bold**`, `` `code` `` and `==highlight==`. Tab and Shift+Tab indent list items. Math, footnotes, `%%comments%%` and a note list after `[[` are not supported in visual editing.
+- Press ⌘V to paste images or files in visual editing or Markdown source. Visual editing displays images in the note and inserts links for files such as PDFs and ZIP archives. Press ⌘Z once to undo a batch of pasted links. The copied files stay in the vault.
+- Folio copies external files into the attachment folder set in Obsidian, or beside the note if no folder is set. It adds a number to duplicate names and links to files already in the vault using relative paths. Folders, hidden files, symbolic links and Markdown notes cannot be attached.
 - Drag the edge of an image to resize it, or choose a size in its menu. The width is saved as in Obsidian, for example `![[photo.png|1200]]`. An image can be wider than the text.
-- Put a direct HTTPS image URL in its own paragraph or use `![Product photo](https://example.org/photo.jpg)`. Folio shows the image, an external image label and the source domain. Resizing a bare URL converts it to Markdown image syntax. Ordinary page links stay as links.
+- Paste a single HTTPS image address such as `https://example.org/photo.jpg`. Visual editing shows the image and source domain. Markdown source inserts `![](<https://example.org/photo.jpg>)`. The image stays on the server. Addresses in prose or code and ordinary page links stay as text.
+- Folio also displays a direct image address typed in its own paragraph and converts it to Markdown image syntax when you resize it. For an image address without a file extension, use `![Product photo](https://example.org/photo)`.
 - Folio requests images up to 12 MiB from their hosts as you view a note. Turn off Load external images in notes under Settings → View and Appearance to prevent automatic requests.
 - When you resize an image or table, guides appear at 50%, 75% and 100% of the text width and at wider sizes where space permits. Nearby tables and images in the same note also provide guides. The active line becomes solid when an edge snaps to it. The current width appears at the top right. Hold Option while dragging to resize freely.
 - Settings offer three text widths, one to three preview lines in the note list, line numbers in code blocks and wrapping of long code lines. Line numbers are never selected or copied. With wrapping off, horizontal scrolling stops at the end of the longest line.
@@ -124,11 +127,15 @@ Cell text and column alignment stay in the Markdown table. Folio stores individu
 
 In visual editing and Markdown source, type `/` at the start of a line or after a space. Keep typing to filter, for example `/table`, and choose with ↑↓ and Return or with the mouse. Esc closes the menu and leaves the typed text. The menu stays closed in code blocks and URLs. It is not available in table cells, quotes and callouts of the visual editor.
 
+Type `/image` or `/photo` and choose Insert Image. Click Choose File… to select an image on your Mac, or enter an HTTPS address in Image URL and press Return. The field accepts image addresses without a file extension. Images inserted by URL stay on their original server. The command becomes a picture in visual editing and an image link in Markdown source. Canceling leaves the command in place.
+
 After `/link` or `/embed`, type a title or path to choose a note. Folio writes `[[folder/note.md]]` or `![[folder/note.md]]`. An embed shows up to 256 KiB and 100 blocks of the target note. Notes that contain themselves and embeds inside embeds appear as a message or a link instead.
 
 ## List and search
 
 - Click an item in the note list and move with ↑↓. After you click into the text or a cell, the arrow keys work there.
+- Opening a note with ⌘P expands its parent folders in the sidebar and selects the folder that contains it. Notes at the vault root open in All Notes. Selecting a note directly in the list keeps the current list.
+- Click a folder beside the modification date above the note to see that folder’s contents while keeping the note open. For long paths, use the ellipsis menu to reach hidden parent folders.
 - In ⌘P, type `.` to see every file extension Folio supports and its count in the current vault. You can select an extension even when its count is zero. Use `.pdf` to list PDFs, or `.pdf contract` to narrow the results by title or path.
 - Search vault (⇧⌘F) shows up to three matching lines per note and highlights the query. It lists up to 60 notes.
 - Click an image to browse the images of that note with ←→. Double-click or pinch to zoom, and click the background or press Esc to close.
@@ -202,7 +209,8 @@ The menu above the note list offers list, gallery and attachment views, sorting 
 - Click Undo in the message after a move or deletion to return each file to its original folder. If messages are off or the message has disappeared, press ⌘Z in the list or use the vault menu. While the vault stays open, you can undo up to 20 actions in reverse order, including file and folder moves, renames and file deletions. Folio leaves any new file at the original path untouched.
 - Links to a renamed or moved item may break. Folio leaves links in other notes untouched.
 - Control-click an item in the list or gallery and choose Rename File to edit the name while keeping the extension. For Markdown, Change Title edits the first level 1 heading or adds one if missing. Press Return to apply or Esc to cancel.
-- The second line shows the file format and modification date, or the creation date when sorted by date created. The attachment count and file size appear on the right when space permits.
+- All Notes, Pinned Notes and tag lists show a single line above each title with the folder path. Inside a folder, only subfolder paths appear. Long paths collapse from the beginning. Hover over a row to see the full path. Show folder paths is on by default under Settings → View and Appearance → Note List.
+- The line below the title shows the file format and modification date, or the creation date when sorted by date created. The attachment count and file size appear on the right when space permits.
 
 Press ⌘L to find a folder by name or path. Without a query the panel shows the whole tree, and results name the parent folders so that folders with the same name can be told apart.
 

@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} přepíná mezi čtením a vizuálními úpravami. Obrázek s nastavenou šířkou může být širší než text.";
 "Note List" = "Seznam poznámek";
 "Lines of preview" = "Řádky náhledu";
+"Show folder paths" = "Zobrazovat cesty ke složkám";
 "Show line numbers" = "Zobrazit čísla řádků";
 "Accent Color" = "Barva zvýraznění aplikace";
 "Highlight Color" = "Barva zvýraznění textu";
@@ -550,7 +551,7 @@
 "Open Vault" = "Otevřít trezor";
 "Choose Attachments" = "Vyberte přílohy";
 "Copy and Insert Link" = "Zkopírovat a vložit odkaz";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Soubory zvenčí se zkopírují vedle poznámky. Na soubory v trezoru se odkazuje tam, kde jsou.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Externí soubory se zkopírují do trezoru. Na soubory v trezoru se odkazuje tam, kde jsou.";
 "This is not a valid Excel file." = "Toto není platný soubor Excel.";
 "This Excel file is not supported." = "Tento soubor Excel není podporován.";
 "The Excel file is too large." = "Soubor Excel je příliš velký.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Ohraničení nelze použít. Znovu otevřete tabulku nebo vyberte méně buněk.";
 "Rows and Columns" = "Řádky a sloupce";
 "Size and Alignment" = "Velikost a zarovnání";
+"Insert Image" = "Vložit obrázek";
+"File or URL" = "Soubor nebo URL";
+"Image URL" = "URL obrázku";
+"Choose File…" = "Vybrat soubor…";
+"Enter an HTTPS image URL." = "Zadejte URL obrázku HTTPS.";

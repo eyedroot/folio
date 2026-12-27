@@ -1,4 +1,5 @@
 import AppKit
+import FolioCore
 import XCTest
 
 @testable import FolioEditor
@@ -9,6 +10,54 @@ import XCTest
     view.isEditable = true
     view.string = text
     return view
+  }
+
+  func testOnlyStandaloneHTTPSImageAddressesTurnIntoImageMarkup() throws {
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    let address = "https://cdn.example/path/photo(2).JpG?size=320&crop=a%2Fb#view"
+    let view = editor("")
+    clipboard.setString(address, forType: .string)
+    XCTAssertTrue(view.readSelection(from: clipboard))
+    XCTAssertTrue(view.string.hasPrefix("!["))
+    guard case .image(let target) = try XCTUnwrap(ReadingDocument(view.string).blocks.first) else {
+      return XCTFail("Expected an image")
+    }
+    XCTAssertEqual(target, address)
+
+    let signed = "https://cdn.example/sample.png?code=xyz&amp;v=12"
+    clipboard.clearContents()
+    clipboard.setString("  " + signed + "\n", forType: .string)
+    let signedField = editor("")
+    XCTAssertTrue(signedField.readSelection(from: clipboard))
+    guard
+      case .image(let signedTarget) = try XCTUnwrap(
+        ReadingDocument(signedField.string).blocks.first)
+    else {
+      return XCTFail("Expected an image with an intact query string")
+    }
+    XCTAssertEqual(signedTarget, signed)
+
+    for text in [
+      "링크: " + address, address + "\n다른 문장", "https://shop.example/item?file=sample.png",
+      "https://cdn.example/article", "http://cdn.example/test.png",
+      "https://user@cdn.example/test.png",
+      "[링크](https://cdn.example/sample.png)", "`https://cdn.example/sample.png`",
+    ] {
+      clipboard.clearContents()
+      clipboard.setString(text, forType: .string)
+      let field = editor("")
+      XCTAssertTrue(field.readSelection(from: clipboard))
+      XCTAssertEqual(field.string, text)
+    }
+    clipboard.clearContents()
+    clipboard.setString(address, forType: .string)
+    for context in ["```md\n원본\n```", "코드 `원본`", "![사진](원본)", "[웹](원본)"] {
+      let field = editor(context)
+      field.setSelectedRange((context as NSString).range(of: "원본"))
+      XCTAssertTrue(field.readSelection(from: clipboard))
+      XCTAssertEqual(field.string, context.replacingOccurrences(of: "원본", with: address))
+    }
   }
 
   func testHighlightWrapsAndUnwrapsKoreanSelection() {

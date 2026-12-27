@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "Met {1} wissel je tussen lezen en visueel bewerken. Een afbeelding met een ingestelde breedte kan breder zijn dan de tekst.";
 "Note List" = "Notitielijst";
 "Lines of preview" = "Regels in voorvertoning";
+"Show folder paths" = "Mappaden tonen";
 "Show line numbers" = "Toon regelnummers";
 "Accent Color" = "Accentkleur";
 "Highlight Color" = "Markeerkleur";
@@ -550,7 +551,7 @@
 "Open Vault" = "Open kluis";
 "Choose Attachments" = "Kies bijlagen";
 "Copy and Insert Link" = "Kopieer en voeg koppeling in";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Bestanden van buiten worden naast de notitie gekopieerd. Bestanden in de kluis worden gekoppeld waar ze staan.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Externe bestanden worden naar de kluis gekopieerd. Bestanden in de kluis worden gekoppeld waar ze staan.";
 "This is not a valid Excel file." = "Dit is geen geldig Excel-bestand.";
 "This Excel file is not supported." = "Dit Excel-bestand wordt niet ondersteund.";
 "The Excel file is too large." = "Het Excel-bestand is te groot.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "De randen konden niet worden toegepast. Open de tabel opnieuw of selecteer minder cellen.";
 "Rows and Columns" = "Rijen en kolommen";
 "Size and Alignment" = "Grootte en uitlijning";
+"Insert Image" = "Afbeelding invoegen";
+"File or URL" = "Bestand of URL";
+"Image URL" = "Afbeeldings-URL";
+"Choose File…" = "Kies bestand…";
+"Enter an HTTPS image URL." = "Voer een HTTPS-adres voor de afbeelding in.";

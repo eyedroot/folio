@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "Vaihda luku- ja visuaalisen tilan välillä näppäimillä {1}. Kuva, jolle on määritetty leveys, voi olla tekstiä leveämpi.";
 "Note List" = "Muistiinpanoluettelo";
 "Lines of preview" = "Esikatselun rivit";
+"Show folder paths" = "Näytä kansiopolut";
 "Show line numbers" = "Näytä rivinumerot";
 "Accent Color" = "Tehosteväri";
 "Highlight Color" = "Korostusväri";
@@ -550,7 +551,7 @@
 "Open Vault" = "Avaa holvi";
 "Choose Attachments" = "Valitse liitteet";
 "Copy and Insert Link" = "Kopioi ja lisää linkki";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Ulkopuoliset tiedostot kopioidaan muistiinpanon viereen. Holvin tiedostot linkitetään nykyisestä paikastaan.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Ulkoiset tiedostot kopioidaan holviin. Holvin tiedostot linkitetään nykyisestä paikastaan.";
 "This is not a valid Excel file." = "Tämä ei ole kelvollinen Excel-tiedosto.";
 "This Excel file is not supported." = "Tätä Excel-tiedostoa ei tueta.";
 "The Excel file is too large." = "Excel-tiedosto on liian suuri.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Reunoja ei voitu käyttää. Avaa taulukko uudelleen tai valitse vähemmän soluja.";
 "Rows and Columns" = "Rivit ja sarakkeet";
 "Size and Alignment" = "Koko ja tasaus";
+"Insert Image" = "Lisää kuva";
+"File or URL" = "Tiedosto tai URL";
+"Image URL" = "Kuvan URL";
+"Choose File…" = "Valitse tiedosto…";
+"Enter an HTTPS image URL." = "Anna kuvan HTTPS-osoite.";

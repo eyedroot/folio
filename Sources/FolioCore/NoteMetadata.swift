@@ -261,8 +261,11 @@ public struct NoteResolver: Sendable {
   }
 
   public static func relativePath(_ target: String, from source: String) -> String? {
-    var parts = (source as NSString).deletingLastPathComponent.split(separator: "/").map(
-      String.init)
+    relativePath(target, in: (source as NSString).deletingLastPathComponent)
+  }
+
+  package static func relativePath(_ target: String, in folder: String) -> String? {
+    var parts = folder.split(separator: "/").map(String.init)
     if target.hasPrefix("/") { parts.removeAll() }
     for part in target.split(separator: "/") {
       switch part {

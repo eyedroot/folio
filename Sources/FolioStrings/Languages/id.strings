@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} beralih antara baca dan edit visual. Gambar dengan lebar yang diatur bisa lebih lebar daripada teks.";
 "Note List" = "Daftar Catatan";
 "Lines of preview" = "Baris pratinjau";
+"Show folder paths" = "Tampilkan jalur folder";
 "Show line numbers" = "Tampilkan nomor baris";
 "Accent Color" = "Warna Aksen";
 "Highlight Color" = "Warna Sorotan";
@@ -550,7 +551,7 @@
 "Open Vault" = "Buka Brankas";
 "Choose Attachments" = "Pilih Lampiran";
 "Copy and Insert Link" = "Salin dan Sisipkan Tautan";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "File dari luar disalin ke sebelah catatan. File di brankas ditautkan di lokasinya.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "File dari luar disalin ke brankas. File di brankas ditautkan di lokasinya.";
 "This is not a valid Excel file." = "Ini bukan file Excel yang valid.";
 "This Excel file is not supported." = "File Excel ini tidak didukung.";
 "The Excel file is too large." = "File Excel terlalu besar.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Tidak dapat menerapkan garis tepi. Buka kembali tabel atau pilih lebih sedikit sel.";
 "Rows and Columns" = "Baris dan kolom";
 "Size and Alignment" = "Ukuran dan perataan";
+"Insert Image" = "Sisipkan Gambar";
+"File or URL" = "File atau URL";
+"Image URL" = "URL gambar";
+"Choose File…" = "Pilih File…";
+"Enter an HTTPS image URL." = "Masukkan alamat gambar HTTPS.";

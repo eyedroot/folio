@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioEditor
 import FolioStrings
 import ImageIO
 import SwiftUI
@@ -31,7 +32,7 @@ struct AttachmentDrop: ViewModifier {
   }
 }
 
-private enum DroppedAttachment: Sendable {
+private enum IncomingAttachment: Sendable {
   case file(URL)
   case image(Data, String)
 
@@ -53,14 +54,9 @@ private enum DroppedAttachment: Sendable {
       }
       return .file(url)
     }
-    guard let image = CGImageSourceCreateWithData(bytes as CFData, nil),
-      let identifier = CGImageSourceGetType(image),
-      let ext = UTType(identifier as String)?.preferredFilenameExtension,
-      NoteAttachment.imageTypes.contains(ext), CGImageSourceGetCount(image) > 0
-    else { throw VaultError.io(L("This image format cannot be read.")) }
     let suggested = (provider.suggestedName ?? L("Image")) as NSString
     let stem = (suggested.lastPathComponent as NSString).deletingPathExtension
-    return .image(bytes, (stem.isEmpty || stem.hasPrefix(".") ? L("Image") : stem) + "." + ext)
+    return .image(bytes, stem.isEmpty || stem.hasPrefix(".") ? L("Image") : stem)
   }
 
   func store(in vault: Vault, folder: String) throws -> String {
@@ -69,32 +65,131 @@ private enum DroppedAttachment: Sendable {
       let scoped = url.startAccessingSecurityScopedResource()
       defer { if scoped { url.stopAccessingSecurityScopedResource() } }
       return try vault.importAttachment(from: url, into: folder)
-    case .image(let data, let name):
-      return try vault.importAttachment(data: data, filename: name, into: folder)
+    case .image(let data, let stem):
+      guard let image = CGImageSourceCreateWithData(data as CFData, nil),
+        let identifier = CGImageSourceGetType(image),
+        let ext = UTType(identifier as String)?.preferredFilenameExtension,
+        NoteAttachment.imageTypes.contains(ext), CGImageSourceGetCount(image) > 0
+      else { throw VaultError.io(L("This image format cannot be read.")) }
+      return try vault.importAttachment(data: data, filename: stem + "." + ext, into: folder)
     }
   }
 }
 
+@MainActor struct AttachmentInsertion: Identifiable {
+  let id = UUID()
+  let documentID: String
+  private let revision: Int
+  private let visual: VisualEditing?
+  private let field: Int?
+  private let selection: NSRange
+  private let command: NSRange?
+
+  init?(_ model: Workspace, replacing command: NSRange? = nil) {
+    guard let session = model.session, session.isOpen, !model.reading, !model.switching,
+      model.current == session.path,
+      let selection = model.visual?.controller.selection ?? model.editor.selection
+    else { return nil }
+    documentID = session.documentID
+    revision = session.revision
+    visual = model.visual
+    field = visual?.controller.currentID
+    self.selection = selection
+    self.command = command
+  }
+
+  func isCurrent(in model: Workspace) -> Bool {
+    guard let session = model.session, session.documentID == documentID,
+      session.revision == revision,
+      !model.switching, !model.reading, visual === model.visual, model.current == session.path
+    else { return false }
+    if let visual {
+      return visual.controller.currentID == field && visual.controller.selection == selection
+        && !visual.controller.isComposing
+    }
+    return model.editor.selection == selection && !model.editor.isComposing
+  }
+
+  func insert(_ links: [String], in model: Workspace) -> Bool {
+    guard !links.isEmpty, isCurrent(in: model) else { return false }
+    if links.count == 1 && !links[0].hasPrefix("![") {
+      if let visual { visual.controller.insert(links[0]) } else { model.editor.insert(links[0]) }
+    } else if let visual {
+      return visual.pasteAttachmentBlocks(links, replacing: command)
+    } else {
+      model.editor.insertAttachmentBlocks(links, replacing: command)
+    }
+    return true
+  }
+}
+
 extension Workspace {
-  func acceptAttachments(_ providers: [NSItemProvider], documentID: String) async {
+  func insertAttachments(_ request: AttachmentRequest) {
+    switch request {
+    case .paste(let providers):
+      guard let insertion = AttachmentInsertion(self) else { return }
+      Task { await importAttachments(providers, at: insertion) }
+    case .insertImage(let range):
+      imageInsertion = AttachmentInsertion(self, replacing: range)
+    }
+  }
+
+  func chooseImageFile(at insertion: AttachmentInsertion) {
+    guard imageInsertion?.id == insertion.id else { return }
+    imageInsertion = nil
+    Task {
+      do {
+        guard let url = try await chooseImage(), insertion.isCurrent(in: self) else { return }
+        guard NoteAttachment.imageTypes.contains(url.pathExtension.lowercased()) else {
+          notice = L("This image format cannot be read.")
+          return
+        }
+        await importAttachments([NSItemProvider(object: url as NSURL)], at: insertion)
+      } catch { notice = message(for: error) }
+    }
+  }
+
+  private func importAttachments(_ providers: [NSItemProvider], at insertion: AttachmentInsertion)
+    async
+  {
+    await acceptAttachments(providers, documentID: insertion.documentID) { [self] links in
+      insertion.insert(links, in: self)
+    }
+  }
+
+  func acceptAttachments(
+    _ providers: [NSItemProvider], documentID: String, paste: (([String]) -> Bool)? = nil
+  ) async {
     guard let session, session.isOpen, session.documentID == documentID, !switching else { return }
     let folder = session.folder
     let vault = session.vault
-    var added = 0
+    var isCurrent: Bool {
+      self.session === session && session.documentID == documentID && !switching
+    }
+    var links = [String]()
     for provider in providers {
       do {
-        let item = try await DroppedAttachment.load(provider)
-        guard self.session === session, session.documentID == documentID, !switching else { return }
+        let item = try await IncomingAttachment.load(provider)
+        guard isCurrent else { break }
         let link = try await Task.detached(priority: .userInitiated) {
           try item.store(in: vault, folder: folder)
         }.value
-        guard self.session === session, session.documentID == documentID, !switching else {
-          notice = L(
-            "The document changed, so the attachment link was not inserted. The file is in your vault."
-          )
-          return
-        }
-        if reading { setMode(.visual) }
+        links.append(link)
+      } catch {
+        notice = L("Could not attach the file.") + " " + message(for: error)
+      }
+      guard isCurrent else { break }
+    }
+    guard !links.isEmpty else { return }
+    guard isCurrent, paste?(links) != false else {
+      notice = L(
+        "The document changed, so the attachment link was not inserted. The file is in your vault."
+      )
+      return
+    }
+    if paste == nil {
+      if reading { setMode(.visual) }
+      for link in links {
         if let visual {
           visual.insertBlock(link)
         } else if editor.text != nil {
@@ -104,12 +199,9 @@ extension Workspace {
           let nl = session.text.contains("\r\n") ? "\r\n" : "\n"
           session.edit(session.text + nl + nl + link)
         }
-        added += 1
-      } catch {
-        notice = L("Could not attach the file.") + " " + message(for: error)
       }
     }
-    if added > 0, added == providers.count {
+    if links.count == providers.count {
       showSuccess(L("Attachments added"), symbol: "paperclip")
     }
   }

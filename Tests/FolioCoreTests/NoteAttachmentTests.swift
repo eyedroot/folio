@@ -17,6 +17,94 @@ final class NoteAttachmentTests: XCTestCase {
       NoteResolver.relativePath(NoteResolver.split(String(target)).path, from: note))
   }
 
+  private func setAttachmentFolder(_ folder: String, in vault: Vault) throws {
+    let settings = vault.root.appending(path: ".obsidian", directoryHint: .isDirectory)
+    try FileManager.default.createDirectory(at: settings, withIntermediateDirectories: true)
+    let data = try JSONSerialization.data(withJSONObject: ["attachmentFolderPath": folder])
+    try data.write(to: settings.appending(path: "app.json"))
+  }
+
+  func testConfiguredVaultAttachmentFolderCreatesDirectoriesAndRelativeLinks() throws {
+    try withVault { vault, base in
+      try vault.createFolder("여행")
+      try vault.createFolder("여행/일정")
+      try setAttachmentFolder("Assets/첨부", in: vault)
+      let source = base.appending(path: "예약.pdf")
+      try Data("pdf".utf8).write(to: source)
+      let first = try vault.importAttachment(from: source, into: "여행/일정")
+      XCTAssertEqual(try destination(first, from: "여행/일정/계획.md"), "Assets/첨부/예약.pdf")
+      XCTAssertEqual(
+        try Data(contentsOf: vault.root.appending(path: "Assets/첨부/예약.pdf")), Data("pdf".utf8))
+      XCTAssertTrue(first.contains("../../Assets/"))
+      let image = try vault.importAttachment(data: Data([1, 2]), filename: "지도.png", into: "여행/일정")
+      XCTAssertTrue(image.hasPrefix("!["))
+      XCTAssertEqual(try destination(image, from: "여행/일정/계획.md"), "Assets/첨부/지도.png")
+      let second = try vault.importAttachment(from: source, into: "여행/일정")
+      XCTAssertEqual(try destination(second, from: "여행/일정/계획.md"), "Assets/첨부/예약 2.pdf")
+      XCTAssertEqual(try Data(contentsOf: source), Data("pdf".utf8))
+    }
+  }
+
+  func testConfiguredRelativeAndRootAttachmentFolders() throws {
+    for (setting, expected) in [
+      ("./assets/이미지", "여행/일정/assets/이미지/file.png"),
+      ("보관/첨부/", "보관/첨부/file.png"),
+      ("/", "file.png"),
+      (".", "여행/일정/file.png"),
+      ("./", "여행/일정/file.png"),
+    ] {
+      try withVault { vault, _ in
+        try vault.createFolder("여행")
+        try vault.createFolder("여행/일정")
+        try setAttachmentFolder(setting, in: vault)
+        let link = try vault.importAttachment(data: Data([7]), filename: "file.png", into: "여행/일정")
+        XCTAssertEqual(try destination(link, from: "여행/일정/계획.md"), expected, setting)
+        XCTAssertEqual(try Data(contentsOf: vault.root.appending(path: expected)), Data([7]))
+      }
+    }
+  }
+
+  func testConfiguredFolderRejectsUnsafeAndSymbolicLinkPaths() throws {
+    for setting in [
+      "../outside", "./../outside", "/outside", ".hidden/assets", "safe/../../outside",
+    ] {
+      try withVault { vault, base in
+        try vault.createFolder("여행")
+        try setAttachmentFolder(setting, in: vault)
+        XCTAssertThrowsError(
+          try vault.importAttachment(data: Data([1]), filename: "file.png", into: "여행"), setting)
+        XCTAssertFalse(
+          FileManager.default.fileExists(atPath: base.appending(path: "outside/file.png").path))
+        XCTAssertFalse(
+          FileManager.default.fileExists(atPath: vault.root.appending(path: "여행/file.png").path))
+      }
+    }
+    try withVault { vault, base in
+      let outside = base.appending(path: "outside")
+      try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+      try FileManager.default.createSymbolicLink(
+        at: vault.root.appending(path: "alias"), withDestinationURL: outside)
+      try setAttachmentFolder("alias/nested", in: vault)
+      XCTAssertThrowsError(
+        try vault.importAttachment(data: Data([1]), filename: "file.png", into: ""))
+      XCTAssertFalse(
+        FileManager.default.fileExists(atPath: outside.appending(path: "nested/file.png").path))
+    }
+  }
+
+  func testConfiguredFolderDoesNotCopyExistingVaultFile() throws {
+    try withVault { vault, _ in
+      try vault.createFolder("메모")
+      try vault.createFolder("자료")
+      let source = try vault.addAttachment("자료/file.png", data: Data([3]))
+      try setAttachmentFolder("Assets", in: vault)
+      let link = try vault.importAttachment(from: source, into: "메모")
+      XCTAssertEqual(try destination(link, from: "메모/노트.md"), "자료/file.png")
+      XCTAssertFalse(
+        FileManager.default.fileExists(atPath: vault.root.appending(path: "Assets").path))
+    }
+  }
+
   func testCopiesExternalFileBesideNoteWithoutOverwriting() throws {
     try withVault { vault, base in
       try vault.createFolder("여행")

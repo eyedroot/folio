@@ -4,7 +4,7 @@ import FolioStrings
 import UniformTypeIdentifiers
 
 public enum FileSelection: String, Codable, Sendable {
-  case vault, newVault, note, parentFolder, attachment
+  case vault, newVault, note, parentFolder, attachment, image
 
   @MainActor public func chooser(directory: URL? = nil) -> NSSavePanel {
     guard self == .newVault else { return panel(directory: directory) }
@@ -34,6 +34,15 @@ public enum FileSelection: String, Codable, Sendable {
   }
 
   @MainActor public func panel(directory: URL? = nil) -> NSOpenPanel {
+    func contentTypes(for extensions: [String]) -> [UTType] {
+      var seen = Set<UTType>()
+      return extensions.compactMap {
+        guard let type = UTType(filenameExtension: $0), seen.insert(type).inserted else {
+          return nil
+        }
+        return type
+      }
+    }
     let panel = NSOpenPanel()
     panel.directoryURL = directory
     switch self {
@@ -44,21 +53,18 @@ public enum FileSelection: String, Codable, Sendable {
       panel.prompt = L("Open Vault")
     case .newVault: break
     case .note:
-      var seen = Set<UTType>()
-      panel.allowedContentTypes = VaultFileKind.allCases.flatMap(\.extensions).compactMap {
-        guard let type = UTType(filenameExtension: $0), seen.insert(type).inserted else {
-          return nil
-        }
-        return type
-      }
+      panel.allowedContentTypes = contentTypes(for: VaultFileKind.allCases.flatMap(\.extensions))
     case .parentFolder:
       panel.canChooseDirectories = true
       panel.canChooseFiles = false
-    case .attachment:
-      panel.title = L("Choose Attachments")
-      panel.prompt = L("Copy and Insert Link")
+    case .attachment, .image:
+      if self == .image {
+        panel.allowedContentTypes = contentTypes(for: NoteAttachment.imageTypes.sorted())
+      }
+      panel.title = self == .image ? L("Insert Image") : L("Choose Attachments")
+      panel.prompt = self == .image ? L("Insert") : L("Copy and Insert Link")
       panel.message = L(
-        "Files from outside are copied next to the note. Files in the vault are linked where they are."
+        "External files are copied into the vault. Files in the vault are linked where they are."
       )
     }
     return panel

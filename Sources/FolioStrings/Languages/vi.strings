@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} chuyển giữa đọc và soạn trực quan. Ảnh có độ rộng đặt sẵn có thể rộng hơn văn bản.";
 "Note List" = "Danh sách ghi chú";
 "Lines of preview" = "Số dòng xem trước";
+"Show folder paths" = "Hiển thị đường dẫn thư mục";
 "Show line numbers" = "Hiển thị số dòng";
 "Accent Color" = "Màu nhấn";
 "Highlight Color" = "Màu tô sáng";
@@ -550,7 +551,7 @@
 "Open Vault" = "Mở kho";
 "Choose Attachments" = "Chọn tệp đính kèm";
 "Copy and Insert Link" = "Sao chép và chèn liên kết";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Tệp bên ngoài được sao chép vào cạnh ghi chú. Tệp trong kho được liên kết tại chỗ.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Tệp bên ngoài được sao chép vào kho. Tệp trong kho được liên kết tại chỗ.";
 "This is not a valid Excel file." = "Đây không phải tệp Excel hợp lệ.";
 "This Excel file is not supported." = "Tệp Excel này không được hỗ trợ.";
 "The Excel file is too large." = "Tệp Excel quá lớn.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Không thể áp dụng đường viền. Hãy mở lại bảng hoặc chọn ít ô hơn.";
 "Rows and Columns" = "Hàng và cột";
 "Size and Alignment" = "Cỡ và căn chỉnh";
+"Insert Image" = "Chèn hình ảnh";
+"File or URL" = "Tệp hoặc URL";
+"Image URL" = "URL hình ảnh";
+"Choose File…" = "Chọn tệp…";
+"Enter an HTTPS image URL." = "Nhập địa chỉ hình ảnh HTTPS.";

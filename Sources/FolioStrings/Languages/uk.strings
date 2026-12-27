@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} перемикає читання та візуальне редагування. Зображення із заданою шириною може бути ширшим за текст.";
 "Note List" = "Список нотаток";
 "Lines of preview" = "Рядків попереднього перегляду";
+"Show folder paths" = "Показувати шляхи до папок";
 "Show line numbers" = "Показувати номери рядків";
 "Accent Color" = "Колір акценту";
 "Highlight Color" = "Колір виділення";
@@ -550,7 +551,7 @@
 "Open Vault" = "Відкрити сховище";
 "Choose Attachments" = "Виберіть вкладення";
 "Copy and Insert Link" = "Скопіювати й вставити посилання";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Зовнішні файли копіюються поруч із нотаткою. На файли зі сховища створюються посилання без переміщення.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Зовнішні файли копіюються до сховища. На файли зі сховища створюються посилання без переміщення.";
 "This is not a valid Excel file." = "Це некоректний файл Excel.";
 "This Excel file is not supported." = "Цей файл Excel не підтримується.";
 "The Excel file is too large." = "Файл Excel завеликий.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Не вдалося застосувати межі. Відкрийте таблицю знову або виберіть менше клітинок.";
 "Rows and Columns" = "Рядки та стовпці";
 "Size and Alignment" = "Розмір і вирівнювання";
+"Insert Image" = "Вставити зображення";
+"File or URL" = "Файл або URL";
+"Image URL" = "URL зображення";
+"Choose File…" = "Вибрати файл…";
+"Enter an HTTPS image URL." = "Введіть HTTPS-адресу зображення.";

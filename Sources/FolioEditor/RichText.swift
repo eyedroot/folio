@@ -1,4 +1,5 @@
 import AppKit
+import FolioCore
 import FolioStrings
 import SwiftUI
 
@@ -9,6 +10,12 @@ import SwiftUI
   public init() {}
   public var slashProvider: (@MainActor (String) -> [SlashItem])?
   public var slashAction: (@MainActor (SlashItem) -> Void)?
+  package var onAttachment: ((AttachmentRequest) -> Void)?
+  package var onPasteImageLink: ((String) -> Bool)?
+  package func fragments(replacing command: NSRange?) -> (String, String)? {
+    guard let active, !active.hasMarkedText(), active.isEditable else { return nil }
+    return active.fragments(replacing: command ?? active.selectedRange())
+  }
   public static func displayLength(_ markdown: String) -> Int {
     (RichRendered(source: markdown, plain: false).text as NSString).length
   }
@@ -601,6 +608,8 @@ private final class NoteLayoutManager: NSLayoutManager {
       [weak self] item, range in
       guard let self, let block = self.block, !self.hasMarkedText() else { return }
       switch item.action {
+      case .insertImage:
+        block.controller?.onAttachment?(.insertImage(replacing: range))
       case .searchNotes(let embedded):
         self.replaceDisplay(range, with: SlashItem.notePrefix(embedded: embedded))
       case .insert(let markdown):
@@ -737,12 +746,34 @@ private final class NoteLayoutManager: NSLayoutManager {
     }
     join(source)
   }
-  public override func paste(_ sender: Any?) {
-    guard let value = NSPasteboard.general.string(forType: .string), !hasMarkedText() else {
-      super.paste(sender)
-      return
+  fileprivate func fragments(replacing range: NSRange) -> (String, String)? {
+    guard NSMaxRange(range) <= (rendered.text as NSString).length else { return nil }
+    return rendered.fragments(for: range)
+  }
+  public override var readablePasteboardTypes: [NSPasteboard.PasteboardType] {
+    guard block?.controller?.onAttachment != nil else { return super.readablePasteboardTypes }
+    return AttachmentPasteboard.types + super.readablePasteboardTypes
+  }
+  public override func paste(_ sender: Any?) { _ = readSelection(from: .general) }
+  public override func readSelection(from pasteboard: NSPasteboard) -> Bool {
+    guard isEditable, !hasMarkedText() else { return false }
+    if AttachmentPasteboard.accept(pasteboard, using: block?.controller?.onAttachment) {
+      return true
+    }
+    guard let value = AttachmentPasteboard.text(from: pasteboard) else {
+      return super.readSelection(from: pasteboard)
+    }
+    if block?.codeLanguage == nil, let paste = block?.controller?.onPasteImageLink,
+      let markdown = RemoteImageTarget.pastedMarkdown(value),
+      !rendered.spans.contains(where: {
+        ($0.styles.contains("code") || $0.styles.contains("link"))
+          && NSLocationInRange(selectedRange().location, $0.range)
+      }), paste(markdown)
+    {
+      return true
     }
     replaceDisplay(selectedRange(), with: value)
+    return true
   }
   public override func setMarkedText(
     _ string: Any, selectedRange: NSRange, replacementRange: NSRange

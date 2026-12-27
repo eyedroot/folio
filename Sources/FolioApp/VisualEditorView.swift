@@ -29,7 +29,13 @@ struct VisualEditorView: View {
         editor.scrollTarget = nil
       }
     }
-    .onAppear { SlashCommands.configure(model: model, editor: editor) }
+    .onAppear { [model, editor] in
+      SlashCommands.configure(model: model, editor: editor)
+      editor.controller.onAttachment = { [weak model] in model?.insertAttachments($0) }
+      editor.controller.onPasteImageLink = { [weak editor] in
+        editor?.pasteAttachmentBlocks([$0]) == true
+      }
+    }
     .sheet(isPresented: $editor.showLink) {
       VStack(alignment: .leading, spacing: 14) {
         Text(L("Insert Link")).font(.headline)

@@ -1868,6 +1868,393 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     }
   }
 
+  func testQuickOpenRevealsTheFolderAndNoteAfterScrollingThemOffscreen() async throws {
+    model.preferences.showFolders = true
+    let folder = "Z/하위/기록"
+    let path = folder + "/마지막.md"
+    var files = (0..<40).map { ("A\($0)/시작.md", Data("# 시작".utf8)) }
+    files += (0..<24).map { (folder + "/메모\($0).md", Data("# 메모 \($0)".utf8)) }
+    files.append((path, Data("# 마지막".utf8)))
+    try await open(files, first: "A0/시작.md")
+    let host = try XCTUnwrap(window.contentView)
+    func visibleRow(_ view: NSView, path: String) -> NSView? {
+      if (view as? FolderButton.Row)?.path == path || (view as? NoteRowInput.Row)?.path == path {
+        return view.visibleRect.height > view.bounds.height / 2 ? view : nil
+      }
+      for child in view.subviews {
+        if let found = visibleRow(child, path: path) { return found }
+      }
+      return nil
+    }
+    for attempt in 1...2 {
+      await model.select(path, revealFolder: true)
+      try await Task.sleep(for: .milliseconds(300))
+      for _ in 0..<80
+      where visibleRow(host, path: folder) == nil || visibleRow(host, path: path) == nil {
+        try await Task.sleep(for: .milliseconds(25))
+      }
+      for target in [folder, path] {
+        let visible = try XCTUnwrap(visibleRow(host, path: target), "\(attempt) · \(target)")
+        if attempt == 1 {
+          let scroll = try XCTUnwrap(visible.enclosingScrollView)
+          scroll.contentView.scroll(to: .zero)
+          scroll.reflectScrolledClipView(scroll.contentView)
+        }
+      }
+      if attempt == 1 {
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertNil(visibleRow(host, path: folder))
+        XCTAssertNil(visibleRow(host, path: path))
+      }
+    }
+    try await capture("QuickOpen-Scrolled")
+  }
+
+  func testFolderBreadcrumbsKeepTheOpenNoteAndEditingMode() async throws {
+    let path = "회사자료/프로젝트/회의기록/주간 회의.md"
+    let content = "# 주간 회의\n\n오늘의 안건"
+    model.preferences.showFolders = true
+    try await open(
+      [
+        (path, Data(content.utf8)),
+        ("회사자료/프로젝트/다른 메모.md", Data("# 다른 메모".utf8)),
+        ("개인/회의기록/주간 회의.md", Data("# 주간 회의".utf8)),
+      ], first: path)
+    let session = try XCTUnwrap(model.session)
+    let document = session.documentID
+    for (mode, x, folder) in [
+      (DocumentMode.reading, 792.0, "회사자료/프로젝트"),
+      (.visual, 858.0, "회사자료/프로젝트/회의기록"),
+      (.source, 726.0, "회사자료"),
+    ] {
+      model.setMode(mode)
+      try await capture("Breadcrumb-" + mode.rawValue)
+      try await click(x, 67)
+      for _ in 0..<100 where model.switching || model.filter != .folder(folder) {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      XCTAssertEqual(model.filter, .folder(folder))
+      XCTAssertEqual(model.current, path)
+      XCTAssertEqual(model.mode, mode)
+      XCTAssertEqual(session.documentID, document)
+      XCTAssertEqual(session.text, content)
+    }
+  }
+
+  private func pasteTarget(in mode: DocumentMode, block: Int = 1) async throws -> NSTextView {
+    model.setMode(mode)
+    model.visual?.focus(block)
+    for _ in 0..<120 {
+      if let view = window.firstResponder as? NSTextView,
+        (mode == .source && model.editor.text != nil && !(view is RichNativeView))
+          || (mode == .visual && model.visual?.controller.currentID == block
+            && view is RichNativeView)
+      {
+        return view
+      }
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTFail("The editor did not become first responder")
+    return try XCTUnwrap(window.firstResponder as? NSTextView)
+  }
+
+  func testNewNoteShowsPastedImageInItsOwnFolderBeforeAutosave() async throws {
+    try await open([("자료/기존.md", Data("# 기존".utf8))], first: "자료/기존.md")
+    await model.selectScope(.folder("자료"))
+    await model.newNote()
+    let field = try await pasteTarget(in: .visual, block: 0)
+    let vault = try XCTUnwrap(model.vault)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    let file = base.appending(path: "image.png")
+    let data = try picture(.systemGreen)
+    try data.write(to: file)
+    _ = try vault.addAttachment("image.png", data: try picture(.systemRed))
+    XCTAssertTrue(clipboard.writeObjects([file as NSURL]))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<100 where model.session?.text.contains("![") != true {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    XCTAssertNil(model.session?.path)
+    XCTAssertEqual(model.session?.text, "# \n\n![image.png](image.png)")
+    let pasted = try XCTUnwrap(model.attachmentURL(name: "image.png", from: "", vault: vault))
+    XCTAssertEqual(try Data(contentsOf: pasted), data)
+  }
+
+  func testVisualPasteImportsFilesAtSelectionInOneEditAndReopensWithoutOriginals() async throws {
+    let path = "업무/보고서.md"
+    let original = "# 보고서\r\n\r\n앞**선택**뒤\r\n"
+    try await open(
+      [
+        (path, Data(original.utf8)), ("다른 메모.md", Data("# 다른 메모".utf8)),
+        (".obsidian/app.json", Data(#"{"attachmentFolderPath":"Assets"}"#.utf8)),
+      ], first: path)
+    let field = try await pasteTarget(in: .visual)
+    let visual = try XCTUnwrap(model.visual)
+    let vault = try XCTUnwrap(model.vault)
+    let image = try picture(.systemOrange)
+    let pdf = try PDFReaderTests.samplePDF()
+    let file = base.appending(path: "예산 (초안).pdf")
+    let picture = base.appending(path: "screen.png")
+    try image.write(to: picture)
+    try pdf.write(to: file)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    let item = NSPasteboardItem()
+    item.setString(picture.absoluteString, forType: .fileURL)
+    item.setString(picture.path, forType: .string)
+    item.setData(try self.picture(.systemBlue), forType: .png)
+    XCTAssertTrue(clipboard.writeObjects([item, file as NSURL]))
+    field.setSelectedRange((field.string as NSString).range(of: "선택"))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<120 where !visual.document.markdown.contains(".pdf)") && model.notice == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(model.notice)
+    let text = visual.document.markdown
+    XCTAssertTrue(text.hasPrefix("# 보고서\r\n\r\n앞\r\n\r\n![screen.png](../Assets/screen.png)"), text)
+    XCTAssertTrue(text.contains("[예산 (초안).pdf](../Assets/"), text)
+    XCTAssertTrue(text.hasSuffix(".pdf)\r\n\r\n뒤\r\n"), text)
+    XCTAssertFalse(text.contains(picture.path))
+    XCTAssertEqual(
+      visual.document.blocks.filter { if case .image = $0.kind { true } else { false } }.count, 1)
+    XCTAssertEqual(try Data(contentsOf: vault.root.appending(path: "Assets/screen.png")), image)
+    XCTAssertEqual(
+      try Data(contentsOf: vault.root.appending(path: "Assets/예산 (초안).pdf")), pdf)
+    try FileManager.default.removeItem(at: file)
+    try FileManager.default.removeItem(at: picture)
+    try await capture("Clipboard-Files")
+    XCTAssertEqual(visual.controller.displayText, "뒤")
+    XCTAssertEqual(visual.controller.selection, NSRange(location: 0, length: 0))
+    visual.undo.undo()
+    XCTAssertEqual(visual.document.markdown, original)
+    visual.undo.redo()
+    XCTAssertEqual(visual.document.markdown, text)
+    await model.select("다른 메모.md")
+    await model.select(path)
+    XCTAssertEqual(try vault.read(path).text, text)
+    XCTAssertTrue(
+      model.readingSnapshot?.document.records.contains {
+        if case .image("../Assets/screen.png") = $0.block { true } else { false }
+      } == true)
+    let attachment = try XCTUnwrap(
+      NoteMetadata(text: text, path: path).attachments.first { $0.hasSuffix(".pdf") })
+    model.follow(attachment)
+    try await settle(on: "Assets/예산 (초안).pdf")
+    XCTAssertNotNil(model.pdf)
+  }
+
+  func testPastingImageDataAndRaycastPathIntoVisualEditor() async throws {
+    let path = "기록/하루.md"
+    try await open([(path, Data("# 하루\n\n첫 줄".utf8))], first: path)
+    let field = try await pasteTarget(in: .visual)
+    let visual = try XCTUnwrap(model.visual)
+    let vault = try XCTUnwrap(model.vault)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    let data = try picture(.systemTeal)
+    let item = NSPasteboardItem()
+    item.setString("/unused/fallback.png", forType: .string)
+    item.setData(data, forType: .png)
+    XCTAssertTrue(clipboard.writeObjects([item]))
+    XCTAssertTrue(field.readablePasteboardTypes.contains(.png))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<120 where !visual.document.markdown.contains("![") && model.notice == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(model.notice)
+    let first = try XCTUnwrap(
+      visual.document.blocks.first {
+        if case .image = $0.kind { true } else { false }
+      })
+    guard case .image(let target) = first.kind else { return XCTFail("Missing pasted image") }
+    let url = try XCTUnwrap(
+      model.attachmentURL(name: NoteResolver.split(target).path, from: path, vault: vault))
+    XCTAssertEqual(try Data(contentsOf: url), data)
+    XCTAssertFalse(visual.document.markdown.contains("fallback.png"))
+    let raycast = base.appending(path: "Library/Application Support/com.raycast.macos/clipboard")
+    try FileManager.default.createDirectory(at: raycast, withIntermediateDirectories: true)
+    let file = raycast.appending(path: "file-0123456789abcdef0123456789abcdef.png")
+    try data.write(to: file)
+    clipboard.clearContents()
+    clipboard.setString(file.path, forType: .string)
+    for _ in 0..<120 where visual.controller.displayText != "" {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let next = try XCTUnwrap(window.firstResponder as? RichNativeView)
+    XCTAssertTrue(next.readSelection(from: clipboard))
+    for _ in 0..<120
+    where !visual.document.markdown.contains(file.lastPathComponent) && model.notice == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(model.notice)
+    XCTAssertTrue(
+      visual.document.markdown.contains("![\(file.lastPathComponent)](\(file.lastPathComponent))"))
+    XCTAssertFalse(visual.document.markdown.contains(file.path))
+    XCTAssertEqual(
+      try Data(contentsOf: vault.root.appending(path: "기록/" + file.lastPathComponent)), data)
+    try await capture("Clipboard-Images")
+  }
+
+  func testSourcePasteCopiesFileAndPreservesPlainTextAndComposition() async throws {
+    let path = "기록/문서.md"
+    let source = "# 문서\r\n\r\n앞뒤"
+    try await open([(path, Data(source.utf8))], first: path)
+    let field = try await pasteTarget(in: .source)
+    let vault = try XCTUnwrap(model.vault)
+    let file = base.appending(path: "a b.zip")
+    let data = Data([0, 1, 2, 255])
+    try data.write(to: file)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    XCTAssertTrue(clipboard.writeObjects([file as NSURL]))
+    XCTAssertTrue(field.readablePasteboardTypes.contains(.fileURL))
+    field.setSelectedRange(NSRange(location: source.utf16.count - 1, length: 0))
+    field.setMarkedText(
+      "ㅎ", selectedRange: NSRange(location: 1, length: 0), replacementRange: field.selectedRange())
+    XCTAssertFalse(field.readSelection(from: clipboard))
+    XCTAssertTrue(field.hasMarkedText())
+    XCTAssertEqual(model.session?.text, source)
+    field.insertText("한", replacementRange: field.markedRange())
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<120 where !field.string.contains("zip)") && model.notice == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(model.notice)
+    XCTAssertEqual(model.session?.text, "# 문서\r\n\r\n앞한[a b.zip](a%20b.zip)뒤")
+    XCTAssertEqual(try Data(contentsOf: vault.root.appending(path: "기록/a b.zip")), data)
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: vault.root.appending(path: "기록/a b 2.zip").path))
+    clipboard.clearContents()
+    clipboard.setString(file.path + "\n그대로", forType: .string)
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    XCTAssertTrue(field.string.hasSuffix(file.path + "\r\n그대로뒤"))
+  }
+
+  func testSourceImagePasteReplacesSelectionWithAnEmbedRelativeToTheNote() async throws {
+    let path = "프로젝트/자료.md"
+    let source = "# 자료\n\n첫 문단\n\n사진 자리\n\n다음 문단"
+    try await open(
+      [
+        (path, Data(source.utf8)),
+        (".obsidian/app.json", Data(#"{"attachmentFolderPath":"./assets"}"#.utf8)),
+      ], first: path)
+    let field = try await pasteTarget(in: .source)
+    let vault = try XCTUnwrap(model.vault)
+    let file = base.appending(path: "screen shot.png")
+    let bytes = try picture(.systemTeal)
+    try bytes.write(to: file)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    XCTAssertTrue(clipboard.writeObjects([file as NSURL]))
+    field.setSelectedRange((field.string as NSString).range(of: "사진 자리"))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<120 where !field.string.contains("![") && model.notice == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let expected = "# 자료\n\n첫 문단\n\n![screen shot.png](assets/screen%20shot.png)\n\n다음 문단"
+    XCTAssertEqual(field.string, expected)
+    XCTAssertEqual(model.session?.text, expected)
+    XCTAssertEqual(
+      try Data(contentsOf: vault.root.appending(path: "프로젝트/assets/screen shot.png")), bytes)
+    try FileManager.default.removeItem(at: file)
+    try await capture("Clipboard-Source")
+    model.setMode(.visual)
+    XCTAssertTrue(
+      model.visual?.document.blocks.contains {
+        if case .image(let path) = $0.kind {
+          return NoteResolver.split(path).path == "assets/screen shot.png"
+        }
+        return false
+      } == true)
+    try await capture("Clipboard-Visual")
+  }
+
+  func testSourceImagePastePreservesSpacesAndCRLF() async throws {
+    let path = "메모.md"
+    let source = "# 메모\r\n\r\n앞  뒤"
+    try await open([(path, Data(source.utf8))], first: path)
+    let field = try await pasteTarget(in: .source)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    let tiff = try XCTUnwrap(NSImage(data: picture(.systemBlue))?.tiffRepresentation)
+    XCTAssertTrue(clipboard.setData(tiff, forType: .tiff))
+    XCTAssertEqual(field.preferredPasteboardType(from: [.tiff], restrictedToTypesFrom: nil), .tiff)
+    field.setSelectedRange(NSRange(location: source.utf16.count - 1, length: 0))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<120 where !field.string.contains("![") && model.notice == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNil(model.notice)
+    XCTAssertTrue(field.string.hasPrefix("# 메모\r\n\r\n앞  \r\n\r\n!["), field.string)
+    XCTAssertTrue(field.string.hasSuffix(")\r\n\r\n뒤"), field.string)
+    let images = ReadingDocument(field.string).blocks.compactMap { block -> String? in
+      guard case .image(let target) = block else { return nil }
+      return target
+    }
+    let target = NoteResolver.split(try XCTUnwrap(images.first)).path
+    let url = try XCTUnwrap(
+      model.attachmentURL(name: target, from: path, vault: XCTUnwrap(model.vault)))
+    XCTAssertNotNil(NSImage(contentsOf: url))
+    XCTAssertTrue(field.tryToPerform(Selector(("undo:")), with: nil))
+    XCTAssertEqual(field.string, source)
+    XCTAssertEqual(model.session?.text, source)
+    let saved = await model.flush()
+    XCTAssertTrue(saved)
+    XCTAssertEqual(try model.vault?.read(path).text, source)
+  }
+
+  func testVisualPasteInCodeKeepsTheImageMarkupInsideTheFence() async throws {
+    let path = "코드.md"
+    let original = "# 코드\n\n```md\n선택\n```"
+    try await open([(path, Data(original.utf8))], first: path)
+    let field = try await pasteTarget(in: .visual)
+    let file = base.appending(path: "sample.png")
+    try picture(.systemMint).write(to: file)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    XCTAssertTrue(clipboard.writeObjects([file as NSURL]))
+    field.setSelectedRange((field.string as NSString).range(of: "선택"))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    for _ in 0..<120 where model.session?.text == original {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertEqual(model.session?.text, "# 코드\n\n```md\n![sample.png](sample.png)\n```")
+    XCTAssertTrue(window.firstResponder === field)
+    let address = "https://cdn.example/photo.png"
+    clipboard.clearContents()
+    clipboard.setString(address, forType: .string)
+    field.setSelectedRange(NSRange(location: 0, length: (field.string as NSString).length))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    XCTAssertEqual(model.session?.text, "# 코드\n\n```md\n\(address)\n```")
+  }
+
+  func testVisualPasteDoesNotTreatAnOrdinaryPathAsAFileOrInterruptMarkedText() async throws {
+    let path = "업무/메모.md"
+    try await open([(path, Data("# 메모\n\n앞".utf8))], first: path)
+    let field = try await pasteTarget(in: .visual)
+    let file = base.appending(path: "file-address.png")
+    let image = try picture(.systemBlue)
+    try image.write(to: file)
+    let clipboard = NSPasteboard.withUniqueName()
+    defer { clipboard.releaseGlobally() }
+    XCTAssertTrue(clipboard.setString(file.path, forType: .string))
+    XCTAssertTrue(field.readSelection(from: clipboard))
+    XCTAssertEqual(model.session?.text, "# 메모\n\n앞" + file.path)
+    clipboard.clearContents()
+    XCTAssertTrue(clipboard.setData(image, forType: .png))
+    XCTAssertEqual(field.preferredPasteboardType(from: [.png], restrictedToTypesFrom: nil), .png)
+    field.setMarkedText(
+      "한", selectedRange: NSRange(location: 1, length: 0), replacementRange: field.selectedRange())
+    let selection = field.selectedRange()
+    XCTAssertFalse(field.readSelection(from: clipboard))
+    XCTAssertTrue(field.hasMarkedText())
+    XCTAssertEqual(field.selectedRange(), selection)
+    XCTAssertEqual(model.session?.text, "# 메모\n\n앞" + file.path)
+    field.unmarkText()
+    XCTAssertEqual(model.session?.text, "# 메모\n\n앞" + file.path + "한")
+  }
+
   func testTypedMarkdownChangesTheBlockAndKeepsTheCaret() async throws {
     try await open([("입력.md", Data("제목".utf8))], first: "입력.md")
     model.setMode(.visual)

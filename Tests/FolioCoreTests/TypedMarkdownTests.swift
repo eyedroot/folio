@@ -3,6 +3,29 @@ import XCTest
 @testable import FolioCore
 
 final class TypedMarkdownTests: XCTestCase {
+  func testExplicitRemoteImageAllowsCDNAddressesAndPreservesDestinations() throws {
+    for address in [
+      "https://cdn.example/transform?id=5",
+      "https://cdn.example/사진(원본).PNG?token=a%2Fb&amp;size=640",
+      "https://cdn.example/image.jpg",
+    ] {
+      let markdown = try XCTUnwrap(RemoteImageTarget.imageMarkdown("  " + address + "\n"))
+      let block = try XCTUnwrap(ReadingDocument(markdown).blocks.first)
+      guard case .image(let target) = block else { return XCTFail(markdown) }
+      XCTAssertEqual(RemoteImageTarget(target)?.url, URL(string: address))
+    }
+    XCTAssertNil(RemoteImageTarget.pastedMarkdown("https://cdn.example/transform?id=5"))
+    XCTAssertNotNil(RemoteImageTarget.pastedMarkdown("https://cdn.example/image.PNG?size=3"))
+    for invalid in [
+      "", "ordinary text", "http://example.com/a.png", "file:///tmp/a.png",
+      "javascript:alert(1)", "mailto:test@example.com", "https://user:pass@example.com/a",
+      "https://example.com/a b", "https://example.com/a\nb", "https://example.com/a|b",
+      "https://example.com/<a>", "https://example.com/a\\b",
+    ] {
+      XCTAssertNil(RemoteImageTarget.imageMarkdown(invalid), invalid)
+    }
+  }
+
   private func typed(_ text: String, in source: String = "문단") -> VisualBlock? {
     var block = VisualDocument(source).blocks[0]
     block.setContent(text)
@@ -108,6 +131,17 @@ final class TypedMarkdownTests: XCTestCase {
     ] {
       guard case .paragraph = ReadingDocument(link).blocks.first else { return XCTFail(link) }
     }
+  }
+
+  func testResizingAMarkdownImageWithAnExternalAddressKeepsOneImage() throws {
+    let address = "https://cdn.example/a%20b(1).png?size=42&crop=a%2Fb"
+    var doc = VisualDocument("![](<" + address + ">)")
+    doc.update(0) { $0.setImageWidth(320) }
+    XCTAssertEqual(doc.markdown, "![320](<" + address + ">)")
+    let reparsed = VisualDocument(doc.markdown)
+    XCTAssertEqual(try XCTUnwrap(reparsed.blocks.first).imageWidth, 320)
+    doc.update(0) { $0.setImageWidth(nil) }
+    XCTAssertEqual(doc.markdown, "![](<" + address + ">)")
   }
 
   func testImageWidthIsWrittenTheWayObsidianReadsIt() {

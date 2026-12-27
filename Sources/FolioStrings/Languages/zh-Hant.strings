@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "按 {1} 切換閱讀與視覺化編輯。設定了寬度的影像可以比內文更寬。";
 "Note List" = "筆記列表";
 "Lines of preview" = "預覽行數";
+"Show folder paths" = "顯示檔案夾路徑";
 "Show line numbers" = "顯示行號";
 "Accent Color" = "強調色";
 "Highlight Color" = "重點顏色";
@@ -550,7 +551,7 @@
 "Open Vault" = "打開儲存庫";
 "Choose Attachments" = "選擇附件";
 "Copy and Insert Link" = "拷貝並插入連結";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "外部檔案會拷貝到筆記旁。儲存庫中的檔案則在原位置建立連結。";
+"External files are copied into the vault. Files in the vault are linked where they are." = "外部檔案會拷貝到儲存庫中。儲存庫中的檔案則在原位置建立連結。";
 "This is not a valid Excel file." = "這不是有效的 Excel 檔案。";
 "This Excel file is not supported." = "不支援此 Excel 檔案。";
 "The Excel file is too large." = "Excel 檔案過大。";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "無法套用邊框。請重新開啟表格或減少選取的儲存格。";
 "Rows and Columns" = "列與欄";
 "Size and Alignment" = "大小與對齊";
+"Insert Image" = "插入影像";
+"File or URL" = "檔案或 URL";
+"Image URL" = "影像 URL";
+"Choose File…" = "選擇檔案…";
+"Enter an HTTPS image URL." = "請輸入 HTTPS 影像網址。";

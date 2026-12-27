@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "Az olvasás és a vizuális szerkesztés között ezzel válthat: {1}. A megadott szélességű kép szélesebb lehet a szövegnél.";
 "Note List" = "Jegyzetlista";
 "Lines of preview" = "Előnézet sorai";
+"Show folder paths" = "Mappák elérési útjának megjelenítése";
 "Show line numbers" = "Sorszámok megjelenítése";
 "Accent Color" = "Kiegészítő szín";
 "Highlight Color" = "Kiemelés színe";
@@ -550,7 +551,7 @@
 "Open Vault" = "Tároló megnyitása";
 "Choose Attachments" = "Mellékletek kiválasztása";
 "Copy and Insert Link" = "Másolás és hivatkozás beszúrása";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "A külső fájlok a jegyzet mellé másolódnak. A tárolóban lévő fájlokra a jelenlegi helyükön hivatkozunk.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "A külső fájlok a tárolóba másolódnak. A tárolóban lévő fájlokra a jelenlegi helyükön hivatkozunk.";
 "This is not a valid Excel file." = "Ez nem érvényes Excel-fájl.";
 "This Excel file is not supported." = "Ez az Excel-fájl nem támogatott.";
 "The Excel file is too large." = "Az Excel-fájl túl nagy.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "A szegélyek nem alkalmazhatók. Nyissa meg újra a táblázatot, vagy jelöljön ki kevesebb cellát.";
 "Rows and Columns" = "Sorok és oszlopok";
 "Size and Alignment" = "Méret és igazítás";
+"Insert Image" = "Kép beszúrása";
+"File or URL" = "Fájl vagy URL";
+"Image URL" = "Kép URL-címe";
+"Choose File…" = "Fájl kiválasztása…";
+"Enter an HTTPS image URL." = "Adjon meg egy HTTPS-képcímet.";

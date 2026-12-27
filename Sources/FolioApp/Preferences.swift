@@ -282,6 +282,7 @@ final class Preferences {
   }
   static let previewLineRange = 1...3
   var previewLines: Int { didSet { defaults.set(previewLines, forKey: "previewLines") } }
+  var showFolderPaths: Bool { didSet { defaults.set(showFolderPaths, forKey: "showFolderPaths") } }
   var wrapsCode: Bool { didSet { defaults.set(wrapsCode, forKey: "wrapsCode") } }
   var numbersCode: Bool { didSet { defaults.set(numbersCode, forKey: "numbersCode") } }
 
@@ -326,6 +327,7 @@ final class Preferences {
     let lines = defaults.object(forKey: "previewLines") as? Int ?? 2
     previewLines = min(
       max(lines, Self.previewLineRange.lowerBound), Self.previewLineRange.upperBound)
+    showFolderPaths = defaults.object(forKey: "showFolderPaths") as? Bool ?? true
     wrapsCode = defaults.bool(forKey: "wrapsCode")
     numbersCode = defaults.object(forKey: "numbersCode") as? Bool ?? true
     externalExtensions = Set(defaults.stringArray(forKey: "externalFileExtensions") ?? [])

@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "Mit {1} wechselst du zwischen Lesen und visueller Bearbeitung. Ein Bild mit festgelegter Breite kann breiter als der Text sein.";
 "Note List" = "Notizliste";
 "Lines of preview" = "Vorschauzeilen";
+"Show folder paths" = "Ordnerpfade anzeigen";
 "Show line numbers" = "Zeilennummern anzeigen";
 "Accent Color" = "Akzentfarbe";
 "Highlight Color" = "Hervorhebungsfarbe";
@@ -550,7 +551,7 @@
 "Open Vault" = "Vault öffnen";
 "Choose Attachments" = "Anhänge auswählen";
 "Copy and Insert Link" = "Kopieren und Link einfügen";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "Externe Dateien werden neben die Notiz kopiert. Dateien im Vault werden an ihrem Ort verlinkt.";
+"External files are copied into the vault. Files in the vault are linked where they are." = "Externe Dateien werden in den Vault kopiert. Dateien im Vault werden an ihrem Ort verlinkt.";
 "This is not a valid Excel file." = "Dies ist keine gültige Excel-Datei.";
 "This Excel file is not supported." = "Diese Excel-Datei wird nicht unterstützt.";
 "The Excel file is too large." = "Die Excel-Datei ist zu groß.";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "Rahmen konnten nicht angewendet werden. Öffne die Tabelle erneut oder wähle weniger Zellen aus.";
 "Rows and Columns" = "Zeilen und Spalten";
 "Size and Alignment" = "Größe und Ausrichtung";
+"Insert Image" = "Bild einfügen";
+"File or URL" = "Datei oder URL";
+"Image URL" = "Bild-URL";
+"Choose File…" = "Datei auswählen…";
+"Enter an HTTPS image URL." = "Eine HTTPS-Bildadresse eingeben.";

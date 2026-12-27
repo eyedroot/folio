@@ -80,12 +80,16 @@ final class Workspace {
   }
   var pdf: PDFReader? { preview?.pdf }
   @ObservationIgnored var launchFile: (URL) -> Bool = { NSWorkspace.shared.open($0) }
+  @ObservationIgnored var chooseImage: () async throws -> URL?
+  var imageInsertion: AttachmentInsertion?
   var showWorkbookName = false
   private(set) var browser: VaultBrowser?
   private(set) var snapshot = LibrarySnapshot()
   private(set) var rows = BrowserRows(snapshot: LibrarySnapshot(), filter: .all, pins: [])
   var listSelection = NoteListSelection()
   private(set) var filter: FolderScope = .all
+  // Finding a note again should reveal both rows even when neither selection changed.
+  private(set) var scopeReselection = 0
   private(set) var openVaults: [OpenVault] = []
   private(set) var activeVault: OpenVault?
   private(set) var state: VaultSettings {
@@ -144,6 +148,9 @@ final class Workspace {
     history = NoteHistory(directory: support.appending(path: "History"))
     self.isolated = isolated
     updates = Updates(defaults: preferences.defaults)
+    chooseImage = { [filePicker] in try await filePicker.choose(.image) }
+    editor.onMount = { [weak self] in self?.focusMountedSource($0) }
+    editor.onAttachment = { [weak self] in self?.insertAttachments($0) }
   }
 
   var vault: Vault? { session?.vault }
@@ -446,6 +453,7 @@ final class Workspace {
   private func detachEditor() {
     listSelection = NoteListSelection()
     filePicker.cancel()
+    imageInsertion = nil
     historyRequest = nil
     otherDocument = nil
     showWorkbookName = false
@@ -691,12 +699,7 @@ final class Workspace {
     guard ready else { return }
     listSelection = NoteListSelection()
     landing = false
-    filter = scope
-    if !scope.path.isEmpty { activeVault?.isExpanded = true }
-    revealAncestors(of: scope.path)
-    state.currentFolder = scope.path.isEmpty ? nil : scope.path
-    persist()
-    makeRows()
+    applyScope(scope)
     if let current, shows(current) { return }
     if let path = rows.sections.first?.notes.first?.path {
       await select(path, auto: true)
@@ -704,6 +707,27 @@ final class Workspace {
       otherDocument = nil
       session?.close()
       setMode(.reading)
+    }
+  }
+
+  private func applyScope(_ scope: FolderScope) {
+    if filter == scope { scopeReselection += 1 }
+    filter = scope
+    if !scope.path.isEmpty { activeVault?.isExpanded = true }
+    revealAncestors(of: scope.path)
+    state.currentFolder = scope.path.isEmpty ? nil : scope.path
+    persist()
+    makeRows()
+  }
+
+  private func recordVisit(_ path: String, scope: FolderScope?, listed: Bool = true) {
+    state.visit(path)
+    if let scope {
+      applyScope(scope)
+    } else if listed && !shows(path) {
+      applyScope(.all)
+    } else {
+      persist()
     }
   }
 
@@ -765,7 +789,7 @@ final class Workspace {
 
   func select(
     _ path: String, fragment: String? = nil, auto: Bool = false,
-    opening: FileOpening = .preference, source: String? = nil
+    opening: FileOpening = .preference, source: String? = nil, revealFolder: Bool = false
   ) async {
     guard !switching, let session else { return }
     listSelection = NoteListSelection()
@@ -782,28 +806,44 @@ final class Workspace {
       }
       return
     }
+    let scope: FolderScope?
+    if revealFolder {
+      let folder = (path as NSString).deletingLastPathComponent
+      scope = folder.isEmpty ? .all : .folder(folder)
+    } else {
+      scope = nil
+    }
     if let kind = path.vaultFileKind, [.pdf, .json, .csv, .xls].contains(kind) {
       if let pdf, current == path, opening == .preference {
         if let number = PDFReader.page(in: fragment) { pdf.go(to: number) }
+        if let scope { applyScope(scope) }
         return
       }
-      await openPreview(path, fragment: fragment, session: session, source: source, auto: auto)
+      await openPreview(
+        path, fragment: fragment, session: session, source: source, auto: auto, scope: scope)
       return
     }
     if path.isWorkbookPath {
-      if spreadsheet?.path == path { return }
+      if spreadsheet?.path == path {
+        if let scope { applyScope(scope) }
+        return
+      }
       do {
         let workbook = try await SpreadsheetSession.open(vault: session.vault, path: path)
         guard self.session === session else { return }
         workbook.focusesOnOpen = !browsingList
-        showWorkbook(workbook)
+        showWorkbook(workbook, scope: scope)
       } catch VaultError.downloadRequired {
         if !auto { requestDownload(path, in: session.vault) }
       } catch { notice = message(for: error) }
       return
     }
     if path.isWebPagePath {
-      if page?.path != path { await openPage(path, vault: session.vault, auto: auto) }
+      if page?.path == path {
+        if let scope { applyScope(scope) }
+      } else {
+        await openPage(path, vault: session.vault, auto: auto, scope: scope)
+      }
       return
     }
     if current != path || preview != nil || session.issue != nil {
@@ -818,11 +858,6 @@ final class Workspace {
           )
         }.value
         guard self.session === session else { return }
-        if !shows(path) {
-          filter = .all
-          state.currentFolder = nil
-          makeRows()
-        }
         otherDocument = nil
         session.open(document)
         setMode(mode, parsed: visual, takesFocus: false)
@@ -830,8 +865,7 @@ final class Workspace {
         readingSnapshot = parsed.map {
           ReadingSnapshot(documentID: session.documentID, text: document.text, document: $0)
         }
-        state.visit(path)
-        persist()
+        recordVisit(path, scope: scope)
       } catch VaultError.unsupportedEncoding {
         do {
           let preview = try await Task.detached { try vault.readOnlyPreview(path) }.value
@@ -845,6 +879,8 @@ final class Workspace {
         if !auto { notice = message(for: error) }
         return
       }
+    } else if let scope {
+      applyScope(scope)
     }
     if let fragment {
       setMode(.reading)
@@ -872,13 +908,14 @@ final class Workspace {
   }
 
   private func openPreview(
-    _ path: String, fragment: String?, session: NoteSession, source: String?, auto: Bool
+    _ path: String, fragment: String?, session: NoteSession, source: String?, auto: Bool,
+    scope: FolderScope?
   ) async {
     do {
       let content = try await DocumentPreview.load(
         path: path, vault: session.vault, fragment: fragment)
       guard self.session === session, !Task.isCancelled else { return }
-      showPreview(content, path: path, source: source)
+      showPreview(content, path: path, source: source, scope: scope)
     } catch VaultError.downloadRequired {
       if !auto { requestDownload(path, in: session.vault) }
     } catch is CancellationError {
@@ -892,7 +929,9 @@ final class Workspace {
     }
   }
 
-  private func showPreview(_ content: DocumentPreview.Content, path: String, source: String?) {
+  private func showPreview(
+    _ content: DocumentPreview.Content, path: String, source: String?, scope: FolderScope? = nil
+  ) {
     let back = source == path ? nil : source
     let offset =
       preview?.path == path
@@ -906,13 +945,7 @@ final class Workspace {
       DocumentPreview(
         path: path, content: content, source: back, sourceOffset: offset,
         modified: rows.all[path]?.modified))
-    if rows.all[path] != nil, !shows(path) {
-      filter = .all
-      state.currentFolder = nil
-      makeRows()
-    }
-    state.visit(path)
-    persist()
+    recordVisit(path, scope: scope, listed: rows.all[path] != nil)
     releaseWhenIdle()
   }
 
@@ -936,7 +969,7 @@ final class Workspace {
     }
   }
 
-  private func openPage(_ path: String, vault: Vault, auto: Bool) async {
+  private func openPage(_ path: String, vault: Vault, auto: Bool, scope: FolderScope?) async {
     do {
       let page = try await Task.detached { try WebPage.Source(vault: vault, path: path) }.value
       guard session?.vault.identifier == vault.identifier else { return }
@@ -946,13 +979,7 @@ final class Workspace {
       readingHeader = nil
       otherDocument = .page(WebPage(page, access: state.pageAccess[path] ?? PageAccess()))
       // An attached page can be opened from a link without being in any list.
-      if rows.all[path] != nil, !shows(path) {
-        filter = .all
-        state.currentFolder = nil
-        makeRows()
-      }
-      state.visit(path)
-      persist()
+      recordVisit(path, scope: scope, listed: rows.all[path] != nil)
       releaseWhenIdle()
     } catch VaultError.downloadRequired {
       if !auto { requestDownload(path, in: vault) }
@@ -1011,7 +1038,7 @@ final class Workspace {
     } catch { notice = message(for: error) }
   }
 
-  private func showWorkbook(_ sheet: SpreadsheetSession) {
+  private func showWorkbook(_ sheet: SpreadsheetSession, scope: FolderScope? = nil) {
     listSelection = NoteListSelection()
     landing = false
     session?.close()
@@ -1019,14 +1046,8 @@ final class Workspace {
     readingSnapshot = nil
     readingHeader = nil
     otherDocument = .spreadsheet(sheet)
-    if !shows(sheet.path) {
-      filter = .all
-      state.currentFolder = nil
-      makeRows()
-    }
     sheet.didSave = { [weak self] _ in self?.scheduleRefresh() }
-    state.visit(sheet.path)
-    persist()
+    recordVisit(sheet.path, scope: scope)
     releaseWhenIdle()
   }
 
@@ -1466,8 +1487,11 @@ final class Workspace {
   }
 
   func attachmentURL(name: String, from source: String, vault: Vault) -> URL? {
-    for origin in [source, ""] {
-      guard let relative = NoteResolver.relativePath(name, from: origin),
+    let folder =
+      source.isEmpty && session?.path == nil
+      ? session?.folder ?? "" : (source as NSString).deletingLastPathComponent
+    for origin in folder.isEmpty ? [""] : [folder, ""] {
+      guard let relative = NoteResolver.relativePath(name, in: origin),
         let url = try? vault.validateAttachmentPath(relative),
         (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
       else { continue }
@@ -1524,6 +1548,9 @@ final class Workspace {
     takesFocus: Bool = true
   ) {
     guard next == .reading || preview == nil else { return }
+    if let insertion = imageInsertion, next != mode || insertion.documentID != session?.documentID {
+      imageInsertion = nil
+    }
     editor.commitComposition()
     visual?.controller.commitComposition()
     if next != .visual { visual = nil }
@@ -1547,7 +1574,7 @@ final class Workspace {
       }
       if let block { visual?.focus(block) }
     } else if next == .source, takesFocus {
-      if alreadyInSource { editor.focus() } else { sourceFocusID = session.documentID }
+      if !alreadyInSource || !editor.focus() { sourceFocusID = session.documentID }
     }
   }
 
@@ -1555,8 +1582,7 @@ final class Workspace {
     guard sourceFocusID == documentID, mode == .source, session?.documentID == documentID else {
       return
     }
-    sourceFocusID = nil
-    editor.focus()
+    if editor.focus() { sourceFocusID = nil }
   }
 
   func performEditor(_ edit: EditorAction) {

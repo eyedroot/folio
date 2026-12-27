@@ -19,6 +19,15 @@ import XCTest
     XCTAssertEqual(SlashCommands.items("table", notes: [], current: nil).first?.id, "table")
   }
 
+  func testImageInsertionIsVisibleWithoutScrollingAndSearchableByName() {
+    let visible = SlashCommands.items("", notes: [], current: nil).prefix(8)
+    XCTAssertTrue(
+      visible.contains { $0.id == "image" && $0.title == "이미지 삽입" && $0.detail == "파일 또는 URL" })
+    for query in ["이미지", "사진", "image", "img", "photo", "이미지 URL", "image url"] {
+      XCTAssertEqual(SlashCommands.items(query, notes: [], current: nil).first?.id, "image", query)
+    }
+  }
+
   func testSearchExcludesCurrentAndNonMarkdownAndCreatesNoteLinks() {
     let notes = [note("폴더/회의.md", "주간 회의"), note("현재.md", "현재"), note("다른.xlsx", "다른")]
     let results = SlashCommands.items("링크 회의", notes: notes, current: "현재.md")

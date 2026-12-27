@@ -192,6 +192,7 @@ private struct ColorSettings: View {
         Picker(L("Lines of preview"), selection: $prefs.previewLines) {
           ForEach(Array(Preferences.previewLineRange), id: \.self) { Text(String($0)).tag($0) }
         }.pickerStyle(.segmented)
+        Toggle(L("Show folder paths"), isOn: $prefs.showFolderPaths)
       }
       Section(L("Code Block")) {
         Toggle(L("Show line numbers"), isOn: $prefs.numbersCode)

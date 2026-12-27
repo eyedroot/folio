@@ -47,6 +47,28 @@ package struct RemoteImageTarget: Equatable, Sendable {
     else { return false }
     return true
   }
+
+  package static func pastedMarkdown(_ text: String) -> String? {
+    let address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard isDirectImage(address) else { return nil }
+    return markdown(address)
+  }
+
+  package static func imageMarkdown(_ text: String) -> String? {
+    let address = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !address.contains(where: { $0.isWhitespace || $0.isNewline || "|<>\\".contains($0) }),
+      RemoteImageTarget(address) != nil
+    else { return nil }
+    return markdown(address)
+  }
+
+  private static func markdown(_ address: String) -> String {
+    // CommonMark decodes character references even inside an angle-bracket destination.
+    let destination = address.replacingOccurrences(
+      of: #"&(?=(?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]+|#[xX][0-9a-fA-F]+);)"#,
+      with: "&amp;", options: .regularExpression)
+    return "![](<\(destination)>)"
+  }
 }
 
 extension Vault {
@@ -78,19 +100,54 @@ extension Vault {
   }
 
   public func importAttachment(data: Data, filename: String, into folder: String) throws -> String {
+    let filename = filename.precomposedStringWithCanonicalMapping
     try NoteAttachment.validateFilename(filename)
     try validateAttachmentFolder(folder)
+    let destination = try attachmentDestination(from: folder)
     let ext = (filename as NSString).pathExtension
     let stem = (filename as NSString).deletingPathExtension
     for index in 1...1000 {
       let name = stem + (index == 1 ? "" : " \(index)") + (ext.isEmpty ? "" : "." + ext)
-      let path = folder.isEmpty ? name : folder + "/" + name
+      let path = destination.isEmpty ? name : destination + "/" + name
+      // Skip known collisions before writing the bytes. The exclusive rename still resolves races.
+      if FileManager.default.fileExists(atPath: try validateAttachmentPath(path).path) { continue }
       do {
         _ = try addAttachment(path, data: data)
-        return NoteAttachment.link(filename: name, destination: name)
+        return NoteAttachment.link(
+          filename: name, destination: relativeAttachment(path, from: folder))
       } catch VaultError.exists { continue }
     }
     throw VaultError.exists
+  }
+
+  private func attachmentDestination(from folder: String) throws -> String {
+    guard var setting = attachmentFolderSetting(), !setting.isEmpty else { return folder }
+    if setting == "/" { return "" }
+    if setting.hasSuffix("/") { setting.removeLast() }
+    if setting == "." { return folder }
+
+    let destination: String
+    if setting.hasPrefix("./") {
+      let relative = String(setting.dropFirst(2))
+      destination = folder.isEmpty ? relative : folder + "/" + relative
+    } else {
+      destination = setting
+    }
+    let normalized = destination.precomposedStringWithCanonicalMapping
+    guard !normalized.contains("\\"), !normalized.contains(":"),
+      normalized.rangeOfCharacter(from: .controlCharacters) == nil
+    else { throw VaultError.invalidPath }
+    let parts = try components(normalized)
+    var path = ""
+    for part in parts {
+      path = path.isEmpty ? part : path + "/" + part
+      let url = try validateAttachmentPath(path)
+      if !FileManager.default.fileExists(atPath: url.path) {
+        do { try createFolder(path) } catch VaultError.exists {}
+      }
+      try validateAttachmentFolder(path)
+    }
+    return normalized
   }
 
   private func validateAttachmentFolder(_ folder: String) throws {

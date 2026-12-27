@@ -70,6 +70,11 @@ import Foundation
       ),
       (
         SlashItem(
+          id: "image", title: L("Insert Image"), detail: L("File or URL"),
+          symbol: "photo", action: .insertImage), "이미지 URL 이미지 주소 사진 그림 image url img photo picture"
+      ),
+      (
+        SlashItem(
           id: "h1", title: L("Heading \(1)"), detail: L("Large heading"),
           symbol: "textformat.size.larger",
           action: .format(.heading(1))), "제목 heading h1 큰"

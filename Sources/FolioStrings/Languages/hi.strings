@@ -371,6 +371,7 @@
 "{1} switches between reading and visual editing. An image with a set width can be wider than the text." = "{1} से पढ़ने और विज़ुअल संपादन के बीच बदलें। तय चौड़ाई वाली इमेज टेक्स्ट से चौड़ी हो सकती है।";
 "Note List" = "नोट सूची";
 "Lines of preview" = "प्रीव्यू की पंक्तियाँ";
+"Show folder paths" = "फ़ोल्डर के पथ दिखाएँ";
 "Show line numbers" = "पंक्ति संख्याएँ दिखाएँ";
 "Accent Color" = "एक्सेंट रंग";
 "Highlight Color" = "हाइलाइट रंग";
@@ -550,7 +551,7 @@
 "Open Vault" = "वॉल्ट खोलें";
 "Choose Attachments" = "अटैचमेंट चुनें";
 "Copy and Insert Link" = "कॉपी करें और लिंक डालें";
-"Files from outside are copied next to the note. Files in the vault are linked where they are." = "बाहर की फ़ाइलें नोट के पास कॉपी होती हैं। वॉल्ट की फ़ाइलें वहीं से लिंक होती हैं।";
+"External files are copied into the vault. Files in the vault are linked where they are." = "बाहरी फ़ाइलें वॉल्ट में कॉपी होती हैं। वॉल्ट की फ़ाइलें वहीं से लिंक होती हैं।";
 "This is not a valid Excel file." = "यह मान्य Excel फ़ाइल नहीं है।";
 "This Excel file is not supported." = "यह Excel फ़ाइल समर्थित नहीं है।";
 "The Excel file is too large." = "Excel फ़ाइल बहुत बड़ी है।";
@@ -738,3 +739,8 @@
 "Could not apply borders. Reopen the table or select fewer cells." = "बॉर्डर लागू नहीं हो सके। टेबल फिर से खोलें या कम सेल चुनें।";
 "Rows and Columns" = "पंक्तियाँ और कॉलम";
 "Size and Alignment" = "आकार और संरेखण";
+"Insert Image" = "इमेज डालें";
+"File or URL" = "फ़ाइल या URL";
+"Image URL" = "इमेज URL";
+"Choose File…" = "फ़ाइल चुनें…";
+"Enter an HTTPS image URL." = "HTTPS इमेज पता दर्ज करें।";
