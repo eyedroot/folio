@@ -96,15 +96,7 @@ struct DocumentColumn: View {
       ToolbarGlass {
         HStack(spacing: 0) {
           if showsLibraryTools {
-            ToolButton("square.and.pencil", model.preferences.help(.newNote)) {
-              model.perform(.newNote)
-            }.toolbarGlass().padding(.trailing, ToolbarMetrics.spacing)
-            // The narrowest editing toolbar has no room; the list and File menus still offer it.
-            if !editing || width >= 720 {
-              ToolButton("tablecells", model.preferences.help(.newWorkbook)) {
-                model.perform(.newWorkbook)
-              }.toolbarGlass().padding(.trailing, ToolbarMetrics.spacing)
-            }
+            NewFileMenu(model: model).padding(.trailing, ToolbarMetrics.spacing)
           }
           if model.focusMode {
             Button {

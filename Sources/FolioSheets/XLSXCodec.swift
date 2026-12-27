@@ -44,16 +44,23 @@ public enum XLSXCodec {
       guard targets[id] == nil else { throw XLSXError.invalidFile }
       targets[id] = try relationshipPath(target)
     }
-    let shared = try parts["xl/sharedStrings.xml"].map(readSharedStrings) ?? []
+    let shared = try parts["xl/sharedStrings.xml"].map(readSharedStrings) ?? (values: [], rich: [])
     var result = Workbook(sheets: [])
     result.parts = parts
     result.usesFolioStyles = try parts["xl/styles.xml"].map(isFolioStyles) ?? false
+    if let properties = first(root, "workbookPr"),
+      let system = attribute(properties, "date1904"), !["false", "0"].contains(system.lowercased())
+    {
+      result.usesFolioStyles = false
+    }
+    try readFormats(&result)
     for node in children(sheetsElement, "sheet") {
       guard let name = attribute(node, "name"), validSheetName(name),
         let id = attribute(node, "r:id") ?? attribute(node, "id"),
         let path = targets[id], let xml = parts[path]
       else { throw XLSXError.unsupportedFile }
-      var sheet = try readSheet(xml, shared: shared)
+      var sheet = try readSheet(
+        xml, shared: shared.values, rich: shared.rich, allowEmptyFormula: result.usesFolioStyles)
       sheet.name = name
       sheet.partPath = path
       result.sheets.append(sheet)
@@ -62,12 +69,34 @@ public enum XLSXCodec {
     result.originalSheetPaths = result.sheets.map(\.partPath)
     result.originalUsesFolioStyles = result.usesFolioStyles
     guard !result.sheets.isEmpty, result.sheets.count <= 256,
+      Set(result.originalSheetPaths).count == result.sheets.count,
       Set(result.sheets.map { $0.name.lowercased() }).count == result.sheets.count
     else { throw XLSXError.invalidFile }
+    try readDrawings(&result)
+    result.sheetStructureEditable = result.hasEditableSheetStructure
     return result
   }
 
-  public static func encode(_ book: Workbook) throws -> Data {
+  public static func encode(_ source: Workbook) throws -> Data {
+    var book = source
+    if book.usesFolioStyles {
+      for index in book.sheets.indices {
+        let sheet = book.sheets[index]
+        for (address, input) in sheet.cells
+        where input.contains("%")
+          && sheet.inputChanged(at: address) && numericPercent(input) != nil
+        {
+          var format = book.format(for: sheet.styles[address] ?? 0)
+          guard format.number == .automatic else { continue }
+          format.number = .percent
+          let style = book.styleIndex(for: format)
+          book.sheets[index].styles[address] = style
+        }
+        guard book.sheets[index].styles.values.allSatisfy(book.formats.indices.contains) else {
+          throw XLSXError.unsupportedEdit
+        }
+      }
+    }
     guard !book.sheets.isEmpty, book.sheets.count <= 256,
       book.sheets.allSatisfy({ validSheetName($0.name) }),
       Set(book.sheets.map { $0.name.lowercased() }).count == book.sheets.count
@@ -76,23 +105,41 @@ public enum XLSXCodec {
     if parts.isEmpty {
       parts = try createParts(book)
     } else {
-      let originalCount = book.originalSheetNames.count
-      guard originalCount > 0, originalCount == book.originalSheetPaths.count,
-        book.sheets.count >= originalCount, book.originalUsesFolioStyles == book.usesFolioStyles,
-        book.sheets.prefix(originalCount).map(\.name) == book.originalSheetNames,
-        book.sheets.prefix(originalCount).map(\.partPath) == book.originalSheetPaths
+      let originalPaths = book.originalSheetPaths
+      let originalNames = book.originalSheetNames
+      let originalCount = originalNames.count
+      let existing = book.sheets.filter { !$0.partPath.isEmpty }
+      let added = book.sheets.filter { $0.partPath.isEmpty }
+      let existingPaths = existing.map(\.partPath)
+      let removedPaths = Set(book.removedOriginalSheets.keys)
+      guard originalCount > 0, originalCount == originalPaths.count,
+        book.originalUsesFolioStyles == book.usesFolioStyles,
+        Set(existingPaths).count == existingPaths.count,
+        removedPaths.isDisjoint(with: existingPaths),
+        Set(existingPaths).union(removedPaths) == Set(originalPaths),
+        book.removedOriginalSheets.allSatisfy({ $0.key == $0.value.partPath })
       else { throw XLSXError.unsupportedEdit }
+      let structureChanged =
+        existingPaths != originalPaths
+        || existing.map(\.name) != originalNames
+        || book.sheets.map(\.partPath) != originalPaths
+          + Array(repeating: "", count: added.count)
+      guard !structureChanged || book.canEditSheetStructure else { throw XLSXError.unsupportedEdit }
       var changed = false
-      for sheet in book.sheets.prefix(originalCount) {
-        if book.usesFolioStyles {
-          guard sheet.styles.values.allSatisfy({ (0..<SheetFormat.count).contains($0) }) else {
-            throw XLSXError.unsupportedEdit
-          }
-        } else {
+      if !removedPaths.isEmpty {
+        try removeOriginalSheets(book, parts: &parts)
+        let retained = zip(originalPaths, originalNames).filter { !removedPaths.contains($0.0) }
+        book.originalSheetPaths = retained.map(\.0)
+        book.originalSheetNames = retained.map(\.1)
+        changed = true
+      }
+      for sheet in existing {
+        if !book.usesFolioStyles {
           guard sheet.styles == sheet.originalStyles else { throw XLSXError.unsupportedEdit }
         }
-        if sheet.cells != sheet.originalCells || sheet.styles != sheet.originalStyles
+        if sheet.inputsChanged || sheet.styles != sheet.originalStyles
           || sheet.columnWidths != sheet.originalColumnWidths
+          || sheet.rowHeights != sheet.originalRowHeights
         {
           guard let source = parts[sheet.partPath] else { throw XLSXError.invalidFile }
           parts[sheet.partPath] = try updateSheet(
@@ -100,14 +147,22 @@ public enum XLSXCodec {
           changed = true
         }
       }
-      if book.sheets.count > originalCount {
+      if !added.isEmpty {
         guard book.usesFolioStyles else { throw XLSXError.unsupportedEdit }
-        try appendSheets(Array(book.sheets.dropFirst(originalCount)), parts: &parts)
+        try appendSheets(added, parts: &parts)
+        changed = true
+      }
+      if structureChanged {
+        try reorderSheets(book, parts: &parts)
         changed = true
       }
       if changed, let originalWorkbook = parts["xl/workbook.xml"] {
         parts["xl/workbook.xml"] = try requireRecalculation(originalWorkbook)
       }
+    }
+    if book.formats.count != book.originalFormatCount { try writeFormats(book, parts: &parts) }
+    if book.sheets.contains(where: { !$0.drawings.isEmpty || !$0.originalDrawings.isEmpty }) {
+      try writeDrawings(book, parts: &parts)
     }
     return try writeArchive(parts)
   }

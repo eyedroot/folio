@@ -22,6 +22,9 @@ struct SpreadsheetView: View {
       SpreadsheetStatus(model: model, session: session)
     }
     .disabled(model.switching)
+    .sheet(item: $session.drawingEditor, onDismiss: { session.focusObject() }) { item in
+      SheetObjectInspector(session: session, item: item).tint(model.preferences.tint)
+    }
     .alert(
       L("Spreadsheet"),
       isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })
@@ -61,8 +64,7 @@ private struct FormulaBar: View {
   @Bindable var session: SpreadsheetSession
   let tint: Color
   @State private var address = ""
-  @FocusState private var focus: Field?
-  private enum Field { case address, formula }
+  @FocusState private var addressFocused: Bool
 
   var body: some View {
     HStack(spacing: 8) {
@@ -73,9 +75,9 @@ private struct FormulaBar: View {
         .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
         .overlay {
           RoundedRectangle(cornerRadius: 6)
-            .strokeBorder(focus == .address ? tint : .clear, lineWidth: 1.5)
+            .strokeBorder(addressFocused ? tint : .clear, lineWidth: 1.5)
         }
-        .focused($focus, equals: .address)
+        .focused($addressFocused)
         .onSubmit {
           if session.go(to: address) { session.gridFocus += 1 } else { NSSound.beep() }
           address = session.selectionLabel
@@ -85,17 +87,9 @@ private struct FormulaBar: View {
         .accessibilityIdentifier("sheet-address")
       Text("fx").font(.system(size: 13, weight: .medium, design: .serif)).italic()
         .foregroundStyle(.secondary).accessibilityHidden(true)
-      TextField(L("Value or =formula"), text: $session.formula)
-        .textFieldStyle(.plain).font(.system(size: 13))
+      SheetFormulaInput(session: session, value: session.formula)
+        .id(session.id)
         .frame(maxWidth: .infinity, minHeight: 26)
-        .focused($focus, equals: .formula)
-        .onSubmit {
-          session.commitFormula()
-          session.move(rows: 1)
-          session.gridFocus += 1
-        }
-        .onExitCommand(perform: cancel)
-        .accessibilityLabel(L("Cell contents")).accessibilityIdentifier("sheet-formula")
       if !session.supportsFormatting {
         Image(systemName: "info.circle").foregroundStyle(.secondary)
           .help(
@@ -106,9 +100,8 @@ private struct FormulaBar: View {
     }
     .padding(.horizontal, 12).frame(height: 40)
     .onChange(of: session.selectionLabel, initial: true) { _, label in address = label }
-    .onChange(of: focus) { old, _ in
-      if old == .formula { session.commitFormula() }
-      if old == .address { address = session.selectionLabel }
+    .onChange(of: addressFocused) { _, focused in
+      if !focused { address = session.selectionLabel }
     }
   }
 
@@ -116,56 +109,6 @@ private struct FormulaBar: View {
     session.cancelFormula()
     address = session.selectionLabel
     session.gridFocus += 1
-  }
-}
-
-private struct SheetTabs: View {
-  let session: SpreadsheetSession
-  let tint: Color
-
-  var body: some View {
-    HStack(spacing: 6) {
-      ScrollViewReader { proxy in
-        ScrollView(.horizontal) {
-          HStack(spacing: 4) {
-            ForEach(Array(session.sheetNames.enumerated()), id: \.offset) { index, name in
-              let selected = index == session.activeSheet
-              Button {
-                session.useSheet(index)
-              } label: {
-                Text(name).lineLimit(1)
-                  .font(.system(size: 12, weight: selected ? .semibold : .regular))
-                  .foregroundStyle(selected ? tint : .secondary)
-                  .padding(.horizontal, 12).frame(height: 24)
-                  .background(
-                    selected ? tint.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 7)
-                  )
-                  .contentShape(Rectangle())
-              }
-              .buttonStyle(.plain).id(index)
-              .accessibilityLabel(L("Worksheet \(name)"))
-              .accessibilityAddTraits(selected ? .isSelected : [])
-            }
-          }
-        }
-        .scrollIndicators(.never)
-        .fixedSize(horizontal: false, vertical: true)
-        .onChange(of: session.activeSheet) { _, index in proxy.scrollTo(index) }
-      }
-      Button {
-        session.addSheet()
-      } label: {
-        Image(systemName: "plus").font(.system(size: 12, weight: .medium))
-          .frame(width: 26, height: 24).hitTarget(5)
-      }
-      .buttonStyle(.plain).foregroundStyle(.secondary)
-      .disabled(!session.supportsFormatting)
-      .help(
-        session.supportsFormatting
-          ? L("Add worksheet") : L("Worksheets cannot be added to this file.")
-      )
-      .accessibilityLabel(L("Add worksheet"))
-    }.padding(.horizontal, 12).frame(height: 34)
   }
 }
 
@@ -201,11 +144,82 @@ private struct SpreadsheetStatus: View {
 
 struct SheetTools: View {
   let model: Workspace
-  let session: SpreadsheetSession
+  @Bindable var session: SpreadsheetSession
   let itemWidth: CGFloat
 
   var body: some View {
     let format = session.format(at: session.selection)
+    HStack(spacing: 0) {
+      if let object = session.selectedDrawing {
+        ToolButton("slider.horizontal.3", L("Edit")) { session.editDrawing(object.id) }
+        ToolButton("plus.square.on.square", L("Duplicate")) { session.duplicateDrawing() }
+        ToolButton("square.3.layers.3d.top.filled", L("Bring to Front")) {
+          session.reorderDrawing(toFront: true)
+        }
+        ToolButton("square.3.layers.3d.bottom.filled", L("Send to Back")) {
+          session.reorderDrawing(toFront: false)
+        }
+        ToolButton("trash", L("Delete")) { session.removeDrawing() }
+      } else {
+        cellTools(format: format)
+      }
+      insertionMenu
+    }
+    .environment(\.toolbarGlyphWidth, itemWidth)
+    .toolbarCapsule()
+    .disabled(model.switching)
+  }
+
+  private var insertionMenu: some View {
+    Menu {
+      Button {
+        session.autoSum()
+      } label: {
+        Label(L("AutoSum"), systemImage: "sum")
+      }
+      .disabled(session.selectedDrawingID != nil || session.selectedAxis != nil)
+      Divider()
+      Group {
+        Button {
+          Task { await model.chooseSheetImage() }
+        } label: {
+          Label(L("Insert Image"), systemImage: "photo")
+        }
+        Button {
+          session.insertShape(.textBox)
+        } label: {
+          Label(L("Text Box"), systemImage: "textformat")
+        }
+        Menu {
+          ForEach(SheetDrawing.Shape.allCases.filter { $0 != .textBox }, id: \.self) { shape in
+            Button {
+              session.insertShape(shape)
+            } label: {
+              Label(shape.title, systemImage: shape.symbol)
+            }
+          }
+        } label: {
+          Label(L("Shape"), systemImage: "square.on.circle")
+        }
+        Menu {
+          ForEach(SheetChart.Kind.allCases, id: \.self) { kind in
+            Button {
+              session.insertChart(kind)
+            } label: {
+              Label(kind.title, systemImage: kind.symbol)
+            }
+          }
+        } label: {
+          Label(L("Chart"), systemImage: "chart.bar")
+        }
+      }.disabled(!session.supportsDrawings)
+    } label: {
+      ToolbarGlyph(symbol: "plus.rectangle")
+    }
+    .modifier(ToolMenu(name: L("Insert"), width: itemWidth))
+  }
+
+  private func cellTools(format: SheetFormat) -> some View {
     HStack(spacing: 0) {
       toggle("bold", model.preferences.help(.bold), on: format.bold) { session.toggleBold() }
       toggle("italic", model.preferences.help(.italic), on: format.italic) {
@@ -223,11 +237,13 @@ struct SheetTools: View {
       } label: {
         ToolbarGlyph(symbol: format.alignment.symbol)
       }.modifier(ToolMenu(name: L("Cell alignment"), width: itemWidth))
-      toggle("wonsign", L("Currency"), on: format.number == .currency) {
-        session.toggleNumber(.currency)
-      }
-      toggle("percent", L("Percent"), on: format.number == .percent) {
-        session.toggleNumber(.percent)
+      if itemWidth >= ToolbarMetrics.button {
+        toggle("wonsign", L("Currency"), on: format.number == .currency) {
+          session.toggleNumber(.currency)
+        }
+        toggle("percent", L("Percent"), on: format.number == .percent) {
+          session.toggleNumber(.percent)
+        }
       }
       Menu {
         ForEach(SheetFormat.Number.allCases, id: \.self) { value in
@@ -244,9 +260,25 @@ struct SheetTools: View {
       } label: {
         ToolbarGlyph(symbol: "number")
       }.modifier(ToolMenu(name: L("Number format"), width: itemWidth))
+      Menu {
+        ForEach(SheetBorderPreset.allCases, id: \.self) { preset in
+          Button {
+            session.applyBorders(preset)
+          } label: {
+            Label(preset.title, systemImage: preset.symbol)
+          }
+        }
+      } label: {
+        ToolbarGlyph(symbol: "square.grid.2x2")
+      }
+      .modifier(ToolMenu(name: L("Borders"), width: itemWidth))
+      ToolButton("paintpalette", model.preferences.help(.cellFormat)) {
+        model.perform(.cellFormat)
+      }
+      .popover(isPresented: $session.showingFormat, arrowEdge: .bottom) {
+        SheetFormatInspector(session: session, tint: model.preferences.tint)
+      }
     }
-    .environment(\.toolbarGlyphWidth, itemWidth)
-    .toolbarCapsule()
     .disabled(!session.supportsFormatting || model.switching)
     .opacity(session.supportsFormatting ? 1 : 0.45)
   }
@@ -271,7 +303,7 @@ private struct ToolMenu: ViewModifier {
 }
 
 extension SheetFormat.Alignment {
-  fileprivate var title: String {
+  var title: String {
     switch self {
     case .automatic: L("Automatic")
     case .left: L("Left")
@@ -289,12 +321,17 @@ extension SheetFormat.Alignment {
 }
 
 extension SheetFormat.Number {
-  fileprivate var title: String {
+  var title: String {
     switch self {
     case .automatic: L("Automatic")
     case .number: L("Number (1,234.50)")
     case .percent: L("Percent (12.5%)")
     case .currency: L("Currency (₩1,235)")
+    case .integer: L("Integer")
+    case .date: L("Date")
+    case .time: L("Time")
+    case .dateTime: L("Date and Time")
+    case .scientific: L("Scientific")
     }
   }
 }

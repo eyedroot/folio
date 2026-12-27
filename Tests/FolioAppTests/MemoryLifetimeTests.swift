@@ -94,7 +94,12 @@ import XCTest
       sheet.paste("\(round)\t=A1*2")
       sheet.undo.undo()
       watched.append(Watch(sheet, "sheet \(round)"))
+      for _ in 0..<50 where window.contentView.map(grids)?.first?.grid.session !== sheet {
+        postEvent()
+        try await Task.sleep(for: .milliseconds(10))
+      }
       let grid = try XCTUnwrap(window.contentView.map(grids)?.first)
+      XCTAssertTrue(grid.grid.session === sheet)
       watched.append(Watch(grid, "grid \(round)"))
       for (path, mode) in [("처음.md", DocumentMode.visual), ("다음.md", .source)] {
         await model.select(path)

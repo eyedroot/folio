@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folion kuvake"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Kirjoita Markdown-muistiinpanoja ja muokkaa Excel-työkirjoja (<code>.xlsx</code>) yhdessä natiivissa macOS-apissa.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Lataa Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Lataa Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · Suomi · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ Avaa Macin kansio Folio-holvina. Tiedostosi pysyvät paikallaan, myös Obsidian-
 
 ## Excel-työkirjat (`.xlsx`)
 
-Luo työkirja painamalla `⇧⌘N` tai avaa `.xlsx`-tiedosto samasta luettelosta kuin muistiinpanosi. Tässä neljännesvuosibudjetissa solu `E8` laskee kuusi luokkaa yhteen kaavalla `=SUM(E2:E7)`. Kun muutat kulua, summa ja prosenttiosuudet päivittyvät.
+Valitse kynävalikosta Markdown-muistiinpano tai Excel-työkirja. Luo työkirja painamalla `⇧⌘N` tai avaa `.xlsx`-tiedosto samasta luettelosta kuin muistiinpanosi. Tässä neljännesvuosibudjetissa solu `E8` laskee kuusi luokkaa yhteen kaavalla `=SUM(E2:E7)`. Kun muutat kulua, summa ja prosenttiosuudet päivittyvät.
 
 ![Q4 Budget.xlsx Foliossa, E8:n kaava ja laskettu summa](../../Docs/Images/spreadsheet.png)
 
-[Lataa esimerkkityökirja (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Lataa esimerkkityökirja (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Foliossa luomiisi työkirjoihin voit lisätä taulukoita, muuttaa sarakkeiden leveyttä, muotoilla soluja ja laskea kaavoja kuten `SUM`, `AVERAGE` ja `IF`. Tiedostot avautuvat myös Excelissä ja Numbersissa.
+Foliossa luomiisi työkirjoihin voit lisätä taulukoita, muuttaa sarakkeiden leveyttä, muotoilla soluja ja laskea kaavoja kuten `SUM`, `AVERAGE` ja `IF`. Tiedostot avautuvat myös Excelissä ja Numbersissa. Valitse solualue ja muotoile se painamalla `⌘1`. Voit luoda kaavion valitsemalla Lisää → Kaavio.
 
 Muiden appien tallentamissa työkirjoissa Folio säilyttää tiedoston alkuperäisen muotoilun ja sallii vain soluarvojen muokkaamisen. Se estää turvattoman tallennuksen, myös muutokset työkirjoihin, joissa on jaettuja kaavoja tai matriisikaavoja.
 
@@ -33,7 +33,7 @@ Muiden appien tallentamissa työkirjoissa Folio säilyttää tiedoston alkuperä
 | CSV | `.csv` | Katsele rivejä ja sarakkeita. Kaavat säilyvät tekstinä. |
 | Excel 97–2003 | `.xls` | Esikatsele työkirjaa macOS:n Pikatarkastelulla. |
 
-Markdown-muistiinpanot avautuvat Foliossa. Valitse [**Asetukset → Tiedostojen avaaminen**](../../Docs/Images/file-opening.png) -kohdassa Folio tai Macin oletusappi muille 7 tiedostopäätteelle. Vain Markdownia ja XLSX:ää voi muokata. Käytä toista appia kerran klikkaamalla tiedostoa oikealla painikkeella.
+Markdown-muistiinpanot avautuvat Foliossa. Valitse [**Asetukset → Tiedostojen avaaminen**](../../Docs/Images/file-opening.png) -kohdassa Folio tai Macin oletusappi muille 6 tiedostotyypille (HTML sisältää päätteet .html ja .htm). Vain Markdownia ja XLSX:ää voi muokata. Käytä toista appia kerran klikkaamalla tiedostoa oikealla painikkeella.
 
 ## Kohokohdat
 

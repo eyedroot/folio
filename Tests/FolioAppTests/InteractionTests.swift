@@ -316,6 +316,45 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     }
   }
 
+  func testCreatingAWorkbookRevealsTheNewRowInAScrolledList() async throws {
+    let notes = (0..<40).map { ("note-\($0).md", Data("# Note \($0)".utf8)) }
+    try await open(notes, first: "note-0.md")
+    let host = try XCTUnwrap(window.contentView)
+    func row(_ view: NSView, path: String) -> NoteRowInput.Row? {
+      if let item = view as? NoteRowInput.Row, item.path == path,
+        item.visibleRect.height > item.bounds.height * 0.8
+      {
+        return item
+      }
+      for child in view.subviews {
+        if let item = row(child, path: path) { return item }
+      }
+      return nil
+    }
+    let scroll = try XCTUnwrap(row(host, path: "note-0.md")?.enclosingScrollView)
+    scroll.contentView.scroll(to: NSPoint(x: 0, y: 2200))
+    scroll.reflectScrolledClipView(scroll.contentView)
+    try await Task.sleep(for: .milliseconds(180))
+    XCTAssertNil(row(host, path: "note-0.md"))
+    await model.createWorkbook(named: "교통비")
+    let path = "교통비.xlsx"
+    XCTAssertEqual(model.current, path)
+    XCTAssertEqual(model.rows.all[path]?.title, "교통비")
+    XCTAssertTrue(model.snapshot.otherFiles.contains { $0.path == path })
+    for _ in 0..<80 where row(host, path: path) == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertNotNil(row(host, path: path))
+    XCTAssertEqual(model.listOrder.filter { $0 == path }.count, 1)
+    let session = try XCTUnwrap(model.spreadsheet)
+    for _ in 0..<50 where session.grid == nil || window.firstResponder !== session.grid {
+      try await Task.sleep(for: .milliseconds(10))
+    }
+    let grid = try XCTUnwrap(session.grid)
+    XCTAssertTrue(window.firstResponder === grid)
+    XCTAssertFalse(leavesArrowsToList(window.firstResponder))
+  }
+
   func testWorkbookOpenedFromTheListDoesNotTakeTheArrows() async throws {
     try await open([("메모.md", Data("# 메모".utf8))], first: "메모.md")
     await model.createWorkbook(named: "예산")
@@ -2452,11 +2491,21 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   }
 
   func testDefaultKeysAreUniqueAndChosenKeysWin() {
-    let keys = FolioAction.allCases.map(\.standard.display)
-    XCTAssertEqual(Set(keys).count, keys.count - 1, "only the sidebar and bold share a key")
+    let groups = Dictionary(grouping: FolioAction.allCases) { $0.standard.display }
+    let shared = groups.values.filter { $0.count > 1 }.map { Set($0) }
+    XCTAssertEqual(Set(shared), [Set([.folders, .bold]), Set([.cellFormat, .h1])])
     XCTAssertEqual(FolioAction.preview.standard.display, "⌘E")
     XCTAssertEqual(FolioAction.focus.standard.display, "⇧⌘R")
     let prefs = model.preferences
+    XCTAssertEqual(prefs.action(for: Shortcut("1")), .h1)
+    XCTAssertEqual(prefs.action(for: Shortcut("1"), spreadsheet: true), .cellFormat)
+    prefs.assign(Shortcut("1", [.option, .command]), to: .cellFormat)
+    XCTAssertEqual(prefs.action(for: Shortcut("1")), .h1)
+    XCTAssertEqual(
+      prefs.action(for: Shortcut("1", [.option, .command]), spreadsheet: true), .cellFormat)
+    prefs.assign(FolioAction.cellFormat.standard, to: .cellFormat)
+    XCTAssertNil(prefs.shortcutError)
+    XCTAssertEqual(prefs.action(for: Shortcut("1"), spreadsheet: true), .cellFormat)
     XCTAssertEqual(prefs.action(for: Shortcut("b")), .folders)
     XCTAssertEqual(prefs.action(for: Shortcut("b"), formatting: true), .bold)
     XCTAssertEqual(prefs.action(for: Shortcut("s", [.control, .command])), .folders)

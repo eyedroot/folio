@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Icône de Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Rédigez des notes Markdown et modifiez des classeurs Excel (<code>.xlsx</code>) dans une application native macOS.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Télécharger Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Télécharger Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · Français · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ Ouvrez un dossier de votre Mac comme coffre Folio. Vos fichiers restent à leur 
 
 ## Classeurs Excel (`.xlsx`)
 
-Appuyez sur `⇧⌘N` pour créer un classeur ou ouvrez un fichier `.xlsx` depuis la même liste que vos notes. Dans ce budget trimestriel, la cellule `E8` additionne six catégories avec `=SUM(E2:E7)`. Modifier une dépense actualise le total et les pourcentages.
+Dans le menu du crayon, choisissez une note Markdown ou un classeur Excel. Appuyez sur `⇧⌘N` pour créer un classeur ou ouvrez un fichier `.xlsx` depuis la même liste que vos notes. Dans ce budget trimestriel, la cellule `E8` additionne six catégories avec `=SUM(E2:E7)`. Modifier une dépense actualise le total et les pourcentages.
 
 ![Q4 Budget.xlsx dans Folio avec la formule de E8 et le total calculé](../../Docs/Images/spreadsheet.png)
 
-[Télécharger le classeur d’exemple (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Télécharger le classeur d’exemple (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Dans les classeurs créés avec Folio, vous pouvez ajouter des feuilles, modifier la largeur des colonnes, mettre en forme les cellules et calculer des formules comme `SUM`, `AVERAGE` et `IF`. Les fichiers s’ouvrent aussi dans Excel et Numbers.
+Dans les classeurs créés avec Folio, vous pouvez ajouter des feuilles, modifier la largeur des colonnes, mettre en forme les cellules et calculer des formules comme `SUM`, `AVERAGE` et `IF`. Les fichiers s’ouvrent aussi dans Excel et Numbers. Sélectionnez une plage et appuyez sur `⌘1` pour la mettre en forme ou choisissez Insérer → Graphique pour représenter les données.
 
 Pour les classeurs enregistrés par d’autres applications, Folio conserve la mise en forme d’origine dans le fichier et limite les modifications aux valeurs des cellules. Il bloque les enregistrements risqués, notamment les modifications de classeurs contenant des formules partagées ou matricielles.
 
@@ -33,7 +33,7 @@ Pour les classeurs enregistrés par d’autres applications, Folio conserve la m
 | CSV | `.csv` | Affichez les lignes et colonnes. Les formules restent du texte. |
 | Excel 97–2003 | `.xls` | Prévisualisez le classeur avec Coup d’œil de macOS. |
 
-Les notes Markdown s’ouvrent dans Folio. Dans [**Réglages → Ouverture des fichiers**](../../Docs/Images/file-opening.png), choisissez Folio ou l’app par défaut du Mac pour les 7 autres extensions. Seuls Markdown et XLSX peuvent être modifiés. Cliquez avec le bouton droit sur un fichier pour utiliser l’autre app une fois.
+Les notes Markdown s’ouvrent dans Folio. Dans [**Réglages → Ouverture des fichiers**](../../Docs/Images/file-opening.png), choisissez Folio ou l’app par défaut du Mac pour les 6 autres types de fichiers (HTML regroupe .html et .htm). Seuls Markdown et XLSX peuvent être modifiés. Cliquez avec le bouton droit sur un fichier pour utiliser l’autre app une fois.
 
 ## Points forts
 

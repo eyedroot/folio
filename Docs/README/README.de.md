@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio-Symbol"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Schreibe Markdown-Notizen und bearbeite Excel-Arbeitsmappen (<code>.xlsx</code>) in einer nativen macOS-App.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio herunterladen</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio herunterladen</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · Deutsch · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@
 
 ## Excel-Arbeitsmappen (`.xlsx`)
 
-Drücke `⇧⌘N`, um eine Arbeitsmappe zu erstellen, oder öffne eine `.xlsx`-Datei aus derselben Liste wie deine Notizen. In diesem Quartalsbudget addiert Zelle `E8` sechs Kategorien mit `=SUM(E2:E7)`. Änderst du eine Ausgabe, werden Summe und Prozentwerte aktualisiert.
+Wählen Sie im Menü mit dem Stiftsymbol eine Markdown-Notiz oder eine Excel-Arbeitsmappe aus. Drücke `⇧⌘N`, um eine Arbeitsmappe zu erstellen, oder öffne eine `.xlsx`-Datei aus derselben Liste wie deine Notizen. In diesem Quartalsbudget addiert Zelle `E8` sechs Kategorien mit `=SUM(E2:E7)`. Änderst du eine Ausgabe, werden Summe und Prozentwerte aktualisiert.
 
 ![Q4 Budget.xlsx in Folio mit der Formel für E8 und der berechneten Summe](../../Docs/Images/spreadsheet.png)
 
-[Beispielarbeitsmappe herunterladen (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Beispielarbeitsmappe herunterladen (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-In Arbeitsmappen, die du in Folio erstellst, kannst du Blätter hinzufügen, Spaltenbreiten ändern, Zellen formatieren und Formeln wie `SUM`, `AVERAGE` und `IF` berechnen. Die Dateien lassen sich auch in Excel und Numbers öffnen.
+In Arbeitsmappen, die du in Folio erstellst, kannst du Blätter hinzufügen, Spaltenbreiten ändern, Zellen formatieren und Formeln wie `SUM`, `AVERAGE` und `IF` berechnen. Die Dateien lassen sich auch in Excel und Numbers öffnen. Markieren Sie einen Bereich und drücken Sie `⌘1`, um ihn zu formatieren. Mit Einfügen → Diagramm erstellen Sie ein Diagramm.
 
 Bei Arbeitsmappen aus anderen Apps erhält Folio die ursprüngliche Formatierung in der Datei und beschränkt Änderungen auf Zellwerte. Unsicheres Sichern wird verhindert, etwa bei Änderungen an Arbeitsmappen mit gemeinsam genutzten Formeln oder Matrixformeln.
 
@@ -33,7 +33,7 @@ Bei Arbeitsmappen aus anderen Apps erhält Folio die ursprüngliche Formatierung
 | CSV | `.csv` | Zeilen und Spalten anzeigen. Formeln bleiben Text. |
 | Excel 97–2003 | `.xls` | Arbeitsmappe mit macOS Quick Look anzeigen. |
 
-Markdown-Notizen werden in Folio geöffnet. Unter [**Einstellungen → Dateien öffnen**](../../Docs/Images/file-opening.png) wählen Sie für die anderen 7 Erweiterungen Folio oder die Standard-App des Mac. Nur Markdown und XLSX lassen sich bearbeiten. Klicken Sie mit der rechten Maustaste auf eine Datei, um einmalig die andere App zu verwenden.
+Markdown-Notizen werden in Folio geöffnet. Unter [**Einstellungen → Dateien öffnen**](../../Docs/Images/file-opening.png) wählen Sie für die anderen 6 Dateitypen (HTML umfasst .html und .htm) Folio oder die Standard-App des Mac. Nur Markdown und XLSX lassen sich bearbeiten. Klicken Sie mit der rechten Maustaste auf eine Datei, um einmalig die andere App zu verwenden.
 
 ## Highlights
 

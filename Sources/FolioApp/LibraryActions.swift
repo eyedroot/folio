@@ -12,10 +12,14 @@ struct FileAction: Identifiable {
   var documents: [NoteSummary] = []
 }
 
-extension VaultMove {
-  func relocated(_ path: String) -> String {
-    guard path == source || (isDirectory && path.hasPrefix(source + "/")) else { return path }
-    return destination + path.dropFirst(source.count)
+extension NoteSummary {
+  func relocated(by move: VaultMove) -> NoteSummary {
+    let next = move.relocated(path)
+    guard next != path else { return self }
+    return NoteSummary(
+      path: next, title: title, preview: preview, modified: modified, created: created,
+      downloadRequired: downloadRequired, aliases: aliases, attachments: attachments, tags: tags,
+      isClaudeArtifact: isClaudeArtifact, fileSize: fileSize)
   }
 }
 
@@ -57,6 +61,20 @@ extension VaultSettings {
 }
 
 extension Workspace {
+  enum NewItemKind { case note, workbook, folder }
+
+  func createHere(_ kind: NewItemKind, in item: OpenVault, path: String) async {
+    await selectVault(item, folder: path.isEmpty ? nil : path)
+    guard item === activeVault, !switching, !showComparison else { return }
+    if path.isEmpty { await selectScope(.all) }
+    guard filter.path == path, !showComparison else { return }
+    switch kind {
+    case .note: await newNote()
+    case .workbook: perform(.newWorkbook)
+    case .folder: newFolder = true
+    }
+  }
+
   func showMovePicker(in item: OpenVault, path: String) {
     fileAction = FileAction(kind: .move, item: item, path: path)
   }
@@ -130,9 +148,12 @@ struct FolderItem: View {
   var body: some View {
     let active = item === model.activeVault
     let counts = active ? model.rows.folderCounts : item.folderCounts
-    let appearance = item.settings.appearances[path] ?? FolderAppearance()
+    let pending = model.pendingFolder?.vaultID == item.id ? model.pendingFolder : nil
+    let original = pending?.original(path) ?? path
+    let appearance = item.settings.appearances[original] ?? FolderAppearance()
     FolderButton(
-      path: path, count: counts[path] ?? 0, selected: active && model.filter == .folder(path),
+      path: path, count: counts[original] ?? 0,
+      selected: active && model.filter == .folder(original),
       tint: appearance.tint(model.preferences), symbol: appearance.symbol, model: model, item: item
     ) {
       Task { await model.selectVault(item, folder: path) }
@@ -188,17 +209,14 @@ private struct CreateHere: View {
   let path: String
 
   var body: some View {
-    Button(L("New Note")) { create(folder: false) }
-    Button(L("New Folder…")) { create(folder: true) }
+    Button(L("New Note")) { create(.note) }
+    Button(L("New Spreadsheet…")) { create(.workbook) }
+    Button(L("New Folder…")) { create(.folder) }
   }
 
-  private func create(folder: Bool) {
+  private func create(_ kind: Workspace.NewItemKind) {
     Task {
-      await model.selectVault(item, folder: path.isEmpty ? nil : path)
-      guard item === model.activeVault, !model.switching, !model.showComparison else { return }
-      if path.isEmpty { await model.selectScope(.all) }
-      guard model.filter.path == path, !model.showComparison else { return }
-      if folder { model.newFolder = true } else { await model.newNote() }
+      await model.createHere(kind, in: item, path: path)
     }
   }
 }

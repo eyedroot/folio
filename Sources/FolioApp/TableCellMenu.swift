@@ -76,7 +76,7 @@ extension TableSelection {
   }
 }
 
-@MainActor private final class TableMenuItem: NSMenuItem {
+@MainActor final class TableMenuItem: NSMenuItem {
   private let handler: () -> Void
 
   init(_ title: String, symbol: String, action: @escaping () -> Void) {

@@ -145,6 +145,36 @@ struct ToolButton: View {
   }
 }
 
+struct NewFileMenu: View {
+  let model: Workspace
+
+  var body: some View {
+    Menu {
+      Button {
+        model.perform(.newNote)
+      } label: {
+        Label(L("New Note (.md)"), systemImage: "square.and.pencil")
+      }
+      Button {
+        model.perform(.newWorkbook)
+      } label: {
+        Label(L("New Spreadsheet (.xlsx)…"), systemImage: "tablecells")
+      }
+    } label: {
+      HStack(spacing: 0) {
+        ToolbarGlyph(symbol: "square.and.pencil")
+        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+          .padding(.trailing, 10)
+      }
+      .contentShape(Capsule())
+    }
+    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+    .shortcutTip(L("New File"))
+    .accessibilityLabel(L("New File"))
+    .toolbarGlass()
+  }
+}
+
 struct NoteSearchButton: View {
   let model: Workspace
   var body: some View {

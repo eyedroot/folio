@@ -1,6 +1,7 @@
 import Foundation
 
 public struct AttachmentLookup: Sendable {
+  public private(set) var scanID = UUID()
   private var files = [String: String]()
 
   public init() {}
@@ -8,6 +9,12 @@ public struct AttachmentLookup: Sendable {
   mutating func insert(_ path: String) {
     let key = (path as NSString).lastPathComponent.searchForm
     files[key] = files[key] == nil ? path : ""
+  }
+
+  public mutating func applyFolderMove(_ move: VaultMove) {
+    guard move.isDirectory else { return }
+    scanID = UUID()
+    files = files.mapValues(move.relocated)
   }
 
   public func uniquePath(named name: String) -> String? {
@@ -39,7 +46,14 @@ public enum VaultFileKind: CaseIterable, Sendable {
     }
   }
 
-  fileprivate static let byExtension: [String: VaultFileKind] = Dictionary(
+  public var primaryExtension: String { extensions[0] }
+
+  public init?(fileExtension: String) {
+    guard let kind = Self.byExtension[fileExtension.lowercased()] else { return nil }
+    self = kind
+  }
+
+  private static let byExtension: [String: VaultFileKind] = Dictionary(
     uniqueKeysWithValues: allCases.flatMap { kind in
       kind.extensions.map { ($0, kind) }
     })
@@ -49,7 +63,7 @@ extension String {
   public var vaultFileKind: VaultFileKind? {
     let file = (self as NSString).lastPathComponent
     guard !file.hasPrefix("~$") else { return nil }
-    return VaultFileKind.byExtension[(file as NSString).pathExtension.lowercased()]
+    return VaultFileKind(fileExtension: (file as NSString).pathExtension)
   }
 
   public var isWorkbookPath: Bool {

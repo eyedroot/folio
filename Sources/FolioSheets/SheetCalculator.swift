@@ -15,7 +15,7 @@ public enum SheetCalculator {
 private indirect enum Expression {
   case value(SheetValue)
   case reference(CellAddress)
-  case range(CellAddress, CellAddress)
+  case range(CellAddress, CellAddress, wholeAxis: Bool = false)
   case unary(String, Expression)
   case binary(String, Expression, Expression)
   case function(String, [Expression])
@@ -28,6 +28,15 @@ private enum Token: Equatable {
   case identifier(String)
   case symbol(String)
   case end
+
+  var axisLabel: String? {
+    switch self {
+    case .identifier(let text): return text
+    case .number(let n) where n >= 1 && n <= Double(CellAddress.rowCount) && n.rounded() == n:
+      return String(Int(n))
+    default: return nil
+    }
+  }
 }
 
 private struct FormulaParser {
@@ -263,6 +272,13 @@ private struct FormulaParser {
 
   private mutating func primary(depth: Int) -> Expression? {
     guard depth <= Self.maxDepth else { return nil }
+    if index + 2 < tokens.count, tokens[index + 1] == .symbol(":"),
+      let first = current.axisLabel, let last = tokens[index + 2].axisLabel,
+      let whole = SheetAxisRange(first, last)
+    {
+      index += 3
+      return node(.range(whole.first, whole.last, wholeAxis: true), depth: depth)
+    }
     switch current {
     case .number(let number):
       index += 1
@@ -418,6 +434,62 @@ private final class Evaluator {
     }
   }
 
+  private struct Positions: RandomAccessCollection {
+    let start: CellAddress
+    let columns: Int
+    let size: Int
+    let occupied: [CellAddress]?
+
+    var startIndex: Int { 0 }
+    var endIndex: Int { occupied?.count ?? size }
+    subscript(index: Int) -> CellAddress {
+      occupied?[index]
+        ?? CellAddress(row: start.row + index / columns, column: start.column + index % columns)
+    }
+  }
+
+  private func positions(
+    _ first: CellAddress, _ last: CellAddress, wholeAxis: Bool,
+    target: CellAddress? = nil
+  ) -> Positions? {
+    let start = CellAddress(row: min(first.row, last.row), column: min(first.column, last.column))
+    let rows = abs(last.row - first.row) + 1
+    let columns = abs(last.column - first.column) + 1
+    let size = rows * columns
+    if !wholeAxis {
+      guard size <= Self.maximumRangeSize, size <= budget else {
+        budgetExhausted = true
+        return nil
+      }
+      return Positions(start: start, columns: columns, size: size, occupied: nil)
+    }
+    // An empty column has over a million positions. Visit only populated cells on either side of SUMIF.
+    guard inputs.count <= budget else {
+      budgetExhausted = true
+      return nil
+    }
+    budget -= inputs.count
+    var found = Set<CellAddress>()
+    func inside(_ address: CellAddress) -> Bool {
+      address.row >= start.row && address.row < start.row + rows
+        && address.column >= start.column && address.column < start.column + columns
+    }
+    for address in inputs.keys {
+      if inside(address) { found.insert(address) }
+      if let target, target != start {
+        let paired = CellAddress(
+          row: address.row - target.row + start.row,
+          column: address.column - target.column + start.column)
+        if inside(paired) { found.insert(paired) }
+      }
+      guard found.count <= Self.maximumRangeSize, found.count <= budget else {
+        budgetExhausted = true
+        return nil
+      }
+    }
+    return Positions(start: start, columns: columns, size: size, occupied: found.sorted())
+  }
+
   private func function(_ name: String, _ arguments: [Expression], depth: Int) -> SheetValue {
     if name == "IF" {
       guard (2...3).contains(arguments.count) else { return .error("#VALUE!") }
@@ -427,7 +499,57 @@ private final class Evaluator {
       if condition { return evaluate(arguments[1], depth: depth + 1) }
       return arguments.count == 3 ? evaluate(arguments[2], depth: depth + 1) : .boolean(false)
     }
-    if name == "ROUND" {
+    if name == "IFERROR" {
+      guard arguments.count == 2 else { return .error("#VALUE!") }
+      let value = evaluate(arguments[0], depth: depth + 1)
+      if case .error = value {
+        if value == .error("#CYCLE!") || budgetExhausted { return value }
+        return evaluate(arguments[1], depth: depth + 1)
+      }
+      return value
+    }
+    if ["SUMIF", "COUNTIF", "AVERAGEIF", "COUNTBLANK"].contains(name) {
+      return conditional(name, arguments, depth: depth + 1)
+    }
+    if ["ABS", "INT", "NOT"].contains(name) {
+      guard arguments.count == 1 else { return .error("#VALUE!") }
+      let value = evaluate(arguments[0], depth: depth + 1)
+      if case .error = value { return value }
+      if name == "NOT" {
+        guard let value = truth(value) else { return .error("#VALUE!") }
+        return .boolean(!value)
+      }
+      guard let value = number(value) else { return .error("#VALUE!") }
+      return finite(name == "ABS" ? abs(value) : floor(value))
+    }
+    if name == "AND" || name == "OR" {
+      guard !arguments.isEmpty else { return .error("#VALUE!") }
+      var result = name == "AND"
+      var seen = false
+      for argument in arguments {
+        if case .range(let first, let last, let whole) = argument {
+          guard let cells = positions(first, last, wholeAxis: whole) else { return .error("#NUM!") }
+          for address in cells {
+            budget -= 1
+            let value = cell(address, depth: depth + 1)
+            if case .error = value { return value }
+            if case .text = value { continue }
+            if value == .blank { continue }
+            guard let condition = truth(value) else { return .error("#VALUE!") }
+            seen = true
+            result = name == "AND" ? result && condition : result || condition
+          }
+        } else {
+          let value = evaluate(argument, depth: depth + 1)
+          if case .error = value { return value }
+          guard let condition = truth(value) else { return .error("#VALUE!") }
+          seen = true
+          result = name == "AND" ? result && condition : result || condition
+        }
+      }
+      return seen ? .boolean(result) : .error("#VALUE!")
+    }
+    if ["ROUND", "ROUNDUP", "ROUNDDOWN"].contains(name) {
       guard arguments.count == 2 else { return .error("#VALUE!") }
       let value = evaluate(arguments[0], depth: depth + 1)
       if case .error = value { return value }
@@ -441,9 +563,16 @@ private final class Evaluator {
       guard scale.isFinite, scale > 0, (valueNumber * scale).isFinite else {
         return .error("#NUM!")
       }
-      return finite((valueNumber * scale).rounded() / scale)
+      let scaled = valueNumber * scale
+      let rounded: Double
+      switch name {
+      case "ROUNDUP": rounded = scaled.rounded(scaled < 0 ? .down : .up)
+      case "ROUNDDOWN": rounded = scaled.rounded(.towardZero)
+      default: rounded = scaled.rounded()
+      }
+      return finite(rounded / scale)
     }
-    guard ["SUM", "AVERAGE", "MIN", "MAX", "COUNT", "COUNTA"].contains(name) else {
+    guard ["SUM", "AVERAGE", "MIN", "MAX", "COUNT", "COUNTA", "PRODUCT"].contains(name) else {
       return .error("#NAME?")
     }
     guard !arguments.isEmpty else { return .error("#VALUE!") }
@@ -475,27 +604,13 @@ private final class Evaluator {
       }
     }
     for argument in arguments {
-      if case .range(let first, let last) = argument {
-        let startRow = min(first.row, last.row)
-        let endRow = max(first.row, last.row)
-        let startColumn = min(first.column, last.column)
-        let endColumn = max(first.column, last.column)
-        let rows = endRow - startRow + 1
-        let columns = endColumn - startColumn + 1
-        guard rows <= Self.maximumRangeSize, columns <= Self.maximumRangeSize,
-          rows <= Self.maximumRangeSize / columns
-        else { return .error("#NUM!") }
-        guard rows * columns <= budget else {
-          budgetExhausted = true
-          return .error("#NUM!")
-        }
-        for row in startRow...endRow {
-          for column in startColumn...endColumn {
-            budget -= 1
-            collect(cell(CellAddress(row: row, column: column), depth: depth + 1), fromRange: true)
-            if budgetExhausted { return .error("#NUM!") }
-            if let failure { return failure }
-          }
+      if case .range(let first, let last, let whole) = argument {
+        guard let cells = positions(first, last, wholeAxis: whole) else { return .error("#NUM!") }
+        for address in cells {
+          budget -= 1
+          collect(cell(address, depth: depth + 1), fromRange: true)
+          if budgetExhausted { return .error("#NUM!") }
+          if let failure { return failure }
         }
       } else {
         let fromReference: Bool
@@ -509,12 +624,207 @@ private final class Evaluator {
     case "COUNT": return .number(Double(numbers.count))
     case "COUNTA": return .number(Double(nonblankCount))
     case "SUM": return finite(numbers.reduce(0, +))
+    case "PRODUCT": return finite(numbers.isEmpty ? 0 : numbers.reduce(1, *))
     case "AVERAGE":
       return numbers.isEmpty
         ? .error("#DIV/0!") : finite(numbers.reduce(0, +) / Double(numbers.count))
     case "MIN": return .number(numbers.min() ?? 0)
     case "MAX": return .number(numbers.max() ?? 0)
     default: return .error("#NAME?")
+    }
+  }
+
+  private func conditional(_ name: String, _ arguments: [Expression], depth: Int) -> SheetValue {
+    guard name == "COUNTBLANK" ? arguments.count == 1 : (2...3).contains(arguments.count)
+    else { return .error("#VALUE!") }
+    if name == "COUNTIF" && arguments.count != 2 { return .error("#VALUE!") }
+    func endpoints(_ expression: Expression) -> (CellAddress, CellAddress, Bool)? {
+      switch expression {
+      case .reference(let address): return (address, address, false)
+      case .range(let first, let last, let whole): return (first, last, whole)
+      default: return nil
+      }
+    }
+    guard let (first, last, whole) = endpoints(arguments[0]) else { return .error("#VALUE!") }
+    let startRow = min(first.row, last.row)
+    let startColumn = min(first.column, last.column)
+    let rows = abs(last.row - first.row) + 1
+    let columns = abs(last.column - first.column) + 1
+    var targetRow = startRow
+    var targetColumn = startColumn
+    if arguments.count == 3 {
+      guard let (targetFirst, targetLast, _) = endpoints(arguments[2]) else {
+        return .error("#VALUE!")
+      }
+      targetRow = min(targetFirst.row, targetLast.row)
+      targetColumn = min(targetFirst.column, targetLast.column)
+      guard targetRow <= CellAddress.rowCount - rows,
+        targetColumn <= CellAddress.columnCount - columns
+      else { return .error("#REF!") }
+    }
+    var operation = "="
+    var criterion: SheetValue = .blank
+    var pattern: [CriterionToken]?
+    if name != "COUNTBLANK" {
+      criterion = evaluate(arguments[1], depth: depth + 1)
+      if case .error = criterion { return criterion }
+      if criterion == .blank { criterion = .number(0) }
+      if case .text(let text) = criterion {
+        let prefix = ["<=", ">=", "<>", "<", ">", "="].first { text.hasPrefix($0) } ?? ""
+        operation = prefix.isEmpty ? "=" : prefix
+        let suffix = String(text.dropFirst(prefix.count))
+        if let numeric = Double(suffix), numeric.isFinite {
+          criterion = .number(numeric)
+        } else if suffix.uppercased() == "TRUE" || suffix.uppercased() == "FALSE" {
+          criterion = .boolean(suffix.uppercased() == "TRUE")
+        } else {
+          criterion = .text(suffix)
+          if operation == "=" || operation == "<>" {
+            budget -= suffix.utf16.count
+            guard budget > 0 else {
+              budgetExhausted = true
+              return .error("#NUM!")
+            }
+            pattern = criterionPattern(suffix)
+          }
+        }
+      }
+    }
+    let targetStart = CellAddress(row: targetRow, column: targetColumn)
+    guard let cells = positions(first, last, wholeAxis: whole, target: targetStart) else {
+      return .error("#NUM!")
+    }
+    let countsMissing =
+      name == "COUNTBLANK"
+      || (name == "COUNTIF"
+        && matchesCriterion(.blank, criterion, operation: operation, pattern: pattern))
+    var count = countsMissing ? cells.size - cells.count : 0
+    var sum = 0.0
+    for address in cells {
+      guard budget > 0 else {
+        budgetExhausted = true
+        return .error("#NUM!")
+      }
+      budget -= 1
+      let value = cell(address, depth: depth + 1)
+      if budgetExhausted { return .error("#NUM!") }
+      if value == .error("#CYCLE!") { return value }
+      if name == "COUNTBLANK" {
+        if value == .blank || value == .text("") { count += 1 }
+        continue
+      }
+      if case .error = value { continue }
+      let matches = matchesCriterion(value, criterion, operation: operation, pattern: pattern)
+      if budgetExhausted { return .error("#NUM!") }
+      guard matches else { continue }
+      if name == "COUNTIF" {
+        count += 1
+        continue
+      }
+      let target = cell(
+        CellAddress(
+          row: targetRow + address.row - startRow,
+          column: targetColumn + address.column - startColumn), depth: depth + 1)
+      if case .error = target { return target }
+      if case .number(let number) = target {
+        sum += number
+        count += 1
+      }
+    }
+    if name == "COUNTIF" || name == "COUNTBLANK" { return .number(Double(count)) }
+    if name == "AVERAGEIF" { return count == 0 ? .error("#DIV/0!") : finite(sum / Double(count)) }
+    return finite(sum)
+  }
+
+  private enum CriterionToken {
+    case character(Character)
+    case anyCharacter, anySequence
+  }
+
+  private func criterionPattern(_ text: String) -> [CriterionToken] {
+    let characters = Array(
+      text.folding(options: [.caseInsensitive], locale: Locale(identifier: "en_US_POSIX")))
+    var tokens = [CriterionToken]()
+    var index = 0
+    while index < characters.count {
+      let character = characters[index]
+      if character == "~", index + 1 < characters.count, "~?*".contains(characters[index + 1]) {
+        index += 1
+        tokens.append(.character(characters[index]))
+      } else if character == "*" {
+        if case .anySequence? = tokens.last {} else { tokens.append(.anySequence) }
+      } else if character == "?" {
+        tokens.append(.anyCharacter)
+      } else {
+        tokens.append(.character(character))
+      }
+      index += 1
+    }
+    return tokens
+  }
+
+  private func matchesCriterion(
+    _ value: SheetValue, _ criterion: SheetValue, operation: String, pattern: [CriterionToken]?
+  ) -> Bool {
+    if case .text("") = criterion, operation == "=" || operation == "<>" {
+      let blank = value == .blank || value == .text("")
+      return operation == "=" ? blank : !blank
+    }
+    if case .text = criterion, let pattern, operation == "=" || operation == "<>" {
+      guard case .text(let text) = value else { return false }
+      budget -= text.utf16.count
+      guard budget > 0 else {
+        budgetExhausted = true
+        return false
+      }
+      let characters = Array(
+        text.folding(options: [.caseInsensitive], locale: Locale(identifier: "en_US_POSIX")))
+      var character = 0
+      var token = 0
+      var star: Int?
+      var afterStar = 0
+      while character < characters.count {
+        budget -= 1
+        guard budget > 0 else {
+          budgetExhausted = true
+          return false
+        }
+        if token < pattern.count {
+          switch pattern[token] {
+          case .anyCharacter:
+            character += 1
+            token += 1
+            continue
+          case .character(let expected) where expected == characters[character]:
+            character += 1
+            token += 1
+            continue
+          case .anySequence:
+            star = token
+            token += 1
+            afterStar = character
+            continue
+          default: break
+          }
+        }
+        guard let previousStar = star else { return operation == "<>" }
+        afterStar += 1
+        character = afterStar
+        token = previousStar + 1
+      }
+      while token < pattern.count {
+        guard case .anySequence = pattern[token] else { return operation == "<>" }
+        token += 1
+      }
+      return operation == "="
+    }
+    switch (value, criterion) {
+    case (.number, .number), (.boolean, .boolean), (.text, .text):
+      return compare(value, criterion, op: operation)
+    case (.text(let text), .number(let expected)) where operation == "=":
+      return Double(text) == expected
+    default:
+      return false
     }
   }
 

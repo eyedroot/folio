@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Ikon Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Tulis catatan Markdown dan edit buku kerja Excel (<code>.xlsx</code>) dalam satu aplikasi macOS native.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Unduh Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Unduh Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · Bahasa Indonesia · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ Buka folder di Mac sebagai vault Folio. File tetap di tempatnya, termasuk catata
 
 ## Buku kerja Excel (`.xlsx`)
 
-Tekan `⇧⌘N` untuk membuat buku kerja atau buka file `.xlsx` dari daftar yang sama dengan catatan. Dalam anggaran triwulan ini, sel `E8` menjumlahkan enam kategori dengan `=SUM(E2:E7)`. Ubah pengeluaran dan total serta persentasenya akan diperbarui.
+Pilih catatan Markdown atau buku kerja Excel dari menu pensil. Tekan `⇧⌘N` untuk membuat buku kerja atau buka file `.xlsx` dari daftar yang sama dengan catatan. Dalam anggaran triwulan ini, sel `E8` menjumlahkan enam kategori dengan `=SUM(E2:E7)`. Ubah pengeluaran dan total serta persentasenya akan diperbarui.
 
 ![Q4 Budget.xlsx di Folio dengan rumus E8 dan total hasil perhitungan](../../Docs/Images/spreadsheet.png)
 
-[Unduh contoh buku kerja (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Unduh contoh buku kerja (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Dalam buku kerja yang dibuat di Folio, Anda dapat menambah sheet, mengubah lebar kolom, memformat sel, dan menghitung rumus seperti `SUM`, `AVERAGE`, dan `IF`. File juga dapat dibuka di Excel dan Numbers.
+Dalam buku kerja yang dibuat di Folio, Anda dapat menambah sheet, mengubah lebar kolom, memformat sel, dan menghitung rumus seperti `SUM`, `AVERAGE`, dan `IF`. File juga dapat dibuka di Excel dan Numbers. Pilih rentang sel dan tekan `⌘1` untuk mengatur formatnya, atau pilih Sisipkan → Bagan untuk membuat bagan.
 
 Untuk buku kerja yang disimpan oleh aplikasi lain, Folio mempertahankan format asli dalam file dan membatasi edit pada nilai sel. Penyimpanan yang tidak aman diblokir, termasuk perubahan pada buku kerja dengan rumus bersama atau array.
 
@@ -33,7 +33,7 @@ Untuk buku kerja yang disimpan oleh aplikasi lain, Folio mempertahankan format a
 | CSV | `.csv` | Lihat baris dan kolom. Rumus tetap sebagai teks. |
 | Excel 97–2003 | `.xls` | Pratinjau workbook dengan Quick Look macOS. |
 
-Catatan Markdown dibuka di Folio. Di [**Pengaturan → Pembukaan File**](../../Docs/Images/file-opening.png), pilih Folio atau app default Mac untuk 7 ekstensi lainnya. Hanya Markdown dan XLSX yang dapat diedit. Klik kanan file untuk menggunakan app lain satu kali.
+Catatan Markdown dibuka di Folio. Di [**Pengaturan → Pembukaan File**](../../Docs/Images/file-opening.png), pilih Folio atau app default Mac untuk 6 jenis file lainnya (HTML mencakup .html dan .htm). Hanya Markdown dan XLSX yang dapat diedit. Klik kanan file untuk menggunakan app lain satu kali.
 
 ## Sorotan
 

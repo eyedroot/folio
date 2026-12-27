@@ -14,6 +14,7 @@ struct NoteRowInput: NSViewRepresentable {
   }
 
   func updateNSView(_ row: Row, context: Context) {
+    if row.path != path || row.vault !== model.activeVault { row.cancelPress() }
     row.model = model
     row.vault = model.activeVault
     row.path = path
@@ -25,6 +26,8 @@ struct NoteRowInput: NSViewRepresentable {
     var path = ""
     private var press: NSEvent?
     private var dragSource: FolderDragSource?
+
+    func cancelPress() { press = nil }
 
     override var mouseDownCanMoveWindow: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }

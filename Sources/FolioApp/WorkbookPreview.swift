@@ -25,7 +25,7 @@ struct WorkbookPreview: Sendable {
         (0..<columnCount).map { column in
           let address = CellAddress(row: row, column: column)
           let style = book.usesFolioStyles ? sheet.styles[address] ?? 0 : 0
-          return SheetFormat(index: style).display(values[address] ?? .blank)
+          return book.format(for: style).display(values[address] ?? .blank)
         }
       }
       return Sheet(

@@ -8,6 +8,18 @@ public struct VaultMove: Sendable {
   public let isDirectory: Bool
   let vault: String
   fileprivate let file: MovedFiles.File
+
+  public func relocated(_ path: String) -> String {
+    if !isDirectory { return path == source ? destination : path }
+    return Self.relocateFolderPath(path, from: source, to: destination)
+  }
+
+  public static func relocateFolderPath(_ path: String, from source: String, to destination: String)
+    -> String
+  {
+    guard path == source || path.hasPrefix(source + "/") else { return path }
+    return destination + path.dropFirst(source.count)
+  }
 }
 
 struct VaultFileIdentity: Equatable, Sendable {

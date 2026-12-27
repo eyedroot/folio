@@ -10,8 +10,14 @@ struct SheetGridMetrics {
   let rowCount: Int
   let columnCount: Int
   let offsets: [CGFloat]
+  private let rowHeights: [Int: CGFloat]
+  private let changedRows: [Int]
+  private let rowAdjustments: [CGFloat]
 
-  init(columnCount: Int, rowCount: Int, columnWidths: [Int: Double]) {
+  init(
+    columnCount: Int, rowCount: Int, columnWidths: [Int: Double],
+    rowHeights: [Int: Double] = [:]
+  ) {
     self.columnCount = min(max(1, columnCount), CellAddress.columnCount)
     self.rowCount = min(max(1, rowCount), CellAddress.rowCount)
     var offsets: [CGFloat] = [0]
@@ -22,6 +28,18 @@ struct SheetGridMetrics {
       offsets.append(offsets[offsets.count - 1] + width)
     }
     self.offsets = offsets
+    var heights: [Int: CGFloat] = [:]
+    for (row, value) in rowHeights where (0..<self.rowCount).contains(row) && value.isFinite {
+      let height = max(16, min(CGFloat(value), 400))
+      if height != Self.rowHeight { heights[row] = height }
+    }
+    self.rowHeights = heights
+    changedRows = heights.keys.sorted()
+    var adjustments: [CGFloat] = [0]
+    for row in changedRows {
+      adjustments.append(adjustments[adjustments.count - 1] + heights[row]! - Self.rowHeight)
+    }
+    rowAdjustments = adjustments
   }
 
   static func columnCount(used: Int, selected: Int) -> Int {
@@ -33,8 +51,31 @@ struct SheetGridMetrics {
   }
 
   var width: CGFloat { offsets.last ?? 0 }
-  var height: CGFloat { CGFloat(rowCount) * Self.rowHeight }
+  var height: CGFloat { rowOffset(rowCount) }
   func width(of column: Int) -> CGFloat { offsets[column + 1] - offsets[column] }
+  func height(of row: Int) -> CGFloat { rowHeights[row] ?? Self.rowHeight }
+
+  func rowOffset(_ row: Int) -> CGFloat {
+    let row = max(0, min(row, rowCount))
+    var low = 0
+    var high = changedRows.count
+    while low < high {
+      let middle = (low + high) / 2
+      if changedRows[middle] < row { low = middle + 1 } else { high = middle }
+    }
+    return CGFloat(row) * Self.rowHeight + rowAdjustments[low]
+  }
+
+  private func row(at y: CGFloat) -> Int? {
+    guard y >= 0, y < height, y.isFinite else { return nil }
+    var low = 0
+    var high = rowCount
+    while low + 1 < high {
+      let middle = (low + high) / 2
+      if rowOffset(middle) <= y { low = middle } else { high = middle }
+    }
+    return low
+  }
 
   private func column(at x: CGFloat) -> Int? {
     guard x >= 0, x < width, x.isFinite else { return nil }
@@ -48,17 +89,17 @@ struct SheetGridMetrics {
   }
 
   func address(at point: NSPoint) -> CellAddress? {
-    guard point.y >= 0, point.y < height, point.y.isFinite, let column = column(at: point.x)
+    guard let row = row(at: point.y), let column = column(at: point.x)
     else { return nil }
-    return CellAddress(row: Int(point.y / Self.rowHeight), column: column)
+    return CellAddress(row: row, column: column)
   }
 
   func cellRect(_ address: CellAddress) -> NSRect {
     guard (0..<rowCount).contains(address.row), (0..<columnCount).contains(address.column)
     else { return .zero }
     return NSRect(
-      x: offsets[address.column], y: CGFloat(address.row) * Self.rowHeight,
-      width: width(of: address.column), height: Self.rowHeight)
+      x: offsets[address.column], y: rowOffset(address.row),
+      width: width(of: address.column), height: height(of: address.row))
   }
 
   func selectionRect(from first: CellAddress, to last: CellAddress) -> NSRect {
@@ -68,10 +109,10 @@ struct SheetGridMetrics {
   }
 
   func visibleRows(in rect: NSRect) -> Range<Int> {
-    guard rect.height > 0, rect.maxY > 0, rect.minY < height else { return 0..<0 }
-    let first = max(0, Int(max(0, rect.minY) / Self.rowHeight))
-    let last = min(rowCount, Int(min(height, rect.maxY).nextDown / Self.rowHeight) + 1)
-    return first..<max(first, last)
+    guard rect.height > 0, rect.maxY > 0, rect.minY < height,
+      let first = row(at: max(0, rect.minY)), let last = row(at: min(height, rect.maxY).nextDown)
+    else { return 0..<0 }
+    return first..<(last + 1)
   }
 
   func visibleColumns(in rect: NSRect) -> Range<Int> {

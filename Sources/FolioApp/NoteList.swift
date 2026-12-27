@@ -14,10 +14,12 @@ struct NoteListLayout {
   struct Slot: Identifiable {
     let id: String
     let y: Double
+    let ordinal: Int
     let content: Content
   }
   private let sections: [NoteSection]
   private let starts: [Double]
+  private let ordinals: [Int]
   let height: Double
 
   init(_ sections: [NoteSection], previewLines: Int = 2, showsFolderPaths: Bool = false) {
@@ -25,12 +27,18 @@ struct NoteListLayout {
     self.sections = sections
     var y = 0.0
     var starts = [Double]()
+    var ordinals = [Int]()
+    var ordinal = 0
     for (index, section) in sections.enumerated() {
       starts.append(y)
-      y += Self.headerHeight(section, first: index == 0)
+      ordinals.append(ordinal)
+      let header = Self.headerHeight(section, first: index == 0)
+      y += header
       y += Double(section.notes.count) * rowHeight
+      ordinal += section.notes.count + (header > 0 ? 1 : 0)
     }
     self.starts = starts
+    self.ordinals = ordinals
     height = y
   }
 
@@ -49,7 +57,7 @@ struct NoteListLayout {
       if header > 0, rows > top {
         result.append(
           Slot(
-            id: "section:" + section.id, y: start,
+            id: "section:" + section.id, y: start, ordinal: ordinals[index],
             content: .header(section.id, first: index == 0)))
       }
       let first = max(0, Int((top - rows) / rowHeight))
@@ -58,7 +66,9 @@ struct NoteListLayout {
       for row in first..<last {
         let note = section.notes[row]
         result.append(
-          Slot(id: note.path, y: rows + Double(row) * rowHeight, content: .note(note)))
+          Slot(
+            id: note.path, y: rows + Double(row) * rowHeight,
+            ordinal: ordinals[index] + (header > 0 ? 1 : 0) + row, content: .note(note)))
       }
     }
     return result
@@ -99,15 +109,25 @@ struct NoteList: View {
       folders: model.snapshot.folders)
     let layout = NoteListLayout(
       sections, previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths)
-    let pageHeight = layout.rowHeight * 4
-    let aboveSelection =
-      model.listSelection.paths == nil ? pathAbove(model.current, in: sections) : nil
+    let pageHeight = layout.rowHeight
     GeometryReader { geometry in
       let viewport = Double(geometry.size.height)
       let top = Double(page - 1) * pageHeight
+      let bottom = top + viewport + pageHeight * 3
+      let neighbors = layout.slots(from: top, to: bottom + layout.rowHeight)
+      let slots = neighbors.filter { $0.y < bottom }
+      let poolSize = max(Int(ceil(viewport / pageHeight)) + 4, slots.count)
+      let selectedIndex =
+        model.listSelection.paths == nil
+        ? neighbors.firstIndex(where: { $0.id == model.current }) : nil
+      let aboveSelection: String? = selectedIndex.flatMap { index in
+        guard index > 0, case .note = neighbors[index - 1].content else { return nil }
+        return neighbors[index - 1].id
+      }
       ScrollView {
         ZStack(alignment: .topLeading) {
-          ForEach(layout.slots(from: top, to: top + viewport + pageHeight * 3)) { slot in
+          ForEach(slots.map { RecycledSlot(slot: $0, poolSize: poolSize) }) { item in
+            let slot = item.slot
             Group {
               switch slot.content {
               case .header(let title, let first): NoteSectionHeader(title: title, first: first)
@@ -146,6 +166,12 @@ struct NoteList: View {
   }
 }
 
+struct RecycledSlot: Identifiable {
+  let slot: NoteListLayout.Slot
+  let poolSize: Int
+  var id: Int { slot.ordinal % poolSize }
+}
+
 struct NoteListPosition: Equatable {
   let cursor: String?
   let scope: FolderScope
@@ -153,7 +179,7 @@ struct NoteListPosition: Equatable {
   let reselection: Int
 
   @MainActor init(model: Workspace, rowHeight: Double = 0) {
-    cursor = model.listCursor
+    cursor = model.listCursor.flatMap { model.rows.all[$0] == nil ? nil : $0 }
     scope = model.filter
     reselection = model.scopeReselection
     self.rowHeight = rowHeight

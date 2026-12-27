@@ -168,6 +168,38 @@ import XCTest
     XCTAssertTrue(opened.isEmpty)
   }
 
+  func testPDFZoomShortcutsChangeTheDisplayedDocument() async throws {
+    await model.select(path)
+    try await wait {
+      self.model.pdf?.canZoom == true && self.view(PDFView.self)?.currentPage != nil
+    }
+    let surface = try XCTUnwrap(view(PDFView.self))
+    let before = surface.scaleFactor
+    let zoomIn = try XCTUnwrap(model.preferences.action(for: Shortcut("=")))
+    XCTAssertEqual(zoomIn, .pdfZoomIn)
+    model.perform(zoomIn)
+    XCTAssertGreaterThan(surface.scaleFactor, before)
+    let enlarged = surface.scaleFactor
+    let zoomOut = try XCTUnwrap(model.preferences.action(for: Shortcut("-")))
+    XCTAssertEqual(zoomOut, .pdfZoomOut)
+    model.perform(zoomOut)
+    XCTAssertLessThan(surface.scaleFactor, enlarged)
+
+    model.preferences.assign(Shortcut("j", [.command, .shift]), to: .pdfZoomIn)
+    XCTAssertNil(model.preferences.shortcutError)
+    XCTAssertNil(model.preferences.action(for: Shortcut("=")))
+    let remapped = try XCTUnwrap(
+      model.preferences.action(for: Shortcut("j", [.command, .shift])))
+    XCTAssertEqual(remapped, .pdfZoomIn)
+    let smaller = surface.scaleFactor
+    model.perform(remapped)
+    XCTAssertGreaterThan(surface.scaleFactor, smaller)
+    await model.select(note)
+    XCTAssertNil(model.pdf)
+    model.perform(.pdfZoomIn)
+    XCTAssertNil(model.pdf)
+  }
+
   func testConfigurableExtensionsDispatchToTheExactFileAndRejectUnknownTargets() async throws {
     let extensions = Preferences.configurableKinds.flatMap(\.extensions)
     XCTAssertEqual(extensions.count, Set(extensions).count)
@@ -526,12 +558,15 @@ import XCTest
     await model.select("일정/비공개.pdf", fragment: "page=2")
     let reader = try XCTUnwrap(model.pdf)
     XCTAssertTrue(reader.locked)
+    XCTAssertFalse(reader.canZoom)
+    model.perform(.pdfZoomIn)
     XCTAssertFalse(reader.unlock("wrong"))
     XCTAssertTrue(reader.locked)
     try await capture("PDF-Locked")
     XCTAssertTrue(reader.unlock(passcode))
     XCTAssertEqual(reader.pageCount, 3)
     try await wait { self.view(PDFView.self)?.currentPage === reader.document.page(at: 1) }
+    XCTAssertTrue(reader.canZoom)
     XCTAssertEqual(try vault.readPDF("일정/비공개.pdf"), data)
   }
 }

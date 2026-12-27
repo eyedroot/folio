@@ -2,13 +2,6 @@ import AppKit
 import FolioSheets
 import FolioStrings
 
-// The field editor asks its field for an undo manager. Sharing the workbook's would mix keystrokes
-// into cell history, and that manager rejects registrations made outside an explicit group.
-@MainActor private final class SheetCellField: NSTextField {
-  private let typing = UndoManager()
-  override var undoManager: UndoManager? { typing }
-}
-
 // A backing store the size of the whole sheet costs hundreds of megabytes. Only this view draws,
 // and it stays the size of the viewport while the document view scrolls beneath it.
 @MainActor final class SheetGridCanvas: NSView {
@@ -31,21 +24,27 @@ import FolioStrings
   var accent: NSColor
   var metrics = SheetGridMetrics(columnCount: 26, rowCount: 200, columnWidths: [:])
   let canvas = SheetGridCanvas()
-  private var editor: NSTextField?
+  let drawingLayer = SheetDrawingLayer()
+  let fillHandle = SheetFillHandle()
+  private(set) var editor: SheetCellField?
+  var references: [FormulaReference] = []
+  var pickedReference: SheetReferencePick?
   private var editingAddress: CellAddress?
-  private var editingSheet: Int?
+  private var editingSheet: UUID?
   private var dismissingEditor = false
 
   init(session: SpreadsheetSession, accent: NSColor) {
     self.session = session
     self.accent = accent
     super.init(frame: .zero)
+    session.grid = self
     clipsToBounds = true
     canvas.grid = self
     canvas.clipsToBounds = true
     canvas.setAccessibilityElement(false)
     addSubview(canvas)
     setAccessibilityElement(true)
+    registerForDraggedTypes([.fileURL, .png, .tiff])
     setAccessibilityRole(.table)
     setAccessibilityLabel(L("Workbook cells"))
     setAccessibilityHelp(L("Move with the arrow keys. Type or double-click to edit."))
@@ -53,7 +52,13 @@ import FolioStrings
 
   required init?(coder: NSCoder) { nil }
   override var isFlipped: Bool { true }
-  override var acceptsFirstResponder: Bool { true }
+  // NSWindow tries to focus the grid before mouseDown, which would commit a partial formula.
+  override var acceptsFirstResponder: Bool {
+    guard !dismissingEditor, let text = activeText else { return true }
+    return !text.hasMarkedText()
+      && SheetReferencePick.insertionRange(in: text, previous: pickedReference) == nil
+  }
+  override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
   override var undoManager: UndoManager? { session.undo }
 
   override var needsDisplay: Bool {
@@ -63,37 +68,20 @@ import FolioStrings
   func drawCells(in dirtyRect: NSRect) {
     NSColor.textBackgroundColor.setFill()
     dirtyRect.fill()
-    let visibleRows = metrics.visibleRows(in: dirtyRect)
-    let visibleColumns = metrics.visibleColumns(in: dirtyRect)
-    guard !visibleRows.isEmpty, !visibleColumns.isEmpty else { return }
-    let selected = metrics.selectionRect(from: session.anchor, to: session.selection)
+    drawCellContents(in: dirtyRect, editing: editingAddress)
+    var selected = metrics.selectionRect(from: session.anchor, to: session.selection)
+    if session.selectedAxis == .rows {
+      selected.origin.x = 0
+      selected.size.width = metrics.width
+    } else if session.selectedAxis == .columns {
+      selected.origin.y = 0
+      selected.size.height = metrics.height
+    }
     if selected.intersects(dirtyRect) {
       accent.withAlphaComponent(0.075).setFill()
       selected.fill()
     }
-    NSColor.separatorColor.setStroke()
-    let lines = NSBezierPath()
-    lines.lineWidth = 0.5
-    for column in visibleColumns.lowerBound...visibleColumns.upperBound {
-      let x = metrics.offsets[column] + 0.25
-      lines.move(to: NSPoint(x: x, y: dirtyRect.minY))
-      lines.line(to: NSPoint(x: x, y: dirtyRect.maxY))
-    }
-    for row in visibleRows.lowerBound...visibleRows.upperBound {
-      let y = CGFloat(row) * SheetGridMetrics.rowHeight + 0.25
-      lines.move(to: NSPoint(x: dirtyRect.minX, y: y))
-      lines.line(to: NSPoint(x: dirtyRect.maxX, y: y))
-    }
-    lines.stroke()
-    for row in visibleRows {
-      for column in visibleColumns {
-        let address = CellAddress(row: row, column: column)
-        guard address != editingAddress else { continue }
-        let value = session.display(at: address)
-        guard !value.isEmpty else { continue }
-        draw(value, at: address)
-      }
-    }
+    drawReferences(in: dirtyRect)
     if selected.intersects(dirtyRect) {
       accent.setStroke()
       let border = NSBezierPath(rect: selected.insetBy(dx: 1, dy: 1))
@@ -107,44 +95,49 @@ import FolioStrings
       border.lineWidth = 2
       border.stroke()
     }
+    fillHandle.draw(in: self, dirtyRect: dirtyRect)
+    drawingLayer.draw(in: self, dirtyRect: dirtyRect)
   }
 
-  private func draw(_ string: String, at address: CellAddress) {
-    let format = session.format(at: address)
-    var font = NSFont.systemFont(ofSize: 13, weight: format.bold ? .semibold : .regular)
-    if format.italic { font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask) }
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.lineBreakMode = .byTruncatingTail
-    switch format.alignment {
-    case .left: paragraph.alignment = .left
-    case .center: paragraph.alignment = .center
-    case .right: paragraph.alignment = .right
-    case .automatic:
-      if case .number = session.values[address] {
-        paragraph.alignment = .right
-      } else {
-        paragraph.alignment = .left
-      }
+  func autoFitColumns(_ indices: ClosedRange<Int>) {
+    guard session.supportsFormatting else { return }
+    var widths = [Int: Double]()
+    for address in session.sheet.cells.keys where indices.contains(address.column) {
+      let title = session.display(at: address) as NSString
+      let width = title.size(withAttributes: [.font: session.format(at: address).cellFont]).width
+      widths[address.column] = max(widths[address.column] ?? 0, (ceil(width) + 10) / 7)
     }
-    let rect = metrics.cellRect(address).insetBy(dx: 7, dy: 4)
-    NSGraphicsContext.saveGraphicsState()
-    NSBezierPath(rect: metrics.cellRect(address).insetBy(dx: 1, dy: 1)).addClip()
-    (string as NSString).draw(
-      with: rect, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine],
-      attributes: [.font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph])
-    NSGraphicsContext.restoreGraphicsState()
+    for index in indices where widths[index] == nil {
+      widths[index] = (112 - 8) / 7.0
+    }
+    session.resizeColumns(widths)
+  }
+
+  override func resetCursorRects() {
+    super.resetCursorRects()
+    if let handle = fillHandle.cursorRect(in: self) {
+      addCursorRect(handle.insetBy(dx: -3, dy: -3), cursor: .crosshair)
+    }
   }
 
   override func mouseDown(with event: NSEvent) {
     guard let address = metrics.address(at: convert(event.locationInWindow, from: nil)) else {
       return
     }
-    window?.makeFirstResponder(self)
-    session.select(address, extending: event.modifierFlags.contains(.shift))
-    selectionChanged()
-    if event.clickCount > 1 {
-      beginEditing(replace: false)
-      return
+    let extend = event.modifierFlags.contains(.shift)
+    let text = activeText
+    guard text?.hasMarkedText() != true else { return }
+    let picking = text.map { pickReference(address, extending: extend, in: $0) } ?? false
+    if !picking {
+      if drawingLayer.mouseDown(with: event, in: self) { return }
+      if fillHandle.mouseDown(with: event, in: self) { return }
+      window?.makeFirstResponder(self)
+      session.select(address, extending: extend)
+      selectionChanged()
+      if event.clickCount > 1 {
+        beginEditing(replace: false)
+        return
+      }
     }
     guard let window else { return }
     while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
@@ -154,7 +147,10 @@ import FolioStrings
       let clamped = NSPoint(
         x: max(0, min(metrics.width.nextDown, point.x)),
         y: max(0, min(metrics.height.nextDown, point.y)))
-      if let target = metrics.address(at: clamped), target != session.selection {
+      guard let target = metrics.address(at: clamped) else { continue }
+      if picking, let text {
+        if target != pickedReference?.target { pickReference(target, extending: true, in: text) }
+      } else if target != session.selection {
         session.select(target, extending: true)
         selectionChanged()
       }
@@ -163,12 +159,51 @@ import FolioStrings
 
   override func keyDown(with event: NSEvent) {
     let mods = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+    if event.keyCode == 49, mods.intersection([.control, .command, .option, .shift]) == .control {
+      session.selectHeader(.columns, index: session.selection.column)
+      selectionChanged()
+      return
+    }
+    if mods.contains(.command), mods.intersection([.option, .control]).isEmpty,
+      (123...126).contains(event.keyCode)
+    {
+      jumpToEdge(key: event.keyCode, extending: mods.contains(.shift))
+      return
+    }
     if !mods.intersection([.command, .control]).isEmpty {
       super.keyDown(with: event)
       return
     }
     let extend = mods.contains(.shift)
+    if var object = session.selectedDrawing {
+      let step: CGFloat = extend ? 10 : 1
+      switch event.keyCode {
+      case 123: object.frame.origin.x = max(0, object.frame.minX - step)
+      case 124: object.frame.origin.x += step
+      case 125: object.frame.origin.y += step
+      case 126: object.frame.origin.y = max(0, object.frame.minY - step)
+      case 36, 76:
+        session.editDrawing(object.id)
+        return
+      case 51, 117:
+        session.removeDrawing()
+        return
+      case 53:
+        session.selectedDrawingID = nil
+        return
+      default:
+        super.keyDown(with: event)
+        return
+      }
+      session.updateDrawing(object)
+      scrollToVisible(object.frame)
+      return
+    }
     switch event.keyCode {
+    case 49 where extend:
+      session.selectHeader(.rows, index: session.selection.row)
+      selectionChanged()
+    case 120: beginEditing(replace: false)
     case 123: move(row: 0, column: -1, extending: extend)
     case 124: move(row: 0, column: 1, extending: extend)
     case 125: move(row: 1, column: 0, extending: extend)
@@ -197,25 +232,19 @@ import FolioStrings
   override func insertBacktab(_ sender: Any?) { move(row: 0, column: -1) }
   override func insertNewline(_ sender: Any?) { move(row: 1, column: 0) }
   override func deleteBackward(_ sender: Any?) {
+    if session.selectedDrawing != nil {
+      session.removeDrawing()
+      return
+    }
     session.clearSelection()
     selectionChanged()
   }
-  override func deleteForward(_ sender: Any?) {
-    session.clearSelection()
-    selectionChanged()
-  }
+  override func deleteForward(_ sender: Any?) { deleteBackward(sender) }
 
-  @objc func copy(_ sender: Any?) {
-    let text = session.copySelection()
-    let pasteboard = NSPasteboard.general
-    pasteboard.clearContents()
-    pasteboard.setString(text, forType: .string)
-  }
+  @objc func copy(_ sender: Any?) { session.copy(to: .general) }
 
   @objc func cut(_ sender: Any?) {
-    copy(sender)
-    session.clearSelection()
-    selectionChanged()
+    if session.copy(to: .general, cut: true) { selectionChanged() }
   }
 
   override func selectAll(_ sender: Any?) {
@@ -224,17 +253,58 @@ import FolioStrings
   }
 
   @objc func paste(_ sender: Any?) {
-    guard let text = NSPasteboard.general.string(forType: .string) else { return }
-    session.paste(text)
-    selectionChanged()
+    if session.supportsDrawings,
+      NSPasteboard.general.availableType(from: [SheetClipboard.drawingType, SheetClipboard.type])
+        == nil,
+      let source = SheetImageSource.read(from: .general)
+    {
+      Task { [weak session] in await session?.insertImage(source) }
+    } else if session.paste(from: .general) {
+      selectionChanged()
+    }
+  }
+
+  func updateAccessibilitySelection() {
+    let cell = session.display(at: session.selection)
+    let label = cell.isEmpty ? session.selectionLabel : session.selectionLabel + ", " + cell
+    guard accessibilityValue() as? String != label else { return }
+    setAccessibilityValue(label)
+    NSAccessibility.post(element: self, notification: .valueChanged)
   }
 
   override func becomeFirstResponder() -> Bool {
-    setAccessibilityValue(
-      session.selection.description + ", " + session.display(at: session.selection))
-    NSAccessibility.post(element: self, notification: .valueChanged)
+    updateAccessibilitySelection()
     needsDisplay = true
     return true
+  }
+
+  private func jumpToEdge(key: UInt16, extending: Bool) {
+    let vertical = key == 125 || key == 126
+    let positive = key == 124 || key == 125
+    let current = session.selection
+    let start = vertical ? current.row : current.column
+    let step = positive ? 1 : -1
+    let edge = positive ? (vertical ? CellAddress.rowCount : CellAddress.columnCount) - 1 : 0
+    func address(_ number: Int) -> CellAddress {
+      vertical
+        ? CellAddress(row: number, column: current.column)
+        : CellAddress(row: current.row, column: number)
+    }
+    let cells = session.sheet.cells
+    var destination = edge
+    if cells[current] != nil && cells[address(start + step)] != nil {
+      destination = start + step
+      while destination != edge && cells[address(destination + step)] != nil { destination += step }
+    } else {
+      for cell in cells.keys
+      where vertical ? cell.column == current.column : cell.row == current.row {
+        let number = vertical ? cell.row : cell.column
+        if positive && number > start { destination = min(number, destination) }
+        if !positive && number < start { destination = max(number, destination) }
+      }
+    }
+    session.select(address(destination), extending: extending)
+    selectionChanged()
   }
 
   private func move(row: Int, column: Int, extending: Bool = false) {
@@ -242,13 +312,12 @@ import FolioStrings
     selectionChanged()
   }
 
-  private func selectionChanged() {
+  func selectionChanged() {
+    window?.invalidateCursorRects(for: self)
     needsDisplay = true
     scrollToSelection()
     (enclosingScrollView?.superview as? SheetGridContainer)?.selectionChanged()
-    setAccessibilityValue(
-      session.selection.description + ", " + session.display(at: session.selection))
-    NSAccessibility.post(element: self, notification: .valueChanged)
+    updateAccessibilitySelection()
   }
 
   func revealSelection() {
@@ -256,28 +325,34 @@ import FolioStrings
   }
 
   private func scrollToSelection() {
-    let rect = metrics.cellRect(session.selection)
-    if !rect.isEmpty { scrollToVisible(rect.insetBy(dx: -2, dy: -2)) }
+    var rect = metrics.cellRect(session.selection)
+    guard !rect.isEmpty else { return }
+    if session.selectedAxis == .columns {
+      rect.origin.y = visibleRect.midY
+      rect.size.height = 1
+    } else if session.selectedAxis == .rows {
+      rect.origin.x = visibleRect.midX
+      rect.size.width = 1
+    }
+    scrollToVisible(rect.insetBy(dx: -2, dy: -2))
   }
 
   func beginEditing(replace: Bool) {
     guard editingAddress == nil, let window else { return }
     let field = SheetCellField(frame: metrics.cellRect(session.selection).insetBy(dx: 1, dy: 1))
-    field.isBordered = false
     field.drawsBackground = true
     field.backgroundColor = .textBackgroundColor
-    field.focusRingType = .none
-    field.font = .systemFont(ofSize: 13)
     field.delegate = self
     field.stringValue = replace ? "" : session.formula
     editingAddress = session.selection
-    editingSheet = session.activeSheet
+    editingSheet = session.sheet.id
     editor = field
     addSubview(field)
     if replace { session.formula = "" }
     window.makeFirstResponder(field)
     if !replace, let text = window.firstResponder as? NSTextView {
       text.setSelectedRange(NSRange(location: (text.string as NSString).length, length: 0))
+      refreshReferences(in: text)
     }
     needsDisplay = true
   }
@@ -288,6 +363,7 @@ import FolioStrings
   }
 
   func endEditingForSheetChange() {
+    refreshReferences(in: nil)
     guard editor != nil else { return }
     dismissingEditor = true
     editor?.delegate = nil
@@ -300,44 +376,67 @@ import FolioStrings
   }
 
   func controlTextDidChange(_ notification: Notification) {
-    guard let editor, editingSheet == session.activeSheet, editingAddress == session.selection
+    guard let field = notification.object as? SheetCellField,
+      field === session.formulaField
+        || (field === editor && editingSheet == session.sheet.id
+          && editingAddress == session.selection)
     else { return }
-    session.formula = editor.stringValue
+    let text = field.currentEditor() as? NSTextView
+    session.formula = text?.string ?? field.stringValue
+    refreshReferences(in: text)
   }
 
   func controlTextDidEndEditing(_ notification: Notification) {
-    guard !dismissingEditor else { return }
-    endEditing(cancel: false, focusGrid: false)
+    guard !dismissingEditor, let field = notification.object as? SheetCellField else { return }
+    if field === session.formulaField {
+      refreshReferences(in: nil)
+      session.commitFormula()
+    } else if field === editor {
+      endEditing(cancel: false, focusGrid: false)
+    }
   }
 
   func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
     guard !textView.hasMarkedText() else { return false }
-    if selector == #selector(NSResponder.cancelOperation(_:)) {
-      endEditing(cancel: true, focusGrid: true)
-      return true
+    let cancel = selector == #selector(NSResponder.cancelOperation(_:))
+    let row: Int
+    let column: Int
+    switch selector {
+    case #selector(NSResponder.cancelOperation(_:)):
+      row = 0
+      column = 0
+    case #selector(NSResponder.insertNewline(_:)),
+      #selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)):
+      row = NSApp.currentEvent?.modifierFlags.contains(.shift) == true ? -1 : 1
+      column = 0
+    case #selector(NSResponder.insertTab(_:)):
+      row = 0
+      column = 1
+    case #selector(NSResponder.insertBacktab(_:)):
+      row = 0
+      column = -1
+    default: return moveReference(selector, in: textView)
     }
-    if selector == #selector(NSResponder.insertNewline(_:)) {
-      endEditing(cancel: false, focusGrid: true)
-      move(row: 1, column: 0)
-      return true
+    if !cancel && !session.commitFormula() { return true }
+    if control === session.formulaField {
+      if cancel { session.cancelFormula() }
+      dismissingEditor = true
+      refreshReferences(in: nil)
+      window?.makeFirstResponder(self)
+      dismissingEditor = false
+      session.formulaField?.stringValue = session.formula
+    } else {
+      endEditing(cancel: cancel, focusGrid: true)
     }
-    if selector == #selector(NSResponder.insertTab(_:)) {
-      endEditing(cancel: false, focusGrid: true)
-      move(row: 0, column: 1)
-      return true
-    }
-    if selector == #selector(NSResponder.insertBacktab(_:)) {
-      endEditing(cancel: false, focusGrid: true)
-      move(row: 0, column: -1)
-      return true
-    }
-    return false
+    if !cancel { move(row: row, column: column) }
+    return true
   }
 
   private func endEditing(cancel: Bool, focusGrid: Bool) {
     guard let editor else { return }
+    refreshReferences(in: nil)
     dismissingEditor = true
-    if editingSheet == session.activeSheet && editingAddress == session.selection {
+    if editingSheet == session.sheet.id && editingAddress == session.selection {
       if cancel {
         session.cancelFormula()
       } else {

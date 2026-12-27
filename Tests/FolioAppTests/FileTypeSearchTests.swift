@@ -38,8 +38,8 @@ import XCTest
       return result.map(\.path)
     }
     let all = try await types(".")
-    XCTAssertEqual(all.map(\.name), ["csv", "htm", "html", "json", "md", "pdf", "xls", "xlsx"])
-    XCTAssertEqual(all.map(\.count), [0, 1, 1, 0, 1, 2, 1, 1])
+    XCTAssertEqual(all.map(\.name), ["csv", "html", "json", "md", "pdf", "xls", "xlsx"])
+    XCTAssertEqual(all.map(\.count), [0, 2, 0, 1, 2, 1, 1])
     let absent = try await types(".JS")
     XCTAssertEqual(absent, [.init(name: "json", count: 0)])
     let unsupported = try await types(".txt")
@@ -51,9 +51,13 @@ import XCTest
     let result1 = try await paths(".pdf 업무")
     XCTAssertEqual(result1, ["업무/계약서.PDF"])
     let result2 = try await paths(".htm")
-    XCTAssertEqual(result2, ["a.htm"])
+    XCTAssertEqual(Set(result2), ["a.htm", "b.html"])
     let result3 = try await paths(".html")
-    XCTAssertEqual(result3, ["b.html"])
+    XCTAssertEqual(result3, result2)
+    let filtered = try await paths(".HTM b")
+    XCTAssertEqual(filtered, ["b.html"])
+    let html = try await types(".ht")
+    XCTAssertEqual(html, [.init(name: "html", count: 2)])
     let result4 = try await paths(".xls")
     XCTAssertEqual(result4, ["a.xls"])
     let result5 = try await paths(".xlsx")
@@ -62,7 +66,7 @@ import XCTest
   }
 
   func testEmptyVaultStillOffersEverySupportedExtension() async throws {
-    let extensions = VaultFileKind.allCases.flatMap(\.extensions).sorted()
+    let extensions = ["csv", "html", "json", "md", "pdf", "xls", "xlsx"]
     for prefix in ["", "xl", "ht"] {
       let filter = try XCTUnwrap(FileTypeSearch.parse("." + prefix))
       guard case .types(let types) = try await FileTypeSearch.find(filter, in: []) else {
@@ -126,8 +130,8 @@ import XCTest
         case .types(let types) = try await FileTypeSearch.find(
           XCTUnwrap(FileTypeSearch.parse(".")), in: model.snapshot.notes)
       else { return XCTFail() }
-      XCTAssertEqual(types.count, 8)
-      XCTAssertEqual(types.map(\.count), Array(repeating: 1, count: 8))
+      XCTAssertEqual(types.count, 7)
+      XCTAssertEqual(types.map(\.count), [1, 2, 1, 1, 1, 1, 1])
       try capture(window, "FileType-List")
       field.insertText("pd", replacementRange: field.selectedRange())
       try await Task.sleep(for: .milliseconds(200))

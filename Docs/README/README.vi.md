@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Biểu tượng Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Viết ghi chú Markdown và chỉnh sửa sổ làm việc Excel (<code>.xlsx</code>) trong một ứng dụng macOS gốc.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Tải Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Tải Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · Tiếng Việt · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ Mở một thư mục trên máy Mac làm kho Folio. Các tệp vẫn ở nguyê
 
 ## Sổ làm việc Excel (`.xlsx`)
 
-Nhấn `⇧⌘N` để tạo sổ làm việc hoặc mở tệp `.xlsx` từ cùng danh sách với ghi chú. Trong bảng ngân sách quý này, ô `E8` cộng sáu mục bằng `=SUM(E2:E7)`. Khi thay đổi chi phí, tổng và tỷ lệ phần trăm sẽ cập nhật.
+Trong menu hình bút chì, hãy chọn ghi chú Markdown hoặc sổ làm việc Excel. Nhấn `⇧⌘N` để tạo sổ làm việc hoặc mở tệp `.xlsx` từ cùng danh sách với ghi chú. Trong bảng ngân sách quý này, ô `E8` cộng sáu mục bằng `=SUM(E2:E7)`. Khi thay đổi chi phí, tổng và tỷ lệ phần trăm sẽ cập nhật.
 
 ![Q4 Budget.xlsx trong Folio với công thức của E8 và tổng đã tính](../../Docs/Images/spreadsheet.png)
 
-[Tải sổ làm việc mẫu (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Tải sổ làm việc mẫu (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Trong sổ làm việc tạo bằng Folio, bạn có thể thêm trang tính, đổi độ rộng cột, định dạng ô và tính các công thức như `SUM`, `AVERAGE` và `IF`. Các tệp cũng mở được trong Excel và Numbers.
+Trong sổ làm việc tạo bằng Folio, bạn có thể thêm trang tính, đổi độ rộng cột, định dạng ô và tính các công thức như `SUM`, `AVERAGE` và `IF`. Các tệp cũng mở được trong Excel và Numbers. Chọn một vùng ô rồi nhấn `⌘1` để định dạng hoặc chọn Chèn → Biểu đồ để tạo biểu đồ.
 
 Với sổ làm việc do ứng dụng khác lưu, Folio giữ định dạng gốc trong tệp và chỉ cho phép sửa giá trị ô. Folio chặn lưu không an toàn, bao gồm thay đổi sổ có công thức dùng chung hoặc công thức mảng.
 
@@ -33,7 +33,7 @@ Với sổ làm việc do ứng dụng khác lưu, Folio giữ định dạng g�
 | CSV | `.csv` | Xem hàng và cột. Công thức được giữ dưới dạng văn bản. |
 | Excel 97–2003 | `.xls` | Xem trước sổ làm việc bằng Quick Look của macOS. |
 
-Ghi chú Markdown mở trong Folio. Trong [**Cài đặt → Mở tệp**](../../Docs/Images/file-opening.png), chọn Folio hoặc ứng dụng mặc định của Mac cho 7 phần mở rộng còn lại. Chỉ Markdown và XLSX hỗ trợ chỉnh sửa. Bấm chuột phải vào tệp để dùng ứng dụng khác một lần.
+Ghi chú Markdown mở trong Folio. Trong [**Cài đặt → Mở tệp**](../../Docs/Images/file-opening.png), chọn Folio hoặc ứng dụng mặc định của Mac cho 6 loại tệp còn lại (HTML gồm .html và .htm). Chỉ Markdown và XLSX hỗ trợ chỉnh sửa. Bấm chuột phải vào tệp để dùng ứng dụng khác một lần.
 
 ## Điểm nổi bật
 

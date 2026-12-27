@@ -97,6 +97,7 @@ final class Workspace {
     set { activeVault?.settings = newValue }
   }
   private(set) var switching = false
+  private(set) var pendingFolder: PendingFolderChange?
   private(set) var indexing = false
   private(set) var progress: String?
   var notice: String?
@@ -128,6 +129,7 @@ final class Workspace {
   @ObservationIgnored weak var mainWindow: NSWindow?
   @ObservationIgnored private var changingPaths = false
   @ObservationIgnored private var lastUpdate: Task<Void, Never>?
+  @ObservationIgnored private var listingRevision = 0
   @ObservationIgnored private var refreshTask: Task<Void, Never>?
   @ObservationIgnored private var releaseTask: Task<Void, Never>?
   @ObservationIgnored private var changeTask: Task<Void, Never>?
@@ -515,6 +517,7 @@ final class Workspace {
       return
     }
     indexing = true
+    let previousListing = listingRevision
     refreshTask = Task { [weak self] in
       guard let self else { return }
       do {
@@ -526,7 +529,9 @@ final class Workspace {
         }
         let library = try await browser.refresh { [weak self] done, total, first in
           Task { @MainActor in
-            guard let self, self.browser === browser, self.indexing else { return }
+            guard let self, self.browser === browser, self.indexing,
+              self.listingRevision == previousListing
+            else { return }
             self.progress = "\(done) / \(total)"
             if let first, self.snapshot.notes.isEmpty,
               self.state.lastNote?.isOtherDocumentPath != true
@@ -536,8 +541,12 @@ final class Workspace {
           }
         }
         guard self.browser === browser else { return }
-        if case .folder(let path) = filter, !library.folders.contains(path) { filter = .all }
-        apply(library)
+        if listingRevision == previousListing {
+          if case .folder(let path) = filter, !library.folders.contains(path) { filter = .all }
+          apply(library)
+        } else {
+          refreshRequested = true
+        }
         if let spreadsheet, let file = rows.all[spreadsheet.path], !file.downloadRequired {
           await spreadsheet.reloadIfNeeded(modified: file.modified)
         }
@@ -615,15 +624,17 @@ final class Workspace {
   var folderTreeRows: [FolderTreeRow] {
     let multiple = openVaults.count > 1
     return openVaults.flatMap { item in
-      let folders = item === activeVault ? snapshot.folders : item.folders
+      let pending = pendingFolder?.vaultID == item.id ? pendingFolder : nil
+      let folders = pending?.folders ?? (item === activeVault ? snapshot.folders : item.folders)
       var result: [FolderTreeRow] = []
       if multiple {
         result.append(
           FolderTreeRow(path: "", depth: 0, hasChildren: !folders.isEmpty, vaultID: item.id))
-        guard item.isExpanded else { return result }
+        guard item.isExpanded || pending != nil else { return result }
       }
       result += visibleFolderRows(
-        folders, expanded: item.settings.expandedFolders, vaultID: item.id, depth: multiple ? 1 : 0)
+        folders, expanded: pending?.expanded ?? item.settings.expandedFolders, vaultID: item.id,
+        depth: multiple ? 1 : 0)
       return result
     }
   }
@@ -658,11 +669,14 @@ final class Workspace {
     state.visit(document.path)
     persist()
     let previous = lastUpdate
+    let previousListing = listingRevision
     lastUpdate = Task {
       await previous?.value
       do {
-        let updated = try await browser.update(document)
-        guard self.browser === browser else { return }
+        var updated = try await browser.update(document)
+        guard self.browser === browser, self.listingRevision == previousListing else { return }
+        // A single-note update reuses the index's last full scan, which may predate a new folder.
+        updated.folders = snapshot.folders
         apply(updated)
       } catch { notice = L("Saved, but the index was not updated.") + " " + message(for: error) }
     }
@@ -1046,6 +1060,14 @@ final class Workspace {
     readingSnapshot = nil
     readingHeader = nil
     otherDocument = .spreadsheet(sheet)
+    if rows.all[sheet.path] == nil {
+      listingRevision += 1
+      snapshot.notes.append(sheet.initialSummary)
+      snapshot.otherFiles.append(sheet.initialSummary)
+      makeRows()
+      activeVault?.folderCounts = rows.folderCounts
+      if indexing { refreshRequested = true }
+    }
     sheet.didSave = { [weak self] _ in self?.scheduleRefresh() }
     recordVisit(sheet.path, scope: scope)
     releaseWhenIdle()
@@ -1305,7 +1327,11 @@ final class Workspace {
     }
     let active = item === activeVault
     switching = true
+    pendingFolder = PendingFolderChange(
+      in: item, folders: active ? snapshot.folders : item.folders,
+      source: source, destination: destination)
     defer {
+      pendingFolder = nil
       switching = false
       if active {
         changingPaths = false
@@ -1321,10 +1347,12 @@ final class Workspace {
         try vault.move(source, to: destination, expecting: undo)
       }.value
       guard openVaults.contains(where: { $0 === item }) else { return }
+      pendingFolder = nil
+      item.cancelScan()
       item.settings.apply(move)
       let parent = (destination as NSString).deletingLastPathComponent
       if move.isDirectory {
-        item.folders = item.folders.map(move.relocated)
+        if !active { item.applyFolderMove(move) }
         item.isExpanded = true
         var folder = parent
         while !folder.isEmpty {
@@ -1334,7 +1362,18 @@ final class Workspace {
       }
       item.persist(in: preferences.defaults)
       if active {
+        listingRevision += 1
+        if move.isDirectory {
+          snapshot.folders = snapshot.folders.map(move.relocated)
+          snapshot.attachments.applyFolderMove(move)
+          item.folders = snapshot.folders
+        }
+        snapshot.notes = snapshot.notes.map { $0.relocated(by: move) }
+        snapshot.otherFiles = snapshot.otherFiles.map { $0.relocated(by: move) }
         if case .folder(let path) = filter { filter = .folder(move.relocated(path)) }
+        listSelection.apply(move)
+        makeRows()
+        item.folderCounts = rows.folderCounts
         if let path = current, move.relocated(path) != path {
           let previousMode = mode
           otherDocument = nil
@@ -1372,14 +1411,32 @@ final class Workspace {
   }
 
   func addFolder(_ name: String) async {
-    guard let vault, !name.isEmpty, !name.contains("/"), !name.contains(":") else {
+    guard !switching else { return }
+    let name = name.precomposedStringWithCanonicalMapping
+    guard let vault, let item = activeVault, !name.isEmpty, !name.hasPrefix("."),
+      !name.contains("/"), !name.contains(":"), !name.contains("\0")
+    else {
       notice = L("Enter a valid folder name.")
       return
     }
     let path = filter.path.isEmpty ? name : filter.path + "/" + name
+    switching = true
+    pendingFolder = PendingFolderChange(in: item, folders: snapshot.folders, destination: path)
+    defer {
+      switching = false
+      pendingFolder = nil
+    }
     do {
-      try await Task.detached { try vault.createFolder(path) }.value
-      guard self.vault?.root == vault.root else { return }
+      try await Task.detached(priority: .userInitiated) { try vault.createFolder(path) }.value
+      guard self.activeVault === item else { return }
+      listingRevision += 1
+      if !snapshot.folders.contains(path) { snapshot.folders.append(path) }
+      item.folders = snapshot.folders
+      item.isExpanded = true
+      revealAncestors(of: path)
+      if indexing { refreshRequested = true }
+      pendingFolder = nil
+      switching = false
       await selectScope(.folder(path))
       refresh()
       showSuccess(L("Folder created"), symbol: "folder.badge.plus")
@@ -1665,8 +1722,19 @@ final class Workspace {
     case .focus: focusMode.toggle()
     case .preview: setMode(reading ? .visual : .reading)
     case .source: setMode(mode == .source ? .visual : .source)
+    case .absoluteReference: spreadsheet?.grid?.toggleReferenceLock()
+    case .cellFormat:
+      if let sheet = spreadsheet, let drawing = sheet.selectedDrawing {
+        sheet.editDrawing(drawing.id)
+      } else {
+        spreadsheet?.showingFormat = true
+      }
+    case .pdfZoomIn, .pdfZoomOut:
+      guard !switching, let pdf, pdf.canZoom else { return }
+      pdf.zoom(inward: action == .pdfZoomIn)
     default:
       if let spreadsheet {
+        guard spreadsheet.selectedDrawingID == nil else { return }
         if action == .bold { spreadsheet.toggleBold() }
         if action == .italic { spreadsheet.toggleItalic() }
       } else if let edit = action.editorAction {

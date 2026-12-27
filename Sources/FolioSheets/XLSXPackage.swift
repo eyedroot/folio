@@ -9,14 +9,19 @@ extension XLSXCodec {
       .replacingOccurrences(of: "'", with: "&apos;")
   }
 
+  // The grid uses 96 pixels per inch. SpreadsheetML row heights are in 72-point inches.
+  static let pointsPerPixel = 72.0 / 96.0
+  private static let emptyWorksheet = Data(
+    """
+    <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <worksheet xmlns="\(mainNamespace)"><sheetFormatPr defaultColWidth="16" defaultRowHeight="19.5"/><sheetData/></worksheet>
+    """.utf8)
+
   static func createParts(_ book: Workbook) throws -> [String: Data] {
     guard book.usesFolioStyles,
       book.sheets.allSatisfy({
         $0.partPath.isEmpty && $0.originalCells.isEmpty && $0.originalStyles.isEmpty
-          && $0.originalColumnWidths.isEmpty
-      }),
-      book.sheets.allSatisfy({
-        $0.styles.values.allSatisfy { (0..<SheetFormat.count).contains($0) }
+          && $0.originalColumnWidths.isEmpty && $0.originalRowHeights.isEmpty
       })
     else { throw XLSXError.unsupportedEdit }
     let header = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>"
@@ -37,9 +42,7 @@ extension XLSXCodec {
         "<sheet name=\"\(escaped(sheet.name))\" sheetId=\"\(number)\" r:id=\"rId\(number)\"/>"
       relationships +=
         "<Relationship Id=\"rId\(number)\" Type=\"\(relationNamespace)/worksheet\" Target=\"worksheets/sheet\(number).xml\"/>"
-      let empty = Data(
-        "\(header)<worksheet xmlns=\"\(mainNamespace)\"><sheetData/></worksheet>".utf8)
-      parts[path] = try updateSheet(empty, sheet: sheet, usesFolioStyles: true)
+      parts[path] = try updateSheet(emptyWorksheet, sheet: sheet, usesFolioStyles: true)
     }
     content += "</Types>"
     workbook +=
@@ -70,13 +73,7 @@ extension XLSXCodec {
     for index in 0..<SheetFormat.count {
       let format = SheetFormat(index: index)
       let font = (format.bold ? 1 : 0) | (format.italic ? 2 : 0)
-      let number: Int
-      switch format.number {
-      case .automatic: number = 0
-      case .number: number = 4
-      case .percent: number = 10
-      case .currency: number = 164
-      }
+      let number = format.number.xlsxFormatID
       xml +=
         "<xf numFmtId=\"\(number)\" fontId=\"\(font)\" fillId=\"0\" borderId=\"0\" xfId=\"0\" applyFont=\"1\" applyNumberFormat=\"1\""
       if format.alignment != .automatic {
@@ -101,9 +98,8 @@ extension XLSXCodec {
     guard !sheets.isEmpty,
       sheets.allSatisfy({
         $0.partPath.isEmpty && $0.originalCells.isEmpty && $0.originalStyles.isEmpty
-          && $0.originalColumnWidths.isEmpty
+          && $0.originalColumnWidths.isEmpty && $0.originalRowHeights.isEmpty
       }),
-      sheets.allSatisfy({ $0.styles.values.allSatisfy { (0..<SheetFormat.count).contains($0) } }),
       let workbookBytes = parts["xl/workbook.xml"],
       let relationshipBytes = parts["xl/_rels/workbook.xml.rels"],
       let contentBytes = parts["[Content_Types].xml"]
@@ -135,10 +131,7 @@ extension XLSXCodec {
       guard number < 1_000_000 else { throw XLSXError.unsupportedEdit }
       let path = "xl/worksheets/sheet\(number).xml"
       let id = "rId\(number)"
-      let empty = Data(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><worksheet xmlns=\"\(mainNamespace)\"><sheetData/></worksheet>"
-          .utf8)
-      parts[path] = try updateSheet(empty, sheet: sheet, usesFolioStyles: true)
+      parts[path] = try updateSheet(emptyWorksheet, sheet: sheet, usesFolioStyles: true)
       let sheetNode = XMLElement(name: "sheet")
       setAttribute(sheetNode, "name", sheet.name)
       setAttribute(sheetNode, "sheetId", String(number))

@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Значок Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Пишите заметки Markdown и редактируйте книги Excel (<code>.xlsx</code>) в одном нативном приложении macOS.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Скачать Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Скачать Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · Русский · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@
 
 ## Книги Excel (`.xlsx`)
 
-Нажмите `⇧⌘N`, чтобы создать книгу, или откройте файл `.xlsx` в том же списке, что и заметки. В этом квартальном бюджете ячейка `E8` суммирует шесть категорий с помощью `=SUM(E2:E7)`. При изменении расхода итог и проценты обновятся.
+В меню с карандашом выберите заметку Markdown или книгу Excel. Нажмите `⇧⌘N`, чтобы создать книгу, или откройте файл `.xlsx` в том же списке, что и заметки. В этом квартальном бюджете ячейка `E8` суммирует шесть категорий с помощью `=SUM(E2:E7)`. При изменении расхода итог и проценты обновятся.
 
 ![Q4 Budget.xlsx в Folio с формулой ячейки E8 и вычисленным итогом](../../Docs/Images/spreadsheet.png)
 
-[Скачать пример книги (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Скачать пример книги (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-В книгах, созданных в Folio, можно добавлять листы, менять ширину столбцов, форматировать ячейки и вычислять формулы, такие как `SUM`, `AVERAGE` и `IF`. Файлы также открываются в Excel и Numbers.
+В книгах, созданных в Folio, можно добавлять листы, менять ширину столбцов, форматировать ячейки и вычислять формулы, такие как `SUM`, `AVERAGE` и `IF`. Файлы также открываются в Excel и Numbers. Выделите диапазон и нажмите `⌘1`, чтобы настроить формат ячеек. Для создания диаграммы выберите «Вставить» → «Диаграмма».
 
 В книгах, сохранённых другими приложениями, Folio сохраняет исходное форматирование в файле и разрешает менять только значения ячеек. Небезопасное сохранение блокируется, в том числе при изменении книг с общими или массивными формулами.
 
@@ -33,7 +33,7 @@
 | CSV | `.csv` | Просматривайте строки и столбцы. Формулы остаются текстом. |
 | Excel 97–2003 | `.xls` | Просматривайте книгу с помощью быстрого просмотра macOS. |
 
-Заметки Markdown открываются в Folio. В разделе [**Настройки → Открытие файлов**](../../Docs/Images/file-opening.png) выберите Folio или приложение Mac по умолчанию для остальных 7 расширений. Редактировать можно только Markdown и XLSX. Нажмите файл правой кнопкой мыши, чтобы один раз открыть его в другом приложении.
+Заметки Markdown открываются в Folio. В разделе [**Настройки → Открытие файлов**](../../Docs/Images/file-opening.png) выберите Folio или приложение Mac по умолчанию для остальных 6 типов файлов (HTML включает .html и .htm). Редактировать можно только Markdown и XLSX. Нажмите файл правой кнопкой мыши, чтобы один раз открыть его в другом приложении.
 
 ## Основные возможности
 

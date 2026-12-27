@@ -300,6 +300,11 @@ private struct FolderTree: View {
       .onChange(of: model.filter, initial: true) { _, scope in
         reveal(scope.path, height: geometry.size.height)
       }
+      .onChange(of: model.pendingFolder?.destination) { _, path in
+        if let path {
+          reveal(path, height: geometry.size.height, vaultID: model.pendingFolder?.vaultID)
+        }
+      }
       .onChange(of: model.scopeReselection) { _, _ in
         reveal(model.filter.path, height: geometry.size.height)
       }
@@ -334,10 +339,10 @@ private struct FolderTree: View {
   }
 
   /// Scrolls only when the folder is out of view or behind the rows pinned above it.
-  private func reveal(_ path: String, height: Double) {
+  private func reveal(_ path: String, height: Double, vaultID: String? = nil) {
     guard
       let index = layout.rows.firstIndex(where: {
-        $0.vaultID == model.activeVault?.id && $0.path == path
+        $0.vaultID == (vaultID ?? model.activeVault?.id) && $0.path == path
       })
     else { return }
     let row = FolderTreeLayout.rowHeight
@@ -352,9 +357,12 @@ private struct FolderTree: View {
     if let item = model.openVaults.first(where: { $0.id == row.vaultID }) {
       let root = row.path.isEmpty
       let active = item === model.activeVault
+      let pending = model.pendingFolder?.vaultID == item.id ? model.pendingFolder : nil
       let expanded =
         row.hasChildren
-        && (root ? item.isExpanded : item.settings.expandedFolders.contains(row.path))
+        && (root
+          ? item.isExpanded || pending != nil
+          : (pending?.expanded ?? item.settings.expandedFolders).contains(row.path))
       HStack(spacing: 0) {
         Color.clear.frame(width: Double(row.depth) * FolderTreeLayout.indent)
         if row.hasChildren {
@@ -385,6 +393,7 @@ private struct FolderTree: View {
           FolderItem(model: model, item: item, path: row.path)
         }
       }.frame(height: FolderTreeLayout.rowHeight)
+        .allowsHitTesting(pending == nil)
         .background(alignment: .leading) {
           if row.depth > 0 || expanded {
             folderGuides(row, expanded: expanded)
@@ -657,12 +666,7 @@ private struct NotesColumn: View {
           libraryMenu.toolbarGlass()
           if !showsFolders { SidebarButton(model: model) }
           if toolsInList {
-            ToolButton("square.and.pencil", model.preferences.help(.newNote)) {
-              model.perform(.newNote)
-            }.toolbarGlass()
-            ToolButton("tablecells", model.preferences.help(.newWorkbook)) {
-              model.perform(.newWorkbook)
-            }.toolbarGlass()
+            NewFileMenu(model: model)
           }
         }.frame(height: ToolbarMetrics.height).padding(.leading, 22).padding(.trailing, 8)
       }.background(WindowHandle())
@@ -974,7 +978,7 @@ struct FormatBadge: View {
       case .json: .indigo
       default: nil
       }
-    Text((path as NSString).pathExtension.uppercased())
+    Text((path.vaultFileKind?.primaryExtension ?? (path as NSString).pathExtension).uppercased())
       .font(.system(size: 9, weight: .bold)).lineLimit(1)
       .foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
       .frame(width: Self.width, height: 15)
@@ -1106,12 +1110,12 @@ struct NoteRow: View {
           let name = note.attachments.first(where: {
             Workspace.imageTypes.contains(
               (NoteResolver.split($0).path as NSString).pathExtension.lowercased())
-          }),
-          let url = model.attachmentURL(
-            name: NoteResolver.split(name).path, from: note.path, vault: vault)
+          })
         {
-          AttachmentImage(url: url, maxPixels: 160, fills: true).frame(width: 46, height: 46)
-            .thumbnailFrame()
+          NoteThumbnail(
+            vault: vault, attachments: model.snapshot.attachments,
+            name: NoteResolver.split(name).path, source: note.path, modified: note.modified
+          )
         }
       }.lineLimit(1).padding(.horizontal, 12).frame(
         maxWidth: .infinity,
@@ -1134,6 +1138,7 @@ struct NoteRow: View {
       }
     }
     .onHover { hovered = $0 }.help(note.path)
+    .onChange(of: note.path) { _, _ in hovered = false }
 
   }
 }

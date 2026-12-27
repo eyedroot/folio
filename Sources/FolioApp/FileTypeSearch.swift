@@ -2,7 +2,7 @@ import FolioCore
 import Foundation
 
 enum FileTypeSearch {
-  static let supportedExtensions = Set(VaultFileKind.allCases.flatMap(\.extensions))
+  static let supportedExtensions = Set(VaultFileKind.allCases.map(\.primaryExtension))
 
   struct Filter: Equatable, Sendable {
     let prefix: String
@@ -23,8 +23,9 @@ enum FileTypeSearch {
     let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
     guard text.hasPrefix(".") else { return nil }
     let parts = text.dropFirst().split(maxSplits: 1, whereSeparator: \.isWhitespace)
+    let prefix = parts.first.map { String($0).lowercased() } ?? ""
     return Filter(
-      prefix: parts.first.map { String($0).lowercased() } ?? "",
+      prefix: VaultFileKind(fileExtension: prefix)?.primaryExtension ?? prefix,
       term: parts.count > 1 ? String(parts[1]) : "")
   }
 
@@ -33,8 +34,7 @@ enum FileTypeSearch {
     var matching = [NoteSummary]()
     for (index, note) in notes.enumerated() {
       if index.isMultiple(of: 128) { try Task.checkCancellation() }
-      guard note.path.vaultFileKind != nil else { continue }
-      let ext = (note.path as NSString).pathExtension.lowercased()
+      guard let ext = note.path.vaultFileKind?.primaryExtension else { continue }
       counts[ext, default: 0] += 1
       if ext == filter.prefix { matching.append(note) }
     }

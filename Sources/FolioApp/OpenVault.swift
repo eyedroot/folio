@@ -2,6 +2,46 @@ import FolioCore
 import Foundation
 import Observation
 
+// Pending paths are for the sidebar only. File commands and persisted settings use confirmed paths.
+struct PendingFolderChange: Equatable {
+  let vaultID: String
+  let destination: String
+  let source: String?
+  let folders: [String]
+  let expanded: Set<String>
+
+  @MainActor init?(
+    in item: OpenVault, folders: [String], source: String? = nil, destination: String
+  ) {
+    guard !folders.contains(destination) else { return nil }
+    var expanded = item.settings.expandedFolders
+    if let source {
+      guard folders.contains(source), !destination.hasPrefix(source + "/") else { return nil }
+      func relocated(_ path: String) -> String {
+        VaultMove.relocateFolderPath(path, from: source, to: destination)
+      }
+      self.folders = folders.map(relocated)
+      expanded = Set(expanded.map(relocated))
+    } else {
+      self.folders = folders + [destination]
+    }
+    var parent = (destination as NSString).deletingLastPathComponent
+    while !parent.isEmpty {
+      expanded.insert(parent)
+      parent = (parent as NSString).deletingLastPathComponent
+    }
+    self.expanded = expanded
+    self.source = source
+    self.destination = destination
+    vaultID = item.id
+  }
+
+  func original(_ path: String) -> String {
+    guard let source else { return path }
+    return VaultMove.relocateFolderPath(path, from: destination, to: source)
+  }
+}
+
 /// Inactive vaults keep the sidebar tree, without retaining document contents or a search index.
 @MainActor @Observable
 final class OpenVault: Identifiable {
@@ -82,6 +122,24 @@ final class OpenVault: Identifiable {
   func cancelScan() {
     scan?.cancel()
     scan = nil
+  }
+
+  func applyFolderMove(_ move: VaultMove) {
+    let count = folderCounts[move.source] ?? 0
+    folders = folders.map(move.relocated)
+    var totals = [String: Int]()
+    for (path, value) in folderCounts {
+      if path == move.destination || path.hasPrefix(move.destination + "/") { continue }
+      totals[move.relocated(path)] = value
+    }
+    for (path, change) in [(move.source, -count), (move.destination, count)] {
+      var parent = (path as NSString).deletingLastPathComponent
+      while !parent.isEmpty {
+        totals[parent] = max(0, (totals[parent] ?? 0) + change)
+        parent = (parent as NSString).deletingLastPathComponent
+      }
+    }
+    folderCounts = totals
   }
 
   func refreshFolders() {

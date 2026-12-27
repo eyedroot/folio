@@ -85,6 +85,22 @@ import XCTest
       window.displayIfNeeded()
       let image = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
       view.cacheDisplay(in: view.bounds, to: image)
+      if name == "Standard" {
+        let scale = CGFloat(image.pixelsWide) / view.bounds.width
+        let right = Int(model.preferences.folderWidth + model.preferences.listWidth - 22)
+        let runs = (60..<Int(view.bounds.height - 40)).filter { y in
+          (0..<40).allSatisfy { dx in
+            guard
+              let color = image.colorAt(
+                x: Int(CGFloat(right - 43 + dx) * scale), y: Int(CGFloat(y) * scale)
+              )?.usingColorSpace(.sRGB)
+            else { return false }
+            return color.blueComponent - color.redComponent > 0.35
+              && color.greenComponent - color.redComponent > 0.35
+          }
+        }
+        XCTAssertGreaterThanOrEqual(runs.count, 4, "The list should draw the attachment previews")
+      }
       try XCTUnwrap(image.representation(using: .png, properties: [:])).write(
         to: URL(fileURLWithPath: output).appending(path: "FolderPaths-\(name).png"))
     }

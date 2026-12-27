@@ -10,7 +10,7 @@ enum FolioAction: String, CaseIterable, Codable {
     recent,
     vaultSearch,
     folderSearch, folders, focus,
-    preview, source
+    preview, source, pdfZoomIn, pdfZoomOut, absoluteReference, cellFormat
   case find, next, previous, bold, italic, strike, link, highlight, checkbox, indent, outdent
   case paragraph, h1, h2, h3, h4, h5, h6
 
@@ -34,6 +34,10 @@ enum FolioAction: String, CaseIterable, Codable {
     case .focus: L("Focus Mode")
     case .preview: L("Switch Reading and Visual Editing")
     case .source: L("Toggle Markdown Source")
+    case .absoluteReference: L("Toggle Absolute Reference")
+    case .cellFormat: L("Cell Format")
+    case .pdfZoomIn: L("Zoom In")
+    case .pdfZoomOut: L("Zoom Out")
     case .find: L("Find in Document")
     case .next: L("Find Next")
     case .previous: L("Find Previous")
@@ -89,6 +93,10 @@ enum FolioAction: String, CaseIterable, Codable {
     case .focus: Shortcut("r", [.command, .shift])
     case .preview: Shortcut("e")
     case .source: Shortcut("m", [.command, .shift])
+    case .absoluteReference: Shortcut("t")
+    case .cellFormat: Shortcut("1")
+    case .pdfZoomIn: Shortcut("+")
+    case .pdfZoomOut: Shortcut("-")
     case .find: Shortcut("f")
     case .next: Shortcut("g")
     case .previous: Shortcut("g", [.command, .shift])
@@ -170,6 +178,10 @@ struct Shortcut: Codable, Equatable {
     }
     if event.keyCode == 51 {
       self.init("\u{8}", event.modifierFlags)
+      return
+    }
+    if event.keyCode == 69 || event.keyCode == 78 {
+      self.init(event.keyCode == 69 ? "+" : "-", event.modifierFlags)
       return
     }
     let input = event.characters(byApplyingModifiers: [])?.lowercased() ?? ""
@@ -334,8 +346,10 @@ final class Preferences {
     showFolderPaths = defaults.object(forKey: "showFolderPaths") as? Bool ?? true
     wrapsCode = defaults.bool(forKey: "wrapsCode")
     numbersCode = defaults.object(forKey: "numbersCode") as? Bool ?? true
-    externalExtensions = Set(defaults.stringArray(forKey: "externalFileExtensions") ?? [])
-      .intersection(Self.supportedExtensions)
+    externalExtensions = Set(
+      (defaults.stringArray(forKey: "externalFileExtensions") ?? [])
+        .compactMap { VaultFileKind(fileExtension: $0)?.primaryExtension }
+    ).intersection(Self.supportedExtensions)
     overrides =
       (defaults.data(forKey: "shortcuts").flatMap {
         try? JSONDecoder().decode([String: Shortcut].self, from: $0)
@@ -347,16 +361,18 @@ final class Preferences {
   var tint: Color { Color(nsColor: accent) }
   var marker: NSColor { Self.markers.first { $0.id == markerID }?.color ?? .systemYellow }
   static let configurableKinds = VaultFileKind.allCases.filter { $0 != .markdown }
-  private static let supportedExtensions = Set(configurableKinds.flatMap(\.extensions))
+  private static let supportedExtensions = Set(configurableKinds.map(\.primaryExtension))
 
   func opensExternally(_ path: String) -> Bool {
-    let ext = (path as NSString).pathExtension.lowercased()
-    return Self.supportedExtensions.contains(ext) && externalExtensions.contains(ext)
+    guard let ext = path.vaultFileKind?.primaryExtension else { return false }
+    return externalExtensions.contains(ext)
   }
 
   func setOpensExternally(_ external: Bool, forExtension ext: String) {
-    let normalized = ext.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
-    guard Self.supportedExtensions.contains(normalized) else { return }
+    let suffix = ext.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+    guard let normalized = VaultFileKind(fileExtension: suffix)?.primaryExtension,
+      Self.supportedExtensions.contains(normalized)
+    else { return }
     if external {
       externalExtensions.insert(normalized)
     } else {
@@ -370,9 +386,10 @@ final class Preferences {
     defaults.set([], forKey: "externalFileExtensions")
   }
   func shortcut(_ action: FolioAction) -> Shortcut { overrides[action.rawValue] ?? action.standard }
-  /// A key the user chose wins over a default that uses the same combination. The sidebar and
-  /// bold share a default: it is bold while something that can be made bold is selected.
-  func action(for key: Shortcut, formatting: Bool = false) -> FolioAction? {
+  /// An explicit assignment takes precedence over defaults shared by different editor contexts.
+  func action(for key: Shortcut, formatting: Bool = false, spreadsheet: Bool = false)
+    -> FolioAction?
+  {
     if let chosen = FolioAction.allCases.first(where: { overrides[$0.rawValue] == key }) {
       return chosen
     }
@@ -380,7 +397,16 @@ final class Preferences {
     if matches.count > 1, matches.contains(.bold) {
       return formatting ? .bold : matches.first { $0 != .bold }
     }
-    return matches.first ?? (key == Shortcut("s", [.control, .command]) ? .folders : nil)
+    if matches.contains(.cellFormat), matches.contains(.h1) {
+      return spreadsheet ? .cellFormat : .h1
+    }
+    if let action = matches.first { return action }
+    if shortcut(.pdfZoomIn) == FolioAction.pdfZoomIn.standard,
+      [Shortcut("=", [.command, .shift]), Shortcut("=")].contains(key)
+    {
+      return .pdfZoomIn
+    }
+    return key == Shortcut("s", [.control, .command]) ? .folders : nil
   }
   func help(_ action: FolioAction) -> String { "\(action.title)  \(shortcut(action).display)" }
 

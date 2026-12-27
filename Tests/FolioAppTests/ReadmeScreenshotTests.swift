@@ -319,7 +319,30 @@ private final class ActiveWindow: NSWindow {
       }
     }
     sheet.columnWidths = [0: 18, 1: 15, 2: 15, 3: 15, 4: 15, 5: 15]
-    return try XLSXCodec.encode(Workbook(sheets: [sheet]))
+    let chart = SheetChart(
+      kind: .column, first: CellAddress("A11")!, last: CellAddress("C14")!, hasHeader: true,
+      hasCategories: true)
+    sheet.drawings = [
+      SheetDrawing(
+        content: .chart(chart), frame: CGRect(x: 1, y: 411, width: 697, height: 210),
+        text: "Monthly spending")
+    ]
+    var workbook = Workbook(sheets: [sheet])
+    for row in [0, 7, 10, 14] {
+      let header = row == 0 || row == 10
+      for column in 0...5 {
+        let address = CellAddress(row: row, column: column)
+        var format = sheet.styles[address].map { workbook.format(for: $0) } ?? SheetFormat()
+        format.fill = header ? 0x226856 : 0xDFEFE8
+        format.textColor = header ? 0xFFFFFF : 0x173B34
+        format.vertical = .center
+        if header && column > 0 { format.alignment = .right }
+        if !header { format.borders.top = SheetBorder(color: 0x8CA99D) }
+        let style = workbook.styleIndex(for: format)
+        workbook.sheets[0].styles[address] = style
+      }
+    }
+    return try XLSXCodec.encode(workbook)
   }
 
   /// Hills and a river at sunset, so that the README needs no photograph.

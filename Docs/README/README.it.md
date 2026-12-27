@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Icona di Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Scrivi note Markdown e modifica cartelle di lavoro Excel (<code>.xlsx</code>) in un’unica app nativa per macOS.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Scarica Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Scarica Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · Italiano · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ Apri una cartella del Mac come archivio Folio. I file rimangono dove sono, inclu
 
 ## Cartelle di lavoro Excel (`.xlsx`)
 
-Premi `⇧⌘N` per creare una cartella di lavoro oppure apri un file `.xlsx` dallo stesso elenco delle note. In questo budget trimestrale, la cella `E8` somma sei categorie con `=SUM(E2:E7)`. Modificando una spesa, il totale e le percentuali si aggiornano.
+Nel menu della matita, scegli una nota Markdown o una cartella di lavoro Excel. Premi `⇧⌘N` per creare una cartella di lavoro oppure apri un file `.xlsx` dallo stesso elenco delle note. In questo budget trimestrale, la cella `E8` somma sei categorie con `=SUM(E2:E7)`. Modificando una spesa, il totale e le percentuali si aggiornano.
 
 ![Q4 Budget.xlsx in Folio con la formula di E8 e il totale calcolato](../../Docs/Images/spreadsheet.png)
 
-[Scarica la cartella di lavoro di esempio (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Scarica la cartella di lavoro di esempio (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Nelle cartelle di lavoro create in Folio puoi aggiungere fogli, modificare la larghezza delle colonne, formattare le celle e calcolare formule come `SUM`, `AVERAGE` e `IF`. I file si aprono anche in Excel e Numbers.
+Nelle cartelle di lavoro create in Folio puoi aggiungere fogli, modificare la larghezza delle colonne, formattare le celle e calcolare formule come `SUM`, `AVERAGE` e `IF`. I file si aprono anche in Excel e Numbers. Seleziona un intervallo e premi `⌘1` per formattarlo oppure scegli Inserisci → Grafico per creare un grafico.
 
 Per le cartelle di lavoro salvate da altre app, Folio conserva la formattazione originale nel file e limita le modifiche ai valori delle celle. Blocca i salvataggi non sicuri, comprese le modifiche a cartelle con formule condivise o matriciali.
 
@@ -33,7 +33,7 @@ Per le cartelle di lavoro salvate da altre app, Folio conserva la formattazione 
 | CSV | `.csv` | Visualizza righe e colonne. Le formule restano testo. |
 | Excel 97–2003 | `.xls` | Visualizza l’anteprima della cartella di lavoro con Quick Look di macOS. |
 
-Le note Markdown si aprono in Folio. In [**Impostazioni → Apertura file**](../../Docs/Images/file-opening.png), scegli Folio o l’app di default del Mac per le altre 7 estensioni. Solo Markdown e XLSX supportano la modifica. Fai clic destro su un file per usare l’altra app una volta.
+Le note Markdown si aprono in Folio. In [**Impostazioni → Apertura file**](../../Docs/Images/file-opening.png), scegli Folio o l’app di default del Mac per gli altri 6 tipi di file (HTML include .html e .htm). Solo Markdown e XLSX supportano la modifica. Fai clic destro su un file per usare l’altra app una volta.
 
 ## In evidenza
 

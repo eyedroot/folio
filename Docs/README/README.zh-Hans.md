@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio 图标"></p>
 <h1 align="center">Folio</h1>
 <p align="center">在原生 macOS 应用中编写 Markdown 笔记和编辑 Excel 工作簿（<code>.xlsx</code>）。</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>下载 Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>下载 Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · 简体中文 · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@
 
 ## Excel 工作簿 (`.xlsx`)
 
-按 `⇧⌘N` 创建工作簿，或从笔记所在的列表中打开 `.xlsx` 文件。在这个季度预算中，单元格 `E8` 使用 `=SUM(E2:E7)` 汇总 6 个类别。更改支出后，总计和百分比会随之更新。
+从铅笔菜单中选择新建 Markdown 笔记或 Excel 工作簿。按 `⇧⌘N` 创建工作簿，或从笔记所在的列表中打开 `.xlsx` 文件。在这个季度预算中，单元格 `E8` 使用 `=SUM(E2:E7)` 汇总 6 个类别。更改支出后，总计和百分比会随之更新。
 
 ![Folio 中的 Q4 Budget.xlsx，显示 E8 的公式和计算出的总计](../../Docs/Images/spreadsheet.png)
 
-[下载示例工作簿 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[下载示例工作簿 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-在 Folio 创建的工作簿中，可以添加工作表、调整列宽、设置单元格格式，并计算 `SUM`、`AVERAGE` 和 `IF` 等公式。文件也可在 Excel 和 Numbers 中打开。
+在 Folio 创建的工作簿中，可以添加工作表、调整列宽、设置单元格格式，并计算 `SUM`、`AVERAGE` 和 `IF` 等公式。文件也可在 Excel 和 Numbers 中打开。选中单元格区域，按 `⌘1` 设置格式，或选择“插入”→“图表”生成图表。
 
 对于其他应用保存的工作簿，Folio 会保留文件中的原有格式，仅允许编辑单元格值。Folio 会阻止不安全的保存，包括对含共享公式或数组公式的工作簿所做的修改。
 
@@ -33,7 +33,7 @@
 | CSV | `.csv` | 查看行和列。公式保留为文本。 |
 | Excel 97–2003 | `.xls` | 使用 macOS 快速查看预览工作簿。 |
 
-Markdown 笔记在 Folio 中打开。在[**设置 → 文件打开方式**](../../Docs/Images/file-opening.png)中，可为其余 7 种扩展名选择 Folio 或 Mac 的默认 App。只有 Markdown 和 XLSX 支持编辑。右键点按文件可临时使用另一个 App 打开。
+Markdown 笔记在 Folio 中打开。在[**设置 → 文件打开方式**](../../Docs/Images/file-opening.png)中，可为其余 6 种文件类型（HTML 包括 .html 和 .htm）选择 Folio 或 Mac 的默认 App。只有 Markdown 和 XLSX 支持编辑。右键点按文件可临时使用另一个 App 打开。
 
 ## 主要功能
 

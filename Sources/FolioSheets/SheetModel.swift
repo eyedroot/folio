@@ -1,6 +1,6 @@
 import Foundation
 
-public struct CellAddress: Hashable, Sendable, Comparable, CustomStringConvertible {
+public struct CellAddress: Hashable, Sendable, Comparable, CustomStringConvertible, Codable {
   public static let rowCount = 1_048_576
   public static let columnCount = 16_384
   public let row: Int
@@ -36,6 +36,15 @@ public struct CellAddress: Hashable, Sendable, Comparable, CustomStringConvertib
     (0..<Self.rowCount).contains(row) && (0..<Self.columnCount).contains(column)
   }
 
+  public static func endpoints(_ label: String) -> (first: CellAddress, last: CellAddress)? {
+    let parts = label.trimmingCharacters(in: .whitespaces)
+      .split(separator: ":", omittingEmptySubsequences: false)
+    guard (1...2).contains(parts.count), let first = CellAddress(String(parts[0])),
+      let last = CellAddress(String(parts[parts.count - 1]))
+    else { return nil }
+    return (first, last)
+  }
+
   public static func columnLabel(_ zeroBased: Int) -> String {
     guard (0..<columnCount).contains(zeroBased) else { return "" }
     var x = zeroBased + 1
@@ -65,14 +74,77 @@ public enum SheetValue: Equatable, Sendable {
   case error(String)
 }
 
-public struct SheetFormat: Equatable, Sendable {
-  public enum Number: Int, CaseIterable, Sendable { case automatic, number, percent, currency }
-  public enum Alignment: Int, CaseIterable, Sendable { case automatic, left, center, right }
+public struct SheetBorder: Hashable, Codable, Sendable {
+  public enum Line: String, CaseIterable, Codable, Sendable {
+    case thin, medium, thick, dashed, dotted, double
+  }
+
+  public var line: Line
+  public var color: UInt32?
+
+  public init(line: Line = .thin, color: UInt32? = nil) {
+    self.line = line
+    self.color = color
+  }
+}
+
+public struct SheetBorders: Hashable, Codable, Sendable {
+  public var top: SheetBorder?
+  public var bottom: SheetBorder?
+  public var left: SheetBorder?
+  public var right: SheetBorder?
+
+  public init() {}
+}
+
+public struct SheetFormat: Hashable, Codable, Sendable {
+  public enum Number: Int, CaseIterable, Codable, Sendable {
+    case automatic, number, percent, currency, integer, date, time, dateTime, scientific
+
+    var xlsxFormatID: Int {
+      switch self {
+      case .automatic: 0
+      case .number: 4
+      case .percent: 10
+      case .currency: 164
+      case .integer: 3
+      case .date: 14
+      case .time: 21
+      case .dateTime: 22
+      case .scientific: 11
+      }
+    }
+  }
+  public enum Alignment: Int, CaseIterable, Codable, Sendable {
+    case automatic, left, center, right
+  }
+  public enum Vertical: String, CaseIterable, Codable, Sendable {
+    case top, center, bottom
+  }
+  public var fontName = "Calibri"
+  public var fontSize = 11
+  public var underline = false
+  public var strikethrough = false
+  public var textColor: UInt32?
+  public var fill: UInt32?
+  public var borders = SheetBorders()
+  public var vertical: Vertical = .bottom
+  public var wrap = false
   public var bold: Bool
   public var italic: Bool
   public var number: Number
   public var alignment: Alignment
   public static let count = 64
+
+  public var isValid: Bool {
+    let colors = [
+      fill, textColor, borders.left?.color, borders.right?.color,
+      borders.top?.color, borders.bottom?.color,
+    ]
+    return colors.allSatisfy { ($0 ?? 0) <= 0xFFFFFF }
+      && (6...72).contains(fontSize) && !fontName.isEmpty && fontName.utf16.count <= 64
+      && fontName.rangeOfCharacter(from: .controlCharacters) == nil
+  }
 
   public init(index: Int = 0) {
     let value = (0..<Self.count).contains(index) ? index : 0
@@ -83,17 +155,25 @@ public struct SheetFormat: Equatable, Sendable {
   }
 
   public var index: Int {
-    (bold ? 1 : 0) | (italic ? 2 : 0) | (number.rawValue << 2) | (alignment.rawValue << 4)
+    (bold ? 1 : 0) | (italic ? 2 : 0) | ((number.rawValue & 3) << 2) | (alignment.rawValue << 4)
   }
 }
 
 public struct Worksheet: Sendable {
+  public let id = UUID()
   public var name: String
   public var cells: [CellAddress: String]
   public var styles: [CellAddress: Int] = [:]
   public var columnWidths: [Int: Double] = [:]
+  public var drawings: [SheetDrawing] = []
+  var originalDrawings: [SheetDrawing] = []
+  var drawingPartPath: String?
+  public internal(set) var hasForeignDrawing = false
+  public var rowHeights: [Int: Double] = [:]
+  var originalRowHeights: [Int: Double] = [:]
   var partPath = ""
   var originalCells: [CellAddress: String] = [:]
+  var richSharedCells: Set<CellAddress> = []
   var originalStyles: [CellAddress: Int] = [:]
   var originalColumnWidths: [Int: Double] = [:]
 
@@ -106,10 +186,30 @@ public struct Worksheet: Sendable {
 public struct Workbook: Sendable {
   public var sheets: [Worksheet]
   public var usesFolioStyles = true
+  // The first 64 indexes stay compatible with workbooks saved before custom formatting.
+  var formats = (0..<SheetFormat.count).map(SheetFormat.init(index:))
+  var originalFormatCount = SheetFormat.count
+  var customIndexes: [SheetFormat: Int] = [:]
+
+  public func format(for index: Int) -> SheetFormat {
+    formats.indices.contains(index) ? formats[index] : SheetFormat()
+  }
+
+  public mutating func styleIndex(for format: SheetFormat) -> Int {
+    if formats[format.index] == format { return format.index }
+    if let known = customIndexes[format] { return known }
+    let next = formats.count
+    formats.append(format)
+    customIndexes[format] = next
+    return next
+  }
+
   var parts: [String: Data] = [:]
   var originalSheetNames: [String] = []
   var originalSheetPaths: [String] = []
+  var removedOriginalSheets: [String: Worksheet] = [:]
   var originalUsesFolioStyles = true
+  var sheetStructureEditable: Bool?
 
   public init(sheets: [Worksheet] = [Worksheet(name: "Sheet1")]) {
     self.sheets = sheets

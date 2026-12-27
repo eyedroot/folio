@@ -343,6 +343,9 @@ import XCTest
       try await wait { model.current != nil && !model.switching && !model.indexing }
       let session = try XCTUnwrap(model.session)
       await model.renameItem(in: first, path: "기록", name: "업무 기록")
+      XCTAssertTrue(first.folders.contains("업무 기록/일지"))
+      XCTAssertFalse(first.folders.contains("기록/일지"))
+      XCTAssertEqual(first.folderCounts["업무 기록/일지"], 1)
       XCTAssertTrue(model.session === session)
       XCTAssertEqual(model.current, "기록/일지/오늘.md")
       XCTAssertEqual(try work.read("업무 기록/일지/오늘.md").text, "# 회사\n\n#회사")

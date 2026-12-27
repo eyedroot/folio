@@ -23,6 +23,7 @@ final class PDFReader: NSObject, @MainActor PDFViewDelegate, @MainActor PDFDocum
   @ObservationIgnored private var activeQuery = ""
   @ObservationIgnored private var backwards = false
   var pageCount: Int { locked ? 0 : document.pageCount }
+  var canZoom: Bool { !locked && view != nil }
 
   @concurrent static func read(_ path: String, from vault: Vault) async throws
     -> sending PDFDocument
@@ -116,7 +117,7 @@ final class PDFReader: NSObject, @MainActor PDFViewDelegate, @MainActor PDFDocum
   }
 
   func zoom(inward: Bool) {
-    guard let view else { return }
+    guard !locked, let view else { return }
     view.autoScales = false
     if inward { view.zoomIn(nil) } else { view.zoomOut(nil) }
     viewChanged()
@@ -327,14 +328,18 @@ struct PDFControls: View {
       PDFButton("chevron.right", L("Next Page")) { reader.go(to: reader.pageNumber + 1) }
         .disabled(reader.pageNumber >= reader.pageCount)
       Divider().frame(height: 14).padding(.horizontal, 5)
-      PDFButton("minus.magnifyingglass", L("Zoom Out")) { reader.zoom(inward: false) }
+      PDFButton("minus.magnifyingglass", preferences.help(.pdfZoomOut)) {
+        reader.zoom(inward: false)
+      }
       Button {
         reader.fit()
       } label: {
         Text(reader.scale, format: .percent.precision(.fractionLength(0)).locale(Language.locale))
           .frame(minWidth: 40).hitTarget(4)
       }.buttonStyle(.plain).shortcutTip(L("Fit to Width")).accessibilityLabel(L("Fit to Width"))
-      PDFButton("plus.magnifyingglass", L("Zoom In")) { reader.zoom(inward: true) }
+      PDFButton("plus.magnifyingglass", preferences.help(.pdfZoomIn)) {
+        reader.zoom(inward: true)
+      }
       PDFButton("arrow.left.and.right", L("Fit to Width")) { reader.fit() }
       PDFButton("magnifyingglass", preferences.help(.find)) { reader.showFind() }
     }.monospacedDigit().fixedSize()

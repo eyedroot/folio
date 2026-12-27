@@ -44,6 +44,13 @@ struct NoteListSelection {
     lead = anchor
   }
 
+  mutating func apply(_ move: VaultMove) {
+    guard let paths else { return }
+    self.paths = Set(paths.map(move.relocated))
+    lead = lead.map(move.relocated)
+    anchor = anchor.map(move.relocated)
+  }
+
   mutating func retainVisible(_ visible: (String) -> Bool) {
     guard let paths else { return }
     let remaining = paths.filter(visible)

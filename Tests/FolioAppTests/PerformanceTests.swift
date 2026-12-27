@@ -173,3 +173,127 @@ extension PerformanceTests {
     _ = await model.flush()
   }
 }
+
+extension PerformanceTests {
+  func testNoteListScrolling() throws {
+    guard let size = ProcessInfo.processInfo.environment["FOLIO_BENCHMARK"],
+      let count = Int(size), (500...50_000).contains(count)
+    else { throw XCTSkip("Set FOLIO_BENCHMARK to measure note list scrolling") }
+    let app = NSApplication.shared
+    var failure: (any Error)?
+    Task {
+      do { try await scrollList(count: count) } catch { failure = error }
+      app.stop(nil)
+      wakeWindow()
+    }
+    app.run()
+    if let failure { throw failure }
+  }
+
+  private func wakeWindow() {
+    if let event = NSEvent.otherEvent(
+      with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0,
+      windowNumber: 0, context: nil, subtype: 0, data1: 0, data2: 0)
+    {
+      NSApp.postEvent(event, atStart: true)
+    }
+  }
+
+  private func scrollList(count: Int) async throws {
+    let domain = "FolioScroll." + UUID().uuidString
+    let base = FileManager.default.temporaryDirectory.appending(path: domain)
+    let notes = base.appending(path: "Notes")
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    let model = Workspace(
+      preferences: Preferences(defaults: defaults), support: base, isolated: true)
+    let window = NSWindow(
+      contentRect: NSRect(x: 0, y: 0, width: 1260, height: 820),
+      styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    defer {
+      window.orderOut(nil)
+      window.contentView = nil
+      model.tearDown()
+      defaults.removePersistentDomain(forName: domain)
+      try? FileManager.default.removeItem(at: base)
+    }
+    try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+    let image = try XCTUnwrap(
+      NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: 512, pixelsHigh: 512, bitsPerSample: 8,
+        samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+        bytesPerRow: 0, bitsPerPixel: 0))
+    let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+    try png.write(to: notes.appending(path: "sample.png"))
+    for index in 0..<count {
+      let text =
+        "# 메모 \(index)\n\n" + String(repeating: "매월 지출 내역과 영수증. ", count: 5)
+        + (index.isMultiple(of: 3) ? "\n\n![[sample.png]]" : "")
+      try Data(text.utf8).write(to: notes.appending(path: "\(index).md"))
+    }
+    let host = LibraryView.hostingView(for: model)
+    window.contentView = host
+    window.orderBackOnBuiltInDisplay()
+    model.mainWindow = window
+    await model.connect(notes, preferred: "0.md")
+    for _ in 0..<1500 where model.indexing || model.current != "0.md" {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertEqual(model.snapshot.notes.count, count)
+    func rows(_ view: NSView) -> [NoteRowInput.Row] {
+      (view as? NoteRowInput.Row).map { [$0] } ?? view.subviews.flatMap(rows)
+    }
+    for folders in [true, false] {
+      model.preferences.showFolders = folders
+      try await Task.sleep(for: .milliseconds(500))
+      let scroll = try XCTUnwrap(rows(host).first?.enclosingScrollView)
+      let clip = scroll.contentView
+      let end = max(0, scroll.documentView!.bounds.height - clip.bounds.height)
+      XCTAssertGreaterThan(end, 10_000)
+      var samples = [Double]()
+      let baseline = footprint()
+      var peak = baseline
+      var settled = [Int]()
+      for round in 0..<4 {
+        for step in 0..<180 {
+          let start = ProcessInfo.processInfo.systemUptime
+          let progress = Double(step) / 179
+          let delta = round < 2 ? 179 * 115.0 : end
+          let y = min(end, delta * (round.isMultiple(of: 2) ? progress : 1 - progress))
+          clip.scroll(to: NSPoint(x: 0, y: y))
+          scroll.reflectScrolledClipView(clip)
+          wakeWindow()
+          try await Task.sleep(for: .milliseconds(8))
+          window.displayIfNeeded()
+          samples.append((ProcessInfo.processInfo.systemUptime - start) * 1000)
+          if step.isMultiple(of: 10) { peak = max(peak, footprint()) }
+        }
+        for _ in 0..<3 {
+          wakeWindow()
+          try await Task.sleep(for: .milliseconds(100))
+        }
+        settled.append(footprint())
+        let rendered = rows(host)
+        XCTAssertTrue(rendered.contains { !$0.visibleRect.isEmpty })
+        XCTAssertLessThan(rendered.count, 48)
+        XCTAssertEqual(model.current, "0.md")
+      }
+      for (kind, intervals) in [
+        ("continuous", samples.prefix(360)), ("jumps", samples.suffix(360)),
+      ] {
+        let ordered = intervals.sorted()
+        print(
+          String(
+            format: "FOLIO scroll %@ median=%.2fms p95=%.2fms", kind, ordered[180], ordered[342]))
+      }
+      samples.sort()
+      print(
+        String(
+          format:
+            "FOLIO scroll columns=%d notes=%d median=%.2fms p95=%.2fms over16ms=%d/%d start=%.1fMiB peak=%.1fMiB settled=%@",
+          folders ? 3 : 2, count, samples[samples.count / 2], samples[samples.count * 95 / 100],
+          samples.filter { $0 > 16.67 }.count, samples.count, Double(baseline) / 1_048_576,
+          Double(peak) / 1_048_576, String(describing: settled.map { $0 / 1_048_576 })))
+    }
+  }
+}

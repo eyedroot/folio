@@ -258,8 +258,8 @@ import XCTest
     {
       let twoColumns = url.lastPathComponent == "Folio-Default.png"
       let rightEdge: CGFloat = twoColumns ? 290 : 223 + 290
-      let compose = rightEdge + (twoColumns ? -26 : 26)
-      let menu = rightEdge - (twoColumns ? 114 : 26)
+      let compose = rightEdge + (twoColumns ? -45 : 26)
+      let menu = rightEdge - (twoColumns ? 134 : 26)
       let menuY = try glyphCenter(bitmap, width: view.bounds.width, x: menu)
       let composeY = try glyphCenter(bitmap, width: view.bounds.width, x: compose)
       XCTAssertEqual(menuY, composeY, accuracy: 0.6)

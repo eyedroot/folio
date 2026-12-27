@@ -142,14 +142,14 @@ After `/link` or `/embed`, type a title or path to choose a note. Folio writes `
 - Click an item in the note list and move with ↑↓. After you click into the text or a cell, the arrow keys work there.
 - Opening a note with ⌘P expands its parent folders in the sidebar and selects the folder that contains it. Notes at the vault root open in All Notes. Selecting a note directly in the list keeps the current list.
 - Click a folder beside the modification date above the note to see that folder’s contents while keeping the note open. For long paths, use the ellipsis menu to reach hidden parent folders.
-- In ⌘P, type `.` to see every file extension Folio supports and its count in the current vault. You can select an extension even when its count is zero. Use `.pdf` to list PDFs, or `.pdf contract` to narrow the results by title or path.
+- In ⌘P, type `.` to see each supported file type and its count in the current vault. You can select an extension even when its count is zero. Use `.pdf` to list PDFs, or `.pdf contract` to narrow the results by title or path.
 - Search vault (⇧⌘F) shows up to three matching lines per note and highlights the query. It lists up to 60 notes.
 - Click an image to browse the images of that note with ←→. Double-click or pinch to zoom, and click the background or press Esc to close.
 - Leave focus mode with the button at the top left, ⇧⌘R or Esc, including while editing. Esc first cancels any input composition or dismisses an open search or command menu.
 
 ## File opening
 
-Markdown notes (`.md`) open in Folio. In Settings → File Opening, choose Folio or your Mac’s default app for each of the other 7 extensions. All start in Folio. The setting applies to all vaults on this Mac and leaves Finder’s file associations unchanged. To use the other app just once, Control-click the file in the list.
+Markdown notes (`.md`) open in Folio. In Settings → File Opening, choose Folio or your Mac’s default app for each of the other 6 file types. HTML combines `.html` and `.htm` for file opening and search. Either extension finds both. All start in Folio. The setting applies to all vaults on this Mac and leaves Finder’s file associations unchanged. To use the other app just once, Control-click the file in the list.
 
 - Select a file in the list or search results, or follow a link in a note. Restoring a window or moving through the list with the arrow keys never launches another app.
 - You can edit Markdown (`.md`) and Excel (`.xlsx`). Other formats are read-only. When you follow a link to a PDF, JSON, CSV or XLS file, use the back button at the bottom to return to the note.
@@ -157,7 +157,7 @@ Markdown notes (`.md`) open in Folio. In Settings → File Opening, choose Folio
 
 ### PDF and JSON
 
-- In a PDF, use the arrows at the bottom to turn pages, or enter a page number and press Return. Zoom in or out, or fit the page to the available width. Find text with ⌘F and use ⌘G or ⇧⌘G to step through the results. Scanned pages may have no searchable text.
+- In a PDF, use the arrows at the bottom to turn pages, or enter a page number and press Return. Press ⌘+ or ⌘= to zoom in and ⌘- to zoom out. Click the percentage to fit the page to the available width. Find text with ⌘F and use ⌘G or ⇧⌘G to step through the results. Scanned pages may have no searchable text.
 - A link such as `[[Guide.pdf#page=2]]` opens page 2. You can also add a clickable card with `![[Guide.pdf|Trip guide]]`. If a PDF requires a password, enter it when prompted.
 - The JSON reader uses separate colors for keys, strings, numbers, booleans and `null`. Line numbers appear on the left and the current view’s line count appears at the bottom. Even lines have a subtle background tint. Wrapping a long line keeps its number and tint. Use ⌘F to find text.
 - Single-line JSON opens in the indented view. Switching between Source and Formatted leaves the file untouched. In a narrow window, the document and braces icons switch views. Invalid JSON opens as source. Folio also shows the source when formatting would exceed 4,194,304 UTF-16 input units, 128 nesting levels, 200,000 tokens or 16 MiB of output.
@@ -168,13 +168,39 @@ CSV files open in a grid. Formulas appear as text. Folio displays the original t
 
 ## Spreadsheets
 
-Press ⇧⌘N or the table button at the top and enter a name to create an `.xlsx` file in the current folder. A badge in the list and search results shows the file type.
+Use the pencil menu in the toolbar to choose New Note (`.md`) or New Spreadsheet (`.xlsx`). Control-click a folder to create a file there. ⌘N opens a note and ⇧⌘N prompts for a spreadsheet name.
 
-- Select a cell and type, or double-click to edit. Enter `C5` or `A1:B4` in the address box to move there. Drag a column header's edge to change its width.
-- Formulas support arithmetic, powers, comparisons and `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `ROUND` and `IF`. References to other sheets, named ranges and other functions are not supported.
-- Cells can be bold, italic, aligned and shown as numbers, Korean won or percentages. Worksheets can be added and switched at the bottom. Renaming and deleting worksheets is not supported.
-- For files created or saved again by another app, Folio keeps the original formatting in the file and edits cell values only. It does not display that formatting, so dates may appear as serial numbers. Parts that cannot be edited safely, such as shared and array formulas, are not saved.
-- Changes are saved 750 ms after you stop typing. Folio does not overwrite a file changed elsewhere. You can save a copy or reopen the original. Files can be up to 32 MiB.
+### Cells and formulas
+
+- Select a cell and type to replace its contents. Double-click or press F2 to edit the existing value. Enter `C5` or `A1:B4` in the address box to jump there.
+- Type `=(` in D1, click A1 and continue with `+`, B1 and `)`. D1 remains active. You can also use the formula bar. Type `=SUM(` and drag from A1 to C1 to insert `A1:C1`. Click or drag over column letters or row numbers to insert a range such as `A:B` or `1:3`.
+- Use the arrow keys to pick a reference and Shift with the arrows to extend it. Press ⌘T or F4 to cycle through `A1`, `$A$1`, `A$1` and `$A1`. Return commits and moves down, Tab moves right, and Shift reverses either direction. Esc cancels the edit.
+- Copy and paste cells in Folio or drag the small square at the bottom right of the selection to fill adjacent cells. Relative references adjust to the destination. Cut and paste keeps references unchanged. Select two or more numbers with a constant step to continue the series with the fill handle.
+- In an empty cell below or to the right of numbers, choose Insert → AutoSum, check the range and press Return. If you select the numbers first, Folio adds totals in empty result cells.
+- Formulas support arithmetic, powers, percentages, comparisons, text concatenation and the following functions.
+
+| Purpose | Functions |
+| --- | --- |
+| Totals and statistics | `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `COUNTBLANK`, `PRODUCT` |
+| Conditions and logic | `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `SUMIF`, `COUNTIF`, `AVERAGEIF` |
+| Numbers | `ABS`, `INT`, `ROUND`, `ROUNDUP`, `ROUNDDOWN` |
+
+### Rows, columns and cell formatting
+
+- Click a row number or column letter to select it. Drag across headers or Shift-click to extend the selection. Control-click to insert, delete or clear contents. Deleting rows or columns shifts the remaining cells. Clearing contents keeps their positions and formatting.
+- Drag a header boundary to change row height or column width. Double-click the right edge of a column header to fit its contents.
+- Select a range and press ⌘1 or Control-click and choose Cell Format. Set the font, size, underline, strikethrough, alignment, wrapping, number format, text color and fill. Under Borders, choose the outer edges, inner lines or individual sides and set the line style and color. After you click Apply, ⌘Z undoes the changes together. Number formats include grouped integers, date, time, date and time, and scientific notation. These change how a number appears and leave its value intact.
+
+### Sheets, images and charts
+
+- Use + at the bottom to add a worksheet. Double-click its tab or Control-click and choose Rename. Drag tabs to reorder them, or move them left or right from the context menu. The menu also offers Duplicate and Delete. A workbook must have at least one sheet. Each tab remembers its selection and scroll position while the workbook is open.
+- Choose an image, text box or shape from Insert. You can also drop an image file onto the sheet or paste an image. Images and shapes float above the cells and keep their position when rows or columns are inserted. Drag to move, drag a corner to resize or double-click to edit the properties.
+- Select a table, then choose a column, bar, line or pie chart from Insert → Chart. Double-click a chart to change the title, type, data range and use of the first row and column. Charts update with their source values. A chart supports up to 8 data series and 10,000 rows. Pie charts show positive values from the first data series.
+
+### Saving and compatibility
+
+- Folio saves changes 750 ms after you commit an edit. Workbooks can be up to 32 MiB. If another app changes the file, you can save a copy or reopen the original.
+- For workbooks saved in other apps, Folio preserves existing formatting in the file and limits editing to cell values. Dates may appear as serial numbers. Folio blocks unsafe edits to structures such as shared and array formulas. Folio cannot calculate cross-sheet references or named ranges. It blocks structural changes when it cannot adjust references safely.
 
 ## HTML pages
 
@@ -208,7 +234,7 @@ Click the arrow to the left of a folder to show or hide its subfolders. A line c
 
 The menu above the note list offers list, gallery and attachment views, sorting by edit date, creation date or title, sort order and date groups. View settings are saved per vault and folder. By default the most recently edited notes come first.
 
-- Control-click a folder to create a note or subfolder there or to rename it. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent. These choices stay on this Mac.
+- Control-click a folder to create a note, spreadsheet or subfolder there or to rename it. The sidebar shows a new or moved folder while the file operation runs. If the operation fails, the original tree returns. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent. These choices stay on this Mac.
 - In the list or gallery, Command-click to add or remove individual files, Shift-click or use Shift with ↑ or ↓ to select a range, and press ⌘A to select the entire current list. Esc clears a multiple selection.
 - Drag the selection to a folder in the same vault or Control-click a selected item and choose Move to… or Move to Trash. Control-clicking an unselected item acts on that item alone. With the list focused, ⌘⌫ moves the selected files to the Mac’s Trash.
 - Drag a folder onto another folder in the same vault. Drop it on the vault name or All Notes to return it to the top level. You can also Control-click a file or folder and choose Move to, then search for a destination.

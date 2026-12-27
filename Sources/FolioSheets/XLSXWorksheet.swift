@@ -1,5 +1,20 @@
 import Foundation
 
+extension Worksheet {
+  // Swift compares canonically equivalent strings as equal, but the file must keep the entered bytes.
+  func inputChanged(at address: CellAddress) -> Bool {
+    switch (cells[address], originalCells[address]) {
+    case (.none, .none): false
+    case (.some(let input), .some(let original)): !input.utf8.elementsEqual(original.utf8)
+    default: true
+    }
+  }
+
+  var inputsChanged: Bool {
+    cells.count != originalCells.count || cells.keys.contains(where: inputChanged)
+  }
+}
+
 extension XLSXCodec {
   static func isFolioStyles(_ bytes: Data) throws -> Bool {
     let document = try document(bytes)
@@ -9,14 +24,20 @@ extension XLSXCodec {
     return children(styles, "cellStyle").contains { attribute($0, "name") == "Folio" }
   }
 
-  static func readSharedStrings(_ bytes: Data) throws -> [String] {
+  static func readSharedStrings(_ bytes: Data) throws -> (values: [String], rich: Set<Int>) {
     let document = try document(bytes)
     guard let root = document.rootElement(), root.localName == "sst" else {
       throw XLSXError.invalidFile
     }
     let elements = children(root, "si")
     guard elements.count <= maxCells else { throw XLSXError.tooLarge }
-    return elements.map { stringContents($0) }
+    return (
+      elements.map { stringContents($0) },
+      Set(
+        elements.enumerated().compactMap {
+          children($0.element, "r").isEmpty ? nil : $0.offset
+        })
+    )
   }
 
   static func stringContents(_ element: XMLElement) -> String {
@@ -53,14 +74,24 @@ extension XLSXCodec {
     return number / 100
   }
 
-  static func readSheet(_ data: Data, shared: [String]) throws -> Worksheet {
+  static func readSheet(
+    _ data: Data, shared: [String], rich: Set<Int> = [], allowEmptyFormula: Bool = false
+  ) throws -> Worksheet {
     let xml = try document(data)
     guard let root = xml.rootElement(), root.localName == "worksheet",
       let dataElement = first(root, "sheetData")
     else { throw XLSXError.invalidFile }
     var sheet = Worksheet(name: "Sheet1")
+    sheet.hasForeignDrawing = first(root, "drawing") != nil
     var count = 0
     for row in children(dataElement, "row") {
+      if let rawHeight = attribute(row, "ht") {
+        guard let number = attribute(row, "r").flatMap(Int.init),
+          (1...CellAddress.rowCount).contains(number), let height = Double(rawHeight),
+          height.isFinite, (0...409.5).contains(height), sheet.rowHeights[number - 1] == nil
+        else { throw XLSXError.invalidFile }
+        sheet.rowHeights[number - 1] = height / pointsPerPixel
+      }
       for cell in children(row, "c") {
         count += 1
         guard count <= maxCells else { throw XLSXError.tooLarge }
@@ -75,7 +106,9 @@ extension XLSXCodec {
         }
         if let formula = first(cell, "f") {
           let formulaType = attribute(formula, "t") ?? "normal"
-          guard formulaType == "normal", let source = formula.stringValue, !source.isEmpty else {
+          let source = formula.stringValue ?? ""
+          // Older Folio versions could commit "=" as an empty formula on a reference click.
+          guard formulaType == "normal", !source.isEmpty || allowEmptyFormula else {
             throw XLSXError.unsupportedFile
           }
           sheet.cells[address] = "=" + source
@@ -94,6 +127,7 @@ extension XLSXCodec {
             throw XLSXError.invalidFile
           }
           sheet.cells[address] = rawText(shared[index])
+          if rich.contains(index) { sheet.richSharedCells.insert(address) }
         case "inlineStr":
           guard let inline = first(cell, "is") else { throw XLSXError.invalidFile }
           sheet.cells[address] = rawText(stringContents(inline))
@@ -121,6 +155,7 @@ extension XLSXCodec {
     sheet.originalCells = sheet.cells
     sheet.originalStyles = sheet.styles
     sheet.originalColumnWidths = sheet.columnWidths
+    sheet.originalRowHeights = sheet.rowHeights
     return sheet
   }
 
@@ -131,7 +166,17 @@ extension XLSXCodec {
       sheet.columnWidths.allSatisfy({
         (0..<CellAddress.columnCount).contains($0.key) && $0.value.isFinite
           && (0...255).contains($0.value)
+      }),
+      sheet.rowHeights.allSatisfy({
+        (0..<CellAddress.rowCount).contains($0.key) && $0.value.isFinite
+          && (0...409.5).contains($0.value * pointsPerPixel)
       })
+    else { throw XLSXError.unsupportedEdit }
+    let changedHeights = Set(sheet.rowHeights.keys).union(sheet.originalRowHeights.keys).filter {
+      sheet.rowHeights[$0] != sheet.originalRowHeights[$0]
+    }.sorted()
+    guard changedHeights.isEmpty || usesFolioStyles,
+      changedHeights.allSatisfy({ sheet.rowHeights[$0].map { (16...400).contains($0) } ?? true })
     else { throw XLSXError.unsupportedEdit }
     let xml = try document(bytes)
     guard let root = xml.rootElement(), let sheetData = first(root, "sheetData") else {
@@ -140,10 +185,10 @@ extension XLSXCodec {
     let addresses = Set(sheet.cells.keys).union(sheet.originalCells.keys)
       .union(sheet.styles.keys).union(sheet.originalStyles.keys)
     let dirty = addresses.filter {
-      sheet.cells[$0] != sheet.originalCells[$0]
+      sheet.inputChanged(at: $0)
         || (sheet.styles[$0] ?? 0) != (sheet.originalStyles[$0] ?? 0)
     }.sorted()
-    let hasValueChanges = dirty.contains { sheet.cells[$0] != sheet.originalCells[$0] }
+    let hasValueChanges = dirty.contains { sheet.inputChanged(at: $0) }
     let computed = hasValueChanges ? SheetCalculator.calculate(sheet.cells) : [:]
     var rows: [Int: XMLElement] = [:]
     var cells: [CellAddress: XMLElement] = [:]
@@ -160,10 +205,48 @@ extension XLSXCodec {
         cells[address] = cell
       }
     }
+    // Dirty addresses are sorted. Avoid rescanning every preceding row or column on append.
+    func insert(_ element: XMLElement, into parent: XMLElement, before later: (XMLElement) -> Bool)
+    {
+      if parent.childCount > 0, let last = parent.child(at: parent.childCount - 1) as? XMLElement,
+        last.localName == element.localName, !later(last)
+      {
+        parent.addChild(element)
+        return
+      }
+      let index = parent.children?.firstIndex { node in
+        guard let child = node as? XMLElement else { return false }
+        return child.localName == "extLst" || (child.localName == element.localName && later(child))
+      }
+      if let index { parent.insertChild(element, at: index) } else { parent.addChild(element) }
+    }
+    func ensureRow(_ index: Int) -> XMLElement {
+      if let existing = rows[index] { return existing }
+      let row = XMLElement(name: "row")
+      setAttribute(row, "r", String(index + 1))
+      insert(row, into: sheetData) { (attribute($0, "r").flatMap(Int.init) ?? 0) > index + 1 }
+      rows[index] = row
+      return row
+    }
+    var cellCount = cells.count
     for address in dirty {
       let old = cells[address]
+      let valueChanged = sheet.inputChanged(at: address)
+      if !valueChanged, let old {
+        let style = sheet.styles[address] ?? 0
+        if style == 0 {
+          old.removeAttribute(forName: "s")
+        } else {
+          setAttribute(old, "s", String(style))
+        }
+        continue
+      }
       if let old {
-        guard first(old, "extLst") == nil else { throw XLSXError.unsupportedEdit }
+        guard first(old, "extLst") == nil,
+          !sheet.richSharedCells.contains(address),
+          (old.attributes ?? []).allSatisfy({ ["r", "s", "t"].contains($0.name ?? "") }),
+          first(old, "is").map({ children($0, "r").isEmpty }) ?? true
+        else { throw XLSXError.unsupportedEdit }
         if let formula = first(old, "f"), (attribute(formula, "t") ?? "normal") != "normal" {
           throw XLSXError.unsupportedEdit
         }
@@ -171,40 +254,38 @@ extension XLSXCodec {
       let value = sheet.cells[address]
       let style = sheet.styles[address] ?? 0
       if value == nil && style == 0 {
+        if old != nil { cellCount -= 1 }
         old?.detach()
         continue
       }
       let replacement = try cellElement(
         address, raw: value, style: style, calculated: computed[address],
         usesFolioStyles: usesFolioStyles)
-      let row: XMLElement
-      if let existing = rows[address.row] {
-        row = existing
-      } else {
-        row = XMLElement(name: "row")
-        setAttribute(row, "r", String(address.row + 1))
-        let insert =
-          (sheetData.children ?? []).firstIndex {
-            guard let element = $0 as? XMLElement, element.localName == "row",
-              let number = attribute(element, "r").flatMap(Int.init)
-            else { return false }
-            return number > address.row + 1
-          } ?? (sheetData.childCount)
-        sheetData.insertChild(row, at: insert)
-        rows[address.row] = row
-      }
-      if let old, let index = row.children?.firstIndex(where: { $0 === old }) {
+      let row = ensureRow(address.row)
+      if let old {
+        let index = old.index
         old.detach()
         row.insertChild(replacement, at: index)
       } else {
-        let index =
-          (row.children ?? []).firstIndex {
-            guard let element = $0 as? XMLElement, element.localName == "c",
-              let coordinate = attribute(element, "r"), let other = CellAddress(coordinate)
-            else { return false }
-            return other.column > address.column
-          } ?? row.childCount
-        row.insertChild(replacement, at: index)
+        cellCount += 1
+        insert(replacement, into: row) { element in
+          guard let label = attribute(element, "r"), let other = CellAddress(label) else {
+            return false
+          }
+          return other.column > address.column
+        }
+      }
+    }
+    guard cellCount <= maxCells else { throw XLSXError.tooLarge }
+    for index in changedHeights {
+      guard rows[index] != nil || sheet.rowHeights[index] != nil else { continue }
+      let row = ensureRow(index)
+      if let height = sheet.rowHeights[index] {
+        setAttribute(row, "ht", String(height * pointsPerPixel))
+        setAttribute(row, "customHeight", "1")
+      } else {
+        row.removeAttribute(forName: "ht")
+        row.removeAttribute(forName: "customHeight")
       }
     }
     try expandDimension(
@@ -213,11 +294,15 @@ extension XLSXCodec {
         sheet.cells[$0] != nil || (sheet.styles[$0] ?? 0) != 0
       })
     if hasValueChanges {
-      let changed = Set(dirty)
-      for (address, raw) in sheet.cells where raw.hasPrefix("=") && !changed.contains(address) {
+      let previous = usesFolioStyles ? nil : SheetCalculator.calculate(sheet.originalCells)
+      for (address, raw) in sheet.cells
+      where raw.hasPrefix("=")
+        && !sheet.inputChanged(at: address)
+      {
         guard let old = cells[address], let formula = first(old, "f"),
           (attribute(formula, "t") ?? "normal") == "normal", let value = computed[address]
         else { continue }
+        if let previous, previous[address] == value { continue }
         updateCachedValue(old, value: value)
       }
     }
@@ -245,9 +330,16 @@ extension XLSXCodec {
       setAttribute(cell, "t", "b")
       text = boolean ? "1" : "0"
     case .text(let string):
-      if attribute(cell, "t") == "str", first(cell, "v")?.stringValue == string { return }
+      if attribute(cell, "t") == "str",
+        first(cell, "v")?.stringValue?.utf8.elementsEqual(string.utf8) == true
+      {
+        return
+      }
       setAttribute(cell, "t", "str")
       text = string
+    case .error(let error) where ["#DIV/0!", "#REF!", "#NUM!"].contains(error):
+      setAttribute(cell, "t", "e")
+      text = error
     default: return
     }
     if let valueNode = first(cell, "v") {
@@ -294,17 +386,7 @@ extension XLSXCodec {
   ) throws -> XMLElement {
     let element = XMLElement(name: "c")
     setAttribute(element, "r", address.description)
-    var outputStyle = style
-    if usesFolioStyles, let raw, !raw.hasPrefix("'"), numericPercent(raw) != nil,
-      (0..<SheetFormat.count).contains(style)
-    {
-      var format = SheetFormat(index: style)
-      if format.number == .automatic {
-        format.number = .percent
-        outputStyle = format.index
-      }
-    }
-    if outputStyle != 0 { setAttribute(element, "s", String(outputStyle)) }
+    if style != 0 { setAttribute(element, "s", String(style)) }
     guard let raw else { return element }
     guard raw.utf16.count <= 32_767,
       !raw.unicodeScalars.contains(where: {
@@ -312,6 +394,7 @@ extension XLSXCodec {
       })
     else { throw XLSXError.unsupportedEdit }
     if raw.hasPrefix("=") {
+      guard !FormulaReferences.isIncomplete(raw) else { throw XLSXError.unsupportedEdit }
       element.addChild(XMLElement(name: "f", stringValue: String(raw.dropFirst())))
       if case .number(let number) = calculated, number.isFinite {
         element.addChild(XMLElement(name: "v", stringValue: String(number)))
@@ -321,6 +404,11 @@ extension XLSXCodec {
       } else if case .text(let text) = calculated {
         setAttribute(element, "t", "str")
         element.addChild(XMLElement(name: "v", stringValue: text))
+      } else if case .error(let error) = calculated,
+        ["#DIV/0!", "#REF!", "#NUM!"].contains(error)
+      {
+        setAttribute(element, "t", "e")
+        element.addChild(XMLElement(name: "v", stringValue: error))
       }
     } else if !raw.hasPrefix("'"), let value = numericPercent(raw) {
       element.addChild(XMLElement(name: "v", stringValue: String(value)))

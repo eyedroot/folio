@@ -155,15 +155,27 @@ extension AppDelegate: NSMenuItemValidation {
       }
       return event
     }
+    if event.keyCode == 118,
+      event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]),
+      workspace.spreadsheet?.grid?.toggleReferenceLock() == true
+    {
+      return nil
+    }
     if event.keyCode == 53, workspace.exitFocusModeIfPossible() { return nil }
     if let delta = listMove(event) {
       workspace.moveListSelection(delta, extending: event.modifierFlags.contains(.shift))
       return nil
     }
     guard let key = Shortcut(event: event),
-      let action = preferences.action(for: key, formatting: selectsFormattable),
+      let action = preferences.action(
+        for: key, formatting: selectsFormattable, spreadsheet: workspace.spreadsheet != nil),
       enabled(action)
     else { return event }
+    if [.pdfZoomIn, .pdfZoomOut].contains(action),
+      (event.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
+    {
+      return event
+    }
     if !event.isARepeat { workspace.perform(action) }
     return nil
   }
@@ -194,6 +206,17 @@ extension AppDelegate: NSMenuItemValidation {
       return !workspace.switching
     }
     guard workspace.session != nil else { return false }
+    if [.pdfZoomIn, .pdfZoomOut].contains(action) {
+      return workspace.pdf?.canZoom == true && !workspace.switching
+        && (mainWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true
+    }
+    if action == .absoluteReference {
+      return !workspace.switching && workspace.spreadsheet?.grid?.canToggleReferenceLock == true
+    }
+    if action == .cellFormat {
+      return !workspace.switching && workspace.spreadsheet?.supportsFormatting == true
+        && (mainWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true
+    }
     if action == .history {
       return workspace.current != nil && workspace.page == nil && workspace.preview == nil
         && !workspace.switching
@@ -208,7 +231,10 @@ extension AppDelegate: NSMenuItemValidation {
     if action == .pin { return workspace.current != nil }
     if let sheet = workspace.spreadsheet {
       if action == .save { return !workspace.switching }
-      if action == .bold || action == .italic { return sheet.supportsFormatting }
+      if action == .bold || action == .italic {
+        return sheet.supportsFormatting && sheet.selectedDrawingID == nil
+          && sheet.grid?.activeText?.hasMarkedText() != true
+      }
     }
     if action.editorAction != nil || [.save, .preview, .source].contains(action) {
       return workspace.session?.isOpen == true
@@ -311,8 +337,12 @@ extension AppDelegate: NSMenuItemValidation {
     add(format, [.bold, .italic, .strike, .highlight, .link, .checkbox, .indent, .outdent])
     format.addItem(.separator())
     add(format, [.paragraph, .h1, .h2, .h3, .h4, .h5, .h6])
+    format.addItem(.separator())
+    add(format, [.cellFormat, .absoluteReference])
     let view = menu(L("View"))
     add(view, [.quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source])
+    view.addItem(.separator())
+    add(view, [.pdfZoomIn, .pdfZoomOut])
     view.addItem(.separator())
     view.addItem(
       withTitle: L("Full Screen"), action: #selector(NSWindow.toggleFullScreen(_:)),

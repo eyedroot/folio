@@ -14,9 +14,11 @@ struct NoteListItem<Content: View>: View {
   @State private var original: NoteSummary?
   @FocusState private var focused: Bool
 
+  private var editingCurrentNote: Bool { edit != nil && original?.path == note.path }
+
   var body: some View {
     Group {
-      if edit == nil {
+      if !editingCurrentNote {
         Button {
           model.selectFromList(note.path)
         } label: {
@@ -29,7 +31,7 @@ struct NoteListItem<Content: View>: View {
       }
     }
     .contextMenu {
-      if edit == nil, let item = model.activeVault {
+      if !editingCurrentNote, let item = model.activeVault {
         let count = model.isSelectedInList(note.path) ? max(1, model.listSelectionCount) : 1
         if count == 1 {
           Button(
@@ -84,6 +86,11 @@ struct NoteListItem<Content: View>: View {
         editingVault = nil
       }
     }
+    .onChange(of: note.path) { _, _ in
+      edit = nil
+      editingVault = nil
+      original = nil
+    }
     .onChange(of: model.activeVault?.id) { _, _ in
       edit = nil
       editingVault = nil
@@ -91,7 +98,7 @@ struct NoteListItem<Content: View>: View {
   }
 
   @ViewBuilder private var title: some View {
-    if edit != nil {
+    if editingCurrentNote {
       TextField(edit == .title ? L("Change Title") : L("Rename File"), text: $value)
         .textFieldStyle(.roundedBorder)
         .task {

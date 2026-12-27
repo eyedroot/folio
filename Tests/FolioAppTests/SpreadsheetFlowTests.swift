@@ -81,4 +81,39 @@ import XCTest
       try FileManager.default.contentsOfDirectory(atPath: root.appending(path: "회계").path).sorted(),
       ["회계/12월.md", "회계/budget.xlsx"].map { ($0 as NSString).lastPathComponent }.sorted())
   }
+
+  func testFolderCreationActionTargetsTheChosenVaultAndFolder() async throws {
+    let domain = "FolioSheetCreate." + UUID().uuidString
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    let base = FileManager.default.temporaryDirectory.appending(path: domain)
+    let firstRoot = base.appending(path: "첫째")
+    let secondRoot = base.appending(path: "둘째")
+    let model = Workspace(
+      preferences: Preferences(defaults: defaults), support: base, isolated: true)
+    defer {
+      model.tearDown()
+      defaults.removePersistentDomain(forName: domain)
+      try? FileManager.default.removeItem(at: base)
+    }
+    try FileManager.default.createDirectory(
+      at: firstRoot.appending(path: "회계"), withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: secondRoot, withIntermediateDirectories: true)
+    await model.connect(firstRoot)
+    let first = try XCTUnwrap(model.activeVault)
+    await model.connect(secondRoot)
+    try await wait { !model.indexing && !model.switching }
+
+    await model.createHere(.workbook, in: first, path: "회계")
+    XCTAssertTrue(model.activeVault === first)
+    XCTAssertEqual(model.filter, .folder("회계"))
+    XCTAssertTrue(model.showWorkbookName)
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: firstRoot.appending(path: "회계/예산.xlsx").path))
+    await model.createWorkbook(named: "예산")
+    XCTAssertEqual(model.current, "회계/예산.xlsx")
+    XCTAssertTrue(
+      FileManager.default.fileExists(atPath: firstRoot.appending(path: "회계/예산.xlsx").path))
+    XCTAssertFalse(
+      FileManager.default.fileExists(atPath: secondRoot.appending(path: "예산.xlsx").path))
+  }
 }

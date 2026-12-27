@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio 아이콘"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Folio는 Markdown 메모와 Excel 통합 문서(<code>.xlsx</code>)를 한곳에서 편집하는 macOS 앱입니다.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio 다운로드</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio 다운로드</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · 한국어 · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ Mac에서 메모를 보관하는 폴더를 열면 됩니다. Obsidian 보관함�
 
 ## Excel 통합 문서(`.xlsx`)
 
-`⇧⌘N`으로 새 통합 문서를 만들거나 메모 목록에서 `.xlsx` 파일을 열어 보세요. 아래 분기 예산표의 `E8` 셀은 `=SUM(E2:E7)` 수식으로 6개 항목의 지출을 합산합니다. 지출액을 바꾸면 합계와 항목별 비율도 달라집니다.
+연필 메뉴에서 Markdown 메모와 Excel 통합 문서 중 하나를 선택할 수 있습니다. `⇧⌘N`으로 새 통합 문서를 만들거나 메모 목록에서 `.xlsx` 파일을 열어 보세요. 아래 분기 예산표의 `E8` 셀은 `=SUM(E2:E7)` 수식으로 6개 항목의 지출을 합산합니다. 지출액을 바꾸면 합계와 항목별 비율도 달라집니다.
 
 ![Folio에서 연 Q4 Budget.xlsx의 E8 셀과 수식 입력줄, 계산된 합계](../../Docs/Images/spreadsheet.png)
 
-[예제 통합 문서 다운로드 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[예제 통합 문서 다운로드 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Folio에서 만든 통합 문서에는 시트를 추가하고 열 너비와 셀 서식을 지정할 수 있습니다. `SUM`, `AVERAGE`, `IF` 같은 수식을 계산하며 저장한 파일은 Excel과 Numbers에서도 열립니다.
+Folio에서 만든 통합 문서에는 시트를 추가하고 열 너비와 셀 서식을 지정할 수 있습니다. `SUM`, `AVERAGE`, `IF` 같은 수식을 계산하며 저장한 파일은 Excel과 Numbers에서도 열립니다. 범위를 선택하고 `⌘1`을 누르면 셀 서식을 바꿀 수 있습니다. ‘삽입’ → ‘차트’에서 선택한 데이터를 차트로 만들 수 있습니다.
 
 다른 앱에서 저장한 통합 문서는 원래 서식을 파일에 보존하고 셀 값만 편집할 수 있습니다. 공유 수식이나 배열 수식이 있어 원본이 손상될 수 있는 경우에는 저장을 차단합니다.
 
@@ -33,7 +33,7 @@ Folio에서 만든 통합 문서에는 시트를 추가하고 열 너비와 셀 
 | CSV | `.csv` | 행과 열로 나눠 봅니다. 수식은 계산하지 않고 문자로 표시합니다. |
 | Excel 97–2003 | `.xls` | macOS 훑어보기로 통합 문서를 봅니다. |
 
-Markdown 메모는 Folio에서 열립니다. [**설정 → 파일 열기**](../../Docs/Images/file-opening.png)에서 나머지 7개 확장자별로 Folio와 Mac의 기본 앱 중 하나를 선택할 수 있습니다. Markdown과 XLSX는 편집할 수 있고 나머지는 읽기 전용입니다. 한 번만 다른 앱에서 열려면 목록에서 파일을 우클릭하세요.
+Markdown 메모는 Folio에서 열립니다. [**설정 → 파일 열기**](../../Docs/Images/file-opening.png)에서 나머지 6개 형식별로 Folio와 Mac의 기본 앱 중 하나를 선택할 수 있습니다. `.html`과 `.htm`은 HTML로 묶어 설정합니다. Markdown과 XLSX는 편집할 수 있고 나머지는 읽기 전용입니다. 한 번만 다른 앱에서 열려면 목록에서 파일을 우클릭하세요.
 
 ## 주요 기능
 

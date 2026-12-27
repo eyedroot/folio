@@ -7,7 +7,7 @@ import XCTest
 @testable import FolioApp
 
 @MainActor final class FileOpeningSettingsTests: XCTestCase {
-  func testFileOpeningChoicesPersistPerExtensionAndReset() throws {
+  func testFileOpeningChoicesPersistPerKindAndReset() throws {
     let domain = "FolioFileOpening." + UUID().uuidString
     let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
     defer { defaults.removePersistentDomain(forName: domain) }
@@ -28,15 +28,28 @@ import XCTest
     prefs.setOpensExternally(true, forExtension: "JSON")
     let restored = Preferences(defaults: defaults)
     XCTAssertTrue(restored.opensExternally("folder/file.HTML"))
-    XCTAssertFalse(restored.opensExternally("folder/file.htm"))
+    XCTAssertTrue(restored.opensExternally("folder/file.htm"))
     XCTAssertTrue(restored.opensExternally("folder/file.json"))
     XCTAssertFalse(restored.opensExternally("folder/file.csv"))
     XCTAssertEqual(defaults.stringArray(forKey: "externalFileExtensions"), ["html", "json"])
-    restored.setOpensExternally(false, forExtension: "html")
+    restored.setOpensExternally(false, forExtension: "htm")
+    XCTAssertFalse(restored.opensExternally("file.htm"))
     XCTAssertFalse(restored.opensExternally("file.html"))
     XCTAssertTrue(restored.opensExternally("file.json"))
     restored.resetFileOpening()
     XCTAssertFalse(Preferences(defaults: defaults).opensExternally("file.json"))
+  }
+
+  func testOlderHTMPreferenceAppliesToBothWebPageExtensions() throws {
+    let domain = "FolioWebOpening." + UUID().uuidString
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    defaults.set(["htm"], forKey: "externalFileExtensions")
+    let prefs = Preferences(defaults: defaults)
+    XCTAssertTrue(prefs.opensExternally("페이지.htm"))
+    XCTAssertTrue(prefs.opensExternally("페이지.HTML"))
+    prefs.setOpensExternally(false, forExtension: "html")
+    XCTAssertFalse(Preferences(defaults: defaults).opensExternally("페이지.HTM"))
   }
 
   func testFileOpeningSettingsRenderInBothAppearances() async throws {

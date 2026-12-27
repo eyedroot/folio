@@ -43,7 +43,7 @@ struct SheetGrid: NSViewRepresentable {
   let rows: SheetGridHeader
   let corner = NSView()
   private var knownRevision = -1
-  private var knownSheet = -1
+  private var knownSheet: UUID?
   private var knownFocus = -1
   private var knownSelection: CellAddress?
   private var columnExtent = SheetGridMetrics.minimumColumns
@@ -67,6 +67,12 @@ struct SheetGrid: NSViewRepresentable {
     addSubview(rows)
     addSubview(corner)
     corner.wantsLayer = true
+    let selectAll = NSClickGestureRecognizer(target: self, action: #selector(selectAllCells))
+    corner.addGestureRecognizer(selectAll)
+    corner.toolTip = L("Select All")
+    corner.setAccessibilityElement(true)
+    corner.setAccessibilityRole(.button)
+    corner.setAccessibilityLabel(L("Select All"))
     NotificationCenter.default.addObserver(
       self, selector: #selector(didScroll), name: NSView.boundsDidChangeNotification,
       object: scroll.contentView)
@@ -85,6 +91,12 @@ struct SheetGrid: NSViewRepresentable {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     colorCorner()
+  }
+
+  @objc private func selectAllCells() {
+    guard grid.activeText?.hasMarkedText() != true else { return }
+    window?.makeFirstResponder(grid)
+    grid.selectAll(nil)
   }
 
   private func colorCorner() {
@@ -111,9 +123,11 @@ struct SheetGrid: NSViewRepresentable {
   ) {
     grid.session = session
     grid.accent = accent
-    if knownSheet != sheetIndex {
+    let changingSheet = knownSheet != session.sheet.id
+    if changingSheet {
       grid.endEditingForSheetChange()
-      knownSheet = sheetIndex
+      knownSheet = session.sheet.id
+      knownSelection = nil
       knownRevision = -1
       columnExtent = SheetGridMetrics.minimumColumns
       rowExtent = SheetGridMetrics.minimumRows
@@ -122,8 +136,9 @@ struct SheetGrid: NSViewRepresentable {
     }
     if knownRevision != revision {
       knownRevision = revision
-      let usedColumn = session.sheet.cells.keys.lazy.map(\.column).max() ?? 0
-      let usedRow = session.sheet.cells.keys.lazy.map(\.row).max() ?? 0
+      let used = session.lastUsedCell
+      let usedColumn = max(used.column, session.sheet.columnWidths.keys.max() ?? 0)
+      let usedRow = max(used.row, session.sheet.rowHeights.keys.max() ?? 0)
       columnExtent = max(
         columnExtent, SheetGridMetrics.columnCount(used: usedColumn, selected: selection.column))
       rowExtent = max(rowExtent, SheetGridMetrics.rowCount(used: usedRow, selected: selection.row))
@@ -139,37 +154,74 @@ struct SheetGrid: NSViewRepresentable {
     }
     grid.needsDisplay = true
     grid.updateEditorFrame()
+    grid.updateAccessibilitySelection()
     updateHeaders()
     if knownSelection != selection {
       knownSelection = selection
-      grid.revealSelection()
+      if changingSheet, let origin = session.scrollOrigin {
+        let clip = scroll.contentView
+        let proposed = NSRect(origin: origin, size: clip.bounds.size)
+        clip.scroll(to: clip.constrainBoundsRect(proposed).origin)
+        scroll.reflectScrolledClipView(clip)
+      } else {
+        grid.revealSelection()
+      }
     }
     if knownFocus == -1, !session.focusesOnOpen { knownFocus = focus }
     if knownFocus != focus {
       knownFocus = focus
       DispatchQueue.main.async { [weak self] in
-        guard let self, let window = self.window else { return }
+        guard let self, let window = self.window, self.grid.activeText == nil else { return }
         window.makeFirstResponder(self.grid)
       }
     }
   }
 
   func selectionChanged() {
+    grid.updateAccessibilitySelection()
     grid.needsDisplay = true
     updateHeaders()
+  }
+
+  func revealReference(_ address: CellAddress) {
+    if address.column >= columnExtent || address.row >= rowExtent {
+      columnExtent = max(
+        columnExtent, SheetGridMetrics.columnCount(used: 0, selected: address.column))
+      rowExtent = max(rowExtent, SheetGridMetrics.rowCount(used: 0, selected: address.row))
+      rebuildMetrics()
+    }
+    grid.scrollToVisible(grid.metrics.cellRect(address))
   }
 
   func previewColumn(_ column: Int, width: Double) {
     rebuildMetrics(preview: [column: width])
   }
 
-  private func rebuildMetrics(preview: [Int: Double] = [:]) {
+  func previewRow(_ row: Int, height: Double) {
+    rebuildMetrics(rowPreview: [row: height])
+  }
+
+  private func rebuildMetrics(preview: [Int: Double] = [:], rowPreview: [Int: Double] = [:]) {
     let widths = grid.session.sheet.columnWidths.merging(preview) { $1 }
-    let metrics = SheetGridMetrics(
-      columnCount: columnExtent, rowCount: rowExtent, columnWidths: widths)
+    let heights = grid.session.sheet.rowHeights.merging(rowPreview) { $1 }
+    var metrics = SheetGridMetrics(
+      columnCount: columnExtent, rowCount: rowExtent, columnWidths: widths, rowHeights: heights)
+    if !grid.session.sheet.drawings.isEmpty {
+      let right = grid.session.sheet.drawings.map(\.frame.maxX).max() ?? 0
+      let bottom = grid.session.sheet.drawings.map(\.frame.maxY).max() ?? 0
+      if right > metrics.width || bottom > metrics.height {
+        columnExtent = min(
+          CellAddress.columnCount, columnExtent + Int(ceil(max(0, right - metrics.width) / 46)))
+        rowExtent = min(
+          CellAddress.rowCount, rowExtent + Int(ceil(max(0, bottom - metrics.height) / 16)))
+        metrics = SheetGridMetrics(
+          columnCount: columnExtent, rowCount: rowExtent, columnWidths: widths, rowHeights: heights)
+      }
+    }
     grid.metrics = metrics
     grid.frame.size = NSSize(width: metrics.width, height: metrics.height)
     grid.updateEditorFrame()
+    grid.updateAccessibilitySelection()
     updateHeaders()
   }
 

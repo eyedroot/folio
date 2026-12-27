@@ -82,6 +82,101 @@ import XCTest
     XCTAssertTrue(saved)
   }
 
+  private func point(
+    _ grid: SheetGridDocument, at start: String, to end: String? = nil,
+    modifiers: NSEvent.ModifierFlags = []
+  ) throws {
+    let window = try XCTUnwrap(grid.window)
+    @MainActor func event(_ type: NSEvent.EventType, _ label: String) throws -> NSEvent {
+      let cell = grid.metrics.cellRect(try XCTUnwrap(CellAddress(label)))
+      let location = grid.convert(NSPoint(x: cell.midX, y: cell.midY), to: nil)
+      return try XCTUnwrap(
+        NSEvent.mouseEvent(
+          with: type, location: location, modifierFlags: modifiers,
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+          context: nil, eventNumber: 0, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1))
+    }
+    window.postEvent(try event(.leftMouseUp, end ?? start), atStart: true)
+    if let end { window.postEvent(try event(.leftMouseDragged, end), atStart: true) }
+    grid.mouseDown(with: try event(.leftMouseDown, start))
+  }
+
+  func testInlineFormulaPicksCellsWithoutChangingDestinationOrCommittingEarly() async throws {
+    try await withGrid { container, session, window in
+      let grid = container.grid
+      session.paste("1\t2\t3")
+      let d1 = try XCTUnwrap(CellAddress("D1"))
+      session.select(d1)
+      grid.keyDown(with: self.key(24, characters: "="))
+      let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+      XCTAssertEqual(editor.string, "=")
+      let before = session.revision
+      try self.point(grid, at: "A1")
+      XCTAssertTrue(window.firstResponder === editor)
+      XCTAssertEqual(session.formula, "=A1")
+      XCTAssertEqual(session.selectionLabel, "D1")
+      XCTAssertEqual(session.revision, before)
+      XCTAssertNil(session.sheet.cells[d1])
+      guard window.firstResponder === editor else { return }
+      editor.insertText("+(", replacementRange: editor.selectedRange())
+      try self.point(grid, at: "B1")
+      editor.insertText("*", replacementRange: editor.selectedRange())
+      try self.point(grid, at: "C1")
+      editor.insertText(")", replacementRange: editor.selectedRange())
+      XCTAssertEqual(editor.string, "=A1+(B1*C1)")
+      editor.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+      XCTAssertEqual(session.values[d1], .number(7))
+      XCTAssertEqual(session.selectionLabel, "D2")
+      XCTAssertTrue(window.firstResponder === grid)
+      session.undo.undo()
+      XCTAssertNil(session.sheet.cells[d1])
+      XCTAssertEqual(session.sheet.cells[CellAddress("A1")!], "1")
+      session.undo.redo()
+      let saved = await session.flush()
+      XCTAssertTrue(saved)
+      let reopened = try await SpreadsheetSession.open(vault: session.vault, path: session.path)
+      XCTAssertEqual(reopened.sheet.cells[d1], "=A1+(B1*C1)")
+      XCTAssertEqual(reopened.values[d1], .number(7))
+    }
+  }
+
+  func testDragAndReplacePickedRangeThenEscapeLeavesOriginalCell() async throws {
+    try await withGrid { container, session, window in
+      session.select(CellAddress("D1")!)
+      session.formula = "8"
+      session.commitFormula()
+      let before = session.revision
+      container.grid.beginEditing(replace: true)
+      let text = try XCTUnwrap(window.firstResponder as? NSTextView)
+      text.insertText("=(", replacementRange: text.selectedRange())
+      try self.point(container.grid, at: "A1")
+      XCTAssertEqual(session.formula, "=(A1")
+      guard window.firstResponder === text else { return XCTFail("Reference click lost focus") }
+      try self.point(container.grid, at: "B1")
+      XCTAssertEqual(text.string, "=(B1")
+      text.insertText("+SUM(", replacementRange: text.selectedRange())
+      try self.point(container.grid, at: "C3", to: "A2")
+      XCTAssertEqual(text.string, "=(B1+SUM(A2:C3")
+      text.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+      XCTAssertEqual(session.selectionLabel, "D1")
+      XCTAssertEqual(session.formula, "8")
+      XCTAssertEqual(session.revision, before)
+      XCTAssertTrue(window.firstResponder === container.grid)
+    }
+  }
+
+  func testClickAfterPlainTextCommitsAndSelectsDestination() async throws {
+    try await withGrid { container, session, window in
+      container.grid.beginEditing(replace: true)
+      let editor = try XCTUnwrap(window.firstResponder as? NSTextView)
+      editor.insertText("메모 = 값", replacementRange: editor.selectedRange())
+      try self.point(container.grid, at: "C3")
+      XCTAssertEqual(session.selectionLabel, "C3")
+      XCTAssertEqual(session.sheet.cells[CellAddress("A1")!], "메모 = 값")
+      XCTAssertTrue(window.firstResponder === container.grid)
+    }
+  }
+
   func testKeyboardMovementAndRangeSelection() async throws {
     try await withGrid { grid, session, _ in
       grid.grid.keyDown(with: self.key(124))

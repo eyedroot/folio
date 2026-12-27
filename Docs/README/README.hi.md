@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio आइकन"></p>
 <h1 align="center">Folio</h1>
 <p align="center">एक नेटिव macOS ऐप में Markdown नोट्स लिखें और Excel वर्कबुक (<code>.xlsx</code>) संपादित करें।</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio डाउनलोड करें</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio डाउनलोड करें</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · हिन्दी</p>
 
@@ -11,13 +11,13 @@ Mac के किसी फ़ोल्डर को Folio वॉल्ट क�
 
 ## Excel वर्कबुक (`.xlsx`)
 
-वर्कबुक बनाने के लिए `⇧⌘N` दबाएँ या नोट्स की उसी सूची से `.xlsx` फ़ाइल खोलें। इस तिमाही बजट में सेल `E8`, `=SUM(E2:E7)` से छह श्रेणियों को जोड़ता है। खर्च बदलने पर कुल और प्रतिशत अपडेट होते हैं।
+पेंसिल मेन्यू में Markdown नोट या Excel वर्कबुक चुनें। वर्कबुक बनाने के लिए `⇧⌘N` दबाएँ या नोट्स की उसी सूची से `.xlsx` फ़ाइल खोलें। इस तिमाही बजट में सेल `E8`, `=SUM(E2:E7)` से छह श्रेणियों को जोड़ता है। खर्च बदलने पर कुल और प्रतिशत अपडेट होते हैं।
 
 ![Folio में Q4 Budget.xlsx, जिसमें E8 का फ़ॉर्मूला और गणना किया गया कुल दिखता है](../../Docs/Images/spreadsheet.png)
 
-[नमूना कार्यपुस्तिका डाउनलोड करें (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[नमूना कार्यपुस्तिका डाउनलोड करें (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Folio में बनाई गई वर्कबुक में शीट जोड़ें, कॉलम की चौड़ाई बदलें, सेल फ़ॉर्मैट करें और `SUM`, `AVERAGE` तथा `IF` जैसे फ़ॉर्मूले गणना करें। फ़ाइलें Excel और Numbers में भी खुलती हैं।
+Folio में बनाई गई वर्कबुक में शीट जोड़ें, कॉलम की चौड़ाई बदलें, सेल फ़ॉर्मैट करें और `SUM`, `AVERAGE` तथा `IF` जैसे फ़ॉर्मूले गणना करें। फ़ाइलें Excel और Numbers में भी खुलती हैं। सेल की रेंज चुनकर उसे फ़ॉर्मैट करने के लिए `⌘1` दबाएँ या चार्ट बनाने के लिए डालें → चार्ट चुनें।
 
 अन्य ऐप में सहेजी गई वर्कबुक के लिए Folio फ़ाइल में मूल फ़ॉर्मैट रखता है और संपादन केवल सेल के मानों तक सीमित करता है। असुरक्षित सेव रोक दिए जाते हैं, जिनमें साझा या ऐरे फ़ॉर्मूले वाली वर्कबुक में बदलाव भी शामिल हैं।
 
@@ -33,7 +33,7 @@ Folio में बनाई गई वर्कबुक में शीट �
 | CSV | `.csv` | पंक्तियाँ और कॉलम देखें। फ़ॉर्मूला टेक्स्ट के रूप में रहते हैं। |
 | Excel 97–2003 | `.xls` | macOS Quick Look से वर्कबुक का पूर्वावलोकन देखें। |
 
-Markdown नोट्स Folio में खुलते हैं। [**सेटिंग → फ़ाइल खोलना**](../../Docs/Images/file-opening.png) में बाकी 7 एक्सटेंशन के लिए Folio या Mac का डिफ़ॉल्ट ऐप चुनें। केवल Markdown और XLSX में संपादन संभव है। एक बार दूसरे ऐप का उपयोग करने के लिए फ़ाइल पर राइट-क्लिक करें।
+Markdown नोट्स Folio में खुलते हैं। [**सेटिंग → फ़ाइल खोलना**](../../Docs/Images/file-opening.png) में बाकी 6 फ़ाइल प्रकारों (HTML में .html और .htm दोनों शामिल हैं) के लिए Folio या Mac का डिफ़ॉल्ट ऐप चुनें। केवल Markdown और XLSX में संपादन संभव है। एक बार दूसरे ऐप का उपयोग करने के लिए फ़ाइल पर राइट-क्लिक करें।
 
 ## मुख्य विशेषताएँ
 

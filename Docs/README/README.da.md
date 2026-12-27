@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio-symbol"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Skriv Markdown-noter og rediger Excel-projektmapper (<code>.xlsx</code>) i én indbygget macOS-app.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Download Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Download Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · Dansk · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@
 
 ## Excel-projektmapper (`.xlsx`)
 
-Tryk på `⇧⌘N` for at oprette en projektmappe, eller åbn en `.xlsx`-fil fra samme liste som dine noter. I dette kvartalsbudget summerer celle `E8` seks kategorier med `=SUM(E2:E7)`. Når du ændrer en udgift, opdateres summen og procenterne.
+Vælg en Markdown-note eller en Excel-projektmappe i menuen med blyanten. Tryk på `⇧⌘N` for at oprette en projektmappe, eller åbn en `.xlsx`-fil fra samme liste som dine noter. I dette kvartalsbudget summerer celle `E8` seks kategorier med `=SUM(E2:E7)`. Når du ændrer en udgift, opdateres summen og procenterne.
 
 ![Q4 Budget.xlsx i Folio med formlen for E8 og den beregnede sum](../../Docs/Images/spreadsheet.png)
 
-[Hent eksempelprojektmappen (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[Hent eksempelprojektmappen (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-I projektmapper oprettet i Folio kan du tilføje ark, ændre kolonnebredder, formatere celler og beregne formler som `SUM`, `AVERAGE` og `IF`. Filerne kan også åbnes i Excel og Numbers.
+I projektmapper oprettet i Folio kan du tilføje ark, ændre kolonnebredder, formatere celler og beregne formler som `SUM`, `AVERAGE` og `IF`. Filerne kan også åbnes i Excel og Numbers. Markér et område, og tryk på `⌘1` for at formatere det, eller vælg Indsæt → Diagram for at vise dataene i et diagram.
 
 For projektmapper gemt af andre apps bevarer Folio den oprindelige formatering i filen og begrænser redigering til celleværdier. Folio blokerer usikker arkivering, herunder ændringer i projektmapper med delte formler eller matrixformler.
 
@@ -33,7 +33,7 @@ For projektmapper gemt af andre apps bevarer Folio den oprindelige formatering i
 | CSV | `.csv` | Vis rækker og kolonner. Formler forbliver tekst. |
 | Excel 97–2003 | `.xls` | Se en forhåndsvisning af projektmappen med macOS Quick Look. |
 
-Markdown-noter åbnes i Folio. I [**Indstillinger → Åbning af arkiver**](../../Docs/Images/file-opening.png) kan du vælge Folio eller Mac’ens standardapp for de øvrige 7 filendelser. Kun Markdown og XLSX kan redigeres. Højreklik på en fil for at bruge den anden app én gang.
+Markdown-noter åbnes i Folio. I [**Indstillinger → Åbning af arkiver**](../../Docs/Images/file-opening.png) kan du vælge Folio eller Mac’ens standardapp for de øvrige 6 filtyper (HTML omfatter .html og .htm). Kun Markdown og XLSX kan redigeres. Højreklik på en fil for at bruge den anden app én gang.
 
 ## Højdepunkter
 

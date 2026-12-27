@@ -106,17 +106,19 @@ struct FileOpeningSettings: View {
       }
       Button(L("Reset to Defaults")) { prefs.resetFileOpening() }
         .disabled(
-          !Preferences.configurableKinds.flatMap(\.extensions).contains {
-            prefs.opensExternally("file." + $0)
+          !Preferences.configurableKinds.contains {
+            prefs.opensExternally("file." + $0.primaryExtension)
           })
     }.formStyle(.grouped).scrollContentBackground(.hidden)
   }
 
   private func rows(for kinds: [VaultFileKind]) -> some View {
-    ForEach(kinds.flatMap(\.extensions), id: \.self) { ext in
+    ForEach(kinds, id: \.self) { kind in
+      let ext = kind.primaryExtension
+      let suffixes = kind.extensions.map { "." + $0 }.joined(separator: ", ")
       let path = "file." + ext
       let name: String =
-        switch path.vaultFileKind {
+        switch kind {
         case .markdown: "Markdown"
         case .workbook: "Excel"
         case .xls: "Excel 97–2003"
@@ -135,10 +137,10 @@ struct FileOpeningSettings: View {
           Image(systemName: path.documentSymbol).foregroundStyle(prefs.tint)
             .frame(width: 18).accessibilityHidden(true)
           Text(verbatim: name)
-          Text(verbatim: "." + ext).foregroundStyle(.secondary)
+          Text(verbatim: suffixes).foregroundStyle(.secondary)
         }
       }
-      .accessibilityLabel(Text(verbatim: name + " ." + ext))
+      .accessibilityLabel(Text(verbatim: name + " " + suffixes))
     }
   }
 }
@@ -276,7 +278,10 @@ private struct ShortcutSettings: View {
     ),
     (
       L("View and Navigate"),
-      [.quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source]
+      [
+        .quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source,
+        .pdfZoomIn, .pdfZoomOut,
+      ]
     ),
     (
       L("Edit"),
@@ -285,6 +290,7 @@ private struct ShortcutSettings: View {
         .outdent,
       ]
     ),
+    (L("Spreadsheet"), [.cellFormat, .absoluteReference]),
     (L("Paragraph"), [.paragraph, .h1, .h2, .h3, .h4, .h5, .h6]),
   ]
 

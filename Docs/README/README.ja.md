@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folioのアイコン"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Markdownメモの作成とExcelブック（<code>.xlsx</code>）の編集ができるmacOSネイティブアプリ。</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folioをダウンロード</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.2">v0.1.2</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folioをダウンロード</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.3">v0.1.3</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · 日本語 · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -11,13 +11,13 @@ MacのフォルダをFolioの保管庫として開きます。Obsidianの保管�
 
 ## Excelブック (`.xlsx`)
 
-`⇧⌘N`でブックを作成するか、メモと同じ一覧から`.xlsx`ファイルを開きます。この四半期予算では、セル`E8`が`=SUM(E2:E7)`で6項目を合計します。支出を変更すると合計と割合も更新されます。
+鉛筆のメニューからMarkdownメモまたはExcelブックを選べます。`⇧⌘N`でブックを作成するか、メモと同じ一覧から`.xlsx`ファイルを開きます。この四半期予算では、セル`E8`が`=SUM(E2:E7)`で6項目を合計します。支出を変更すると合計と割合も更新されます。
 
 ![Folioで開いたQ4 Budget.xlsxのE8の数式と計算された合計](../../Docs/Images/spreadsheet.png)
 
-[サンプルのブックをダウンロード (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.2/Q4-Budget.xlsx)
+[サンプルのブックをダウンロード (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.3/Q4-Budget.xlsx)
 
-Folioで作成したブックでは、シートの追加、列幅の変更、セルの書式設定、`SUM`、`AVERAGE`、`IF`などの数式の計算ができます。ファイルはExcelやNumbersでも開けます。
+Folioで作成したブックでは、シートの追加、列幅の変更、セルの書式設定、`SUM`、`AVERAGE`、`IF`などの数式の計算ができます。ファイルはExcelやNumbersでも開けます。範囲を選択して`⌘1`を押すとセルの書式を設定できます。「挿入」→「チャート」で選択範囲からグラフを作成できます。
 
 他のアプリで保存したブックは元の書式をファイルに保持し、編集はセルの値に限られます。共有数式や配列数式を含むブックへの変更など、安全でない保存はブロックします。
 
@@ -33,7 +33,7 @@ Folioで作成したブックでは、シートの追加、列幅の変更、セ
 | CSV | `.csv` | 行と列を表示します。数式はテキストのままです。 |
 | Excel 97–2003 | `.xls` | macOSのクイックルックでブックをプレビューします。 |
 
-MarkdownメモはFolioで開きます。[**設定 → ファイルを開く**](../../Docs/Images/file-opening.png)で、残りの7種類の拡張子ごとにFolioまたはMacのデフォルトアプリを選べます。編集できるのはMarkdownとXLSXのみです。ファイルを右クリックすると、別のアプリで一度だけ開けます。
+MarkdownメモはFolioで開きます。[**設定 → ファイルを開く**](../../Docs/Images/file-opening.png)で、ほかの6種類のファイル形式（HTMLは .html と .htm を含む）ごとにFolioまたはMacのデフォルトアプリを選べます。編集できるのはMarkdownとXLSXのみです。ファイルを右クリックすると、別のアプリで一度だけ開けます。
 
 ## 主な機能
 
