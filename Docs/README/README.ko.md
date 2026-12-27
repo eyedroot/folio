@@ -1,23 +1,49 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio 아이콘"></p>
 <h1 align="center">Folio</h1>
-<p align="center">메모, 스프레드시트, 웹페이지를 평범한 파일로 한 폴더에 담습니다.<br>Markdown을 우선하는 macOS 네이티브 앱입니다.</p>
+<p align="center">Folio는 Markdown 메모와 Excel 통합 문서(<code>.xlsx</code>)를 한곳에서 편집하는 macOS 앱입니다.</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio 다운로드</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.0">v0.1.0</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · 한국어 · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
 ![사진, 콜아웃, 체크리스트가 있는 Folio의 메모](../../Docs/Images/notes.png)
 
-Folio는 Mac의 폴더를 보관함으로 엽니다. 메모는 Markdown 파일, 스프레드시트는 Excel 파일, 페이지는 HTML 파일이므로 다른 앱에서도 그대로 읽을 수 있습니다. 기존 Obsidian 보관함이나 iCloud Drive 폴더도 그대로 사용할 수 있습니다.
+Mac에서 메모를 보관하는 폴더를 열면 됩니다. Obsidian 보관함이나 iCloud Drive에 있는 파일도 옮길 필요가 없습니다.
+
+## Excel 통합 문서(`.xlsx`)
+
+`⇧⌘N`으로 새 통합 문서를 만들거나 메모 목록에서 `.xlsx` 파일을 열어 보세요. 아래 분기 예산표의 `E8` 셀은 `=SUM(E2:E7)` 수식으로 6개 항목의 지출을 합산합니다. 지출액을 바꾸면 합계와 항목별 비율도 달라집니다.
+
+![Folio에서 연 Q4 Budget.xlsx의 E8 셀과 수식 입력줄, 계산된 합계](../../Docs/Images/spreadsheet.png)
+
+[예제 통합 문서 다운로드 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.0/Q4-Budget.xlsx)
+
+Folio에서 만든 통합 문서에는 시트를 추가하고 열 너비와 셀 서식을 지정할 수 있습니다. `SUM`, `AVERAGE`, `IF` 같은 수식을 계산하며 저장한 파일은 Excel과 Numbers에서도 열립니다.
+
+다른 앱에서 저장한 통합 문서는 원래 서식을 파일에 보존하고 셀 값만 편집할 수 있습니다. 공유 수식이나 배열 수식이 있어 원본이 손상될 수 있는 경우에는 저장을 차단합니다.
+
+## 지원 파일
+
+| 형식 | 확장자 | Folio에서 할 수 있는 일 |
+| --- | --- | --- |
+| Markdown | `.md` | 메모를 읽고 위지윅이나 Markdown 원문에서 편집합니다. |
+| Excel | `.xlsx` | 통합 문서를 만들고 셀 값과 수식, 서식을 편집합니다. |
+| HTML | `.html`, `.htm` | 웹페이지를 봅니다. 스크립트와 외부 연결은 기본으로 차단합니다. |
+| PDF | `.pdf` | 본문을 검색하고 화면을 확대하거나 축소합니다. `[[Guide.pdf#page=2]]`처럼 링크에 페이지를 지정할 수 있습니다. |
+| JSON | `.json` | 구문 강조와 줄 번호를 보면서 원문과 들여쓰기 보기를 전환합니다. |
+| CSV | `.csv` | 행과 열로 나눠 봅니다. 수식은 계산하지 않고 문자로 표시합니다. |
+| Excel 97–2003 | `.xls` | macOS 훑어보기로 통합 문서를 봅니다. |
+
+Markdown 메모는 Folio에서 열립니다. [**설정 → 파일 열기**](../../Docs/Images/file-opening.png)에서 나머지 7개 확장자별로 Folio와 Mac의 기본 앱 중 하나를 선택할 수 있습니다. Markdown과 XLSX는 편집할 수 있고 나머지는 읽기 전용입니다. 한 번만 다른 앱에서 열려면 목록에서 파일을 우클릭하세요.
 
 ## 주요 기능
 
 | | |
 | --- | --- |
-| **Markdown 메모** | 위지윅으로 편집하거나 원문에서 편집합니다. 두 방식 모두 같은 `.md` 파일을 읽고 씁니다. |
-| **Excel 스프레드시트** | 수식과 서식을 갖춘 실제 `.xlsx` 통합 문서를 만들고 편집합니다. |
-| **HTML 페이지** | `.html` 파일을 메모 옆에서 전체 페이지로 엽니다. |
+| **여러 보관함** | 회사와 개인 보관함을 함께 열고 사이드바에서 전환합니다. |
+| **메모 안의 표** | 행과 열을 끌어 순서를 바꿉니다. 셀을 병합하고 글자 정렬, 배경색, 테두리 색상과 두께를 지정합니다. |
 | **Claude 아티팩트** | 아티팩트를 보관함에 저장합니다. Folio가 이를 인식해 `claude` 배지로 표시합니다. |
 | **MCP 서버** | Claude Code, Codex, Cursor 등의 에이전트가 24개 도구로 메모를 다룰 수 있습니다. |
-| **빠르고 가벼움** | Release 빌드에서 측정한 유휴 메모리는 약 90 MiB입니다. |
+| [**파일 형식 검색**](../../Docs/Images/file-types.png) | `⌘P`를 누른 뒤 `.`을 입력하면 지원하는 확장자가 모두 표시됩니다. `.xlsx`를 입력하면 통합 문서만 찾을 수 있습니다. |
 
 ## Claude 아티팩트와 HTML 페이지
 
@@ -26,12 +52,6 @@ Folio는 Mac의 폴더를 보관함으로 엽니다. 메모는 Markdown 파일, 
 Claude에게 아티팩트를 Folio에 저장해 달라고 하면 보관함에 `.html` 파일로 저장됩니다. Folio는 파일의 메타데이터를 읽어 메모 목록에 주황색 `claude` 배지를 표시하고 아티팩트를 전체 페이지로 엽니다. 메모에서 `[[Sales Dashboard.html]]`로 링크할 수 있습니다.
 
 스크립트와 네트워크 접근은 파일별로 허용하기 전까지 꺼져 있습니다. 직접 복사해 넣은 예전 아티팩트에는 메타데이터가 없어 배지가 표시되지 않을 수 있습니다.
-
-## Excel 스프레드시트
-
-![수식이 있는 예산 통합 문서](../../Docs/Images/spreadsheet.png)
-
-`⇧⌘N`을 누르면 통합 문서를 만듭니다. Numbers에서도 열리는 실제 Excel 파일입니다. Folio는 `SUM`, `AVERAGE`, `IF` 같은 자주 쓰는 수식을 계산합니다. 통합 문서에 안전하게 편집할 수 없는 부분이 있으면 Folio는 원본을 그대로 둡니다.
 
 ## 에이전트와 MCP
 
@@ -54,7 +74,7 @@ Folio에는 MCP 서버와 명령줄 도구가 들어 있습니다. 설정에서 
 - 콜아웃, 표, 코드 블록, Mermaid 다이어그램이 메모 안에 표시됩니다.
 - `⌘P`는 메모를, `⌘L`은 폴더를 찾고, `⇧⌘F`는 보관함의 본문을 검색합니다.
 - `#태그`로 메모를 묶습니다. `⌘P`에서 `#`으로 시작하면 태그를 찾습니다.
-- `⌘H`로 이전 버전을 비교하고 복원합니다.
+- `⇧⌘H`로 이전 버전을 비교하고 복원합니다.
 
 ![태그 찾기](../../Docs/Images/tags.png)
 
@@ -63,6 +83,14 @@ Folio에는 MCP 서버와 명령줄 도구가 들어 있습니다. 설정에서 
 - Folio는 저장하기 전에 파일을 다시 확인하며, 다른 앱에서 바꾼 내용을 덮어쓰지 않습니다.
 - 메모, 검색 색인, 기록은 Mac에 남습니다. Folio에는 계정도 클라우드 서비스도 없습니다.
 - 인터페이스는 29개 언어를 지원하며 Mac의 언어를 따릅니다.
+
+## 로드맵
+
+다음 기능을 검토하고 있습니다. 출시 일정은 아직 정해지지 않았습니다.
+
+- **앱 내 AI 에이전트** — Folio에서 에이전트에게 관련 메모 검색이나 수정안 작성 요청하기
+- **모바일 앱** — 휴대폰에서 메모 읽고 편집하기
+- **Windows 지원** — Windows용 Folio에서 기존 보관함을 열고 메모 편집하기
 
 ## 다운로드
 

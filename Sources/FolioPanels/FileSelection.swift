@@ -1,4 +1,5 @@
 import AppKit
+import FolioCore
 import FolioStrings
 import UniformTypeIdentifiers
 
@@ -41,14 +42,15 @@ public enum FileSelection: String, Codable, Sendable {
       panel.canChooseFiles = false
       panel.canCreateDirectories = true
       panel.prompt = L("Open Vault")
-      panel.message = L(
-        "Choose a folder of Markdown notes. Obsidian vaults in iCloud Drive open as they are.")
     case .newVault: break
     case .note:
-      panel.allowedContentTypes = [
-        UTType(filenameExtension: "md") ?? .plainText,
-        UTType(filenameExtension: "xlsx") ?? .spreadsheet, .html,
-      ]
+      var seen = Set<UTType>()
+      panel.allowedContentTypes = VaultFileKind.allCases.flatMap(\.extensions).compactMap {
+        guard let type = UTType(filenameExtension: $0), seen.insert(type).inserted else {
+          return nil
+        }
+        return type
+      }
     case .parentFolder:
       panel.canChooseDirectories = true
       panel.canChooseFiles = false
@@ -68,9 +70,15 @@ public struct FilePickerRequest: Codable, Sendable {
   public static let folderExists: Int32 = 17
   public let purpose: FileSelection
   public let directory: URL?
+  private let appearanceName: String?
 
-  public init(purpose: FileSelection, directory: URL?) {
+  public init(purpose: FileSelection, directory: URL?, appearance: NSAppearance? = nil) {
     self.purpose = purpose
     self.directory = directory
+    appearanceName = appearance?.name.rawValue
+  }
+
+  public var appearance: NSAppearance? {
+    appearanceName.flatMap { NSAppearance(named: NSAppearance.Name($0)) }
   }
 }

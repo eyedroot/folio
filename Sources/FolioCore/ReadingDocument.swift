@@ -24,12 +24,21 @@ public struct ReadingRecord: Sendable {
   public let language: String?
   public let placement: MediaAlignment?
   public let columns: [MediaAlignment?]
+  public let tableFormat: TableFormat
+  let metadataLines: Int
   /// The heading as it is written, with its inline Markdown.
   public let heading: String?
 
+  public static func fileTitle(_ title: String) -> ReadingRecord {
+    let escaped = title.map { "\\*~=`[]|_<>#&".contains($0) ? "\\" + String($0) : String($0) }
+      .joined()
+    return ReadingRecord(.heading(1, title), lines: 0..<0, heading: escaped)
+  }
+
   public init(
     _ block: ReadingBlock, lines: Range<Int>, language: String? = nil,
-    placement: MediaAlignment? = nil, columns: [MediaAlignment?] = [], heading: String? = nil
+    placement: MediaAlignment? = nil, columns: [MediaAlignment?] = [], heading: String? = nil,
+    tableFormat: TableFormat = TableFormat(), metadataLines: Int = 0
   ) {
     self.block = block
     self.lines = lines
@@ -37,6 +46,8 @@ public struct ReadingRecord: Sendable {
     self.placement = placement
     self.columns = columns
     self.heading = heading
+    self.tableFormat = tableFormat
+    self.metadataLines = metadataLines
   }
 }
 
@@ -84,12 +95,34 @@ public struct ReadingDocument: Sendable {
       let end = min(lines.count, span.upperBound.line)
       guard first < end else { return }
       var alignment: MediaAlignment?
-      if media, first > 0, let previous = result.last, previous.lines == (first - 1)..<first,
-        case .paragraph = previous.block,
-        let choice = MediaAlignment.allCases.first(where: { $0.comment == lines[first - 1] })
-      {
-        alignment = choice
-        result.removeLast()
+      var format = TableFormat()
+      var metadataLines = 0
+      if media {
+        var cursor = first
+        var foundFormat = false
+        while cursor > 0 {
+          let line = String(lines[cursor - 1])
+          if alignment == nil,
+            let choice = MediaAlignment.allCases.first(where: { $0.comment == line })
+          {
+            alignment = choice
+          } else if !foundFormat, case .table(let rows) = block,
+            let parsed = TableFormat(
+              comment: line, rows: rows.count, columns: rows.map(\.count).max() ?? 0)
+          {
+            format = parsed
+            foundFormat = true
+          } else {
+            break
+          }
+          cursor -= 1
+        }
+        while let previous = result.last, previous.lines.lowerBound >= cursor,
+          previous.lines.upperBound <= first
+        {
+          result.removeLast()
+        }
+        metadataLines = first - cursor
       }
       var heading: String?
       if case .heading(let level, let title) = block {
@@ -101,7 +134,8 @@ public struct ReadingDocument: Sendable {
       result.append(
         ReadingRecord(
           block, lines: first..<end, language: language,
-          placement: alignment, columns: columns, heading: heading))
+          placement: alignment, columns: columns, heading: heading,
+          tableFormat: format, metadataLines: metadataLines))
     }
 
     func append(_ node: Markup, depth: Int = 0) {
@@ -121,6 +155,8 @@ public struct ReadingDocument: Sendable {
           !text.dropFirst(3).dropLast(2).contains("]]"), !text.contains("\n")
         {
           emit(.image(String(text.dropFirst(3).dropLast(2))), node: node, media: true)
+        } else if RemoteImageTarget.isDirectImage(text) {
+          emit(.image(text), node: node, media: true)
         } else {
           emit(.paragraph(text), node: node)
         }

@@ -15,10 +15,14 @@ struct FolderTreeRow: Identifiable, Equatable {
   let path: String
   let depth: Int
   let hasChildren: Bool
-  var id: String { path }
+  var vaultID: String = ""
+  var continuingGuides: [Int] = []
+  var id: String { vaultID + "/" + path }
 }
 
-func visibleFolderRows(_ folders: [String], expanded: Set<String>) -> [FolderTreeRow] {
+func visibleFolderRows(
+  _ folders: [String], expanded: Set<String>, vaultID: String = "", depth: Int = 0
+) -> [FolderTreeRow] {
   var children: [String: [String]] = [:]
   var paths = Set(folders)
   for folder in folders {
@@ -36,21 +40,26 @@ func visibleFolderRows(_ folders: [String], expanded: Set<String>) -> [FolderTre
     children[key]?.sort { $0.localizedStandardCompare($1) == .orderedAscending }
   }
   var result: [FolderTreeRow] = []
-  func append(_ parent: String, depth: Int) {
-    for path in children[parent] ?? [] {
+  func append(_ parent: String, depth: Int, guides: [Int]) {
+    guard let siblings = children[parent] else { return }
+    for (index, path) in siblings.enumerated() {
       let hasChildren = !(children[path] ?? []).isEmpty
-      result.append(FolderTreeRow(path: path, depth: depth, hasChildren: hasChildren))
-      if expanded.contains(path) { append(path, depth: depth + 1) }
+      let continuing = depth > 0 && index + 1 < siblings.count ? guides + [depth - 1] : guides
+      result.append(
+        FolderTreeRow(
+          path: path, depth: depth, hasChildren: hasChildren, vaultID: vaultID,
+          continuingGuides: continuing))
+      if expanded.contains(path) { append(path, depth: depth + 1, guides: continuing) }
     }
   }
-  append("", depth: 0)
+  append("", depth: depth, guides: [])
   return result
 }
 
 struct StickyFolderRow: Equatable, Identifiable {
   let row: FolderTreeRow
   let y: Double
-  var id: String { row.path }
+  var id: String { row.id }
 }
 
 struct FolderTreeLayout {
@@ -59,6 +68,8 @@ struct FolderTreeLayout {
   private let parents: [Int?]
   private let ends: [Int]
   static let rowHeight = 32.0
+  static let disclosureWidth = 24.0
+  static let indent = 14.0
 
   init(rows: [FolderTreeRow]) {
     self.rows = rows

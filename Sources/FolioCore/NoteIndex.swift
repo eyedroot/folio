@@ -19,7 +19,7 @@ public final class NoteIndex {
   private var cached: [NoteSummary]?
   private var version: Int?
   private static let columns =
-    "path, title, preview, modified, cloud, aliases, created, attachments, tags"
+    "path, title, preview, modified, cloud, aliases, created, attachments, tags, size"
 
   public static func directory(for vault: Vault) -> URL {
     URL.applicationSupportDirectory.appending(path: "Folio/Index", directoryHint: .isDirectory)
@@ -85,7 +85,8 @@ public final class NoteIndex {
       created: Date(timeIntervalSince1970: row.double(6)), downloadRequired: row.int(4) == 1,
       aliases: row.string(5).split(separator: "\n").map(String.init),
       attachments: row.string(7).split(separator: "\n").map(String.init),
-      tags: row.string(8).split(separator: "\n").map(String.init))
+      tags: row.string(8).split(separator: "\n").map(String.init),
+      fileSize: row.int(9) >= 0 ? row.int(9) : nil)
   }
 
   public func notes() throws -> [NoteSummary] {

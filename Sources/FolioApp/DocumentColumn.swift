@@ -5,7 +5,8 @@ import SwiftUI
 
 struct DocumentColumn: View {
   let model: Workspace
-  let showsFolders: Bool
+  let showsLibraryTools: Bool
+  let windowInset: CGFloat
   @State private var toolbarTitle: String?
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   var body: some View {
@@ -15,6 +16,8 @@ struct DocumentColumn: View {
         SpreadsheetView(model: model, session: spreadsheet)
       } else if let page = model.page {
         WebPageView(model: model, page: page).id(ObjectIdentifier(page))
+      } else if let preview = model.preview {
+        DocumentPreviewView(model: model, preview: preview).id(preview.id)
       } else if let session = model.session, session.isOpen {
         if let issue = session.issue ?? session.journalIssue {
           HStack {
@@ -50,10 +53,15 @@ struct DocumentColumn: View {
               text: session.text, isEditable: !model.switching && model.mode == .source,
               columnWidth: model.preferences.contentWidth.points,
               accent: model.preferences.accent, highlight: model.preferences.marker,
+              linkColor: model.preferences.linkColor,
               onChange: { [id = session.documentID] text in
                 if id == session.documentID && model.visual == nil { session.edit(text) }
               }, onLink: model.follow
             )
+            .task(id: session.documentID) { [id = session.documentID] in
+              await Task.yield()
+              if !Task.isCancelled { model.focusMountedSource(id) }
+            }
             .onAppear { [model] in
               model.editor.slashProvider = { [weak model] query in
                 guard let model else { return [] }
@@ -84,17 +92,18 @@ struct DocumentColumn: View {
         Spacer()
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
+      .onChange(of: model.current) { toolbarTitle = nil }
   }
 
   private var toolbar: some View {
     GeometryReader { geometry in
-      let width = geometry.size.width
+      let width = geometry.size.width - windowInset
       let editing = !model.reading || model.spreadsheet != nil
-      let itemWidth: CGFloat = editing && width < 620 ? 28 : ToolbarMetrics.button
+      let compact = width < 640
+      let itemWidth: CGFloat = editing && compact ? 28 : ToolbarMetrics.button
       ToolbarGlass {
         HStack(spacing: 0) {
-          if model.focusMode { Color.clear.frame(width: 78) }
-          if showsFolders {
+          if showsLibraryTools {
             ToolButton("square.and.pencil", model.preferences.help(.newNote)) {
               model.perform(.newNote)
             }.toolbarGlass().padding(.trailing, ToolbarMetrics.spacing)
@@ -114,7 +123,10 @@ struct DocumentColumn: View {
                 .frame(height: ToolbarMetrics.button).contentShape(Capsule())
             }
             .buttonStyle(.plain).fixedSize().toolbarGlass()
-            .help(model.preferences.help(.focus) + (" " + L("or Esc")))
+            .shortcutTip(
+              L("Leave Focus Mode") + "  " + model.preferences.shortcut(.focus).display + " "
+                + L("or Esc")
+            )
             .padding(.trailing, ToolbarMetrics.spacing)
           }
           HStack(spacing: 0) {
@@ -124,7 +136,7 @@ struct DocumentColumn: View {
               }
             }
             // The narrowest editing toolbar has no room; the list and View menu still offer it.
-            if !editing || width >= 620 {
+            if !editing || !compact {
               ToolButton("clock", model.preferences.help(.recent)) {
                 model.perform(.recent)
               }
@@ -143,8 +155,8 @@ struct DocumentColumn: View {
           documentActions
             .environment(\.toolbarGlyphWidth, itemWidth)
             .toolbarCapsule()
-          if showsFolders {
-            if !editing, toolbarTitle == nil, width >= 610 {
+          if showsLibraryTools {
+            if !editing, toolbarTitle == nil, !compact {
               NoteSearchButton(model: model)
                 .frame(width: min(326, width * 0.40))
                 .padding(.leading, ToolbarMetrics.spacing)
@@ -156,6 +168,7 @@ struct DocumentColumn: View {
           }
         }
         .padding(.horizontal, ToolbarMetrics.spacing)
+        .padding(.leading, windowInset)
         .frame(height: ToolbarMetrics.height)
       }
     }
@@ -166,7 +179,8 @@ struct DocumentColumn: View {
         Text(toolbarTitle)
           .font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.tail)
           .overlay(WindowHandle())
-          .padding(.horizontal, showsFolders || model.focusMode ? 226 : 180)
+          .padding(.horizontal, showsLibraryTools || model.focusMode ? 240 : 196)
+          .padding(.leading, windowInset)
           .help(toolbarTitle).accessibilityIdentifier("reading-toolbar-title")
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
       }
@@ -209,7 +223,7 @@ struct DocumentColumn: View {
       }
       .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).frame(
         width: itemWidth, height: ToolbarMetrics.button
-      ).help(L("Paragraph Style")).accessibilityLabel(L("Paragraph Style"))
+      ).shortcutTip(L("Paragraph Style")).accessibilityLabel(L("Paragraph Style"))
       format("checklist", .checkbox)
       format("highlighter", .highlight).foregroundStyle(model.preferences.tint)
       format("link", .link)
@@ -264,15 +278,26 @@ private struct ModeSwitch: View {
             )
             .frame(height: ToolbarMetrics.button).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).help(help(mode)).accessibilityLabel(mode.title)
+        .buttonStyle(.plain).shortcutTip(help(mode)).accessibilityLabel(mode.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
       }
     }.padding(.horizontal, 2)
   }
 
   private func help(_ mode: DocumentMode) -> String {
-    let action: FolioAction = mode == .source ? .source : .preview
-    return L("\(mode.title) mode") + " " + model.preferences.shortcut(action).display
+    let label = L("\(mode.title) mode")
+    if mode == .source && model.mode != .source {
+      return label + " " + model.preferences.shortcut(.source).display
+    }
+    if (mode == .visual && model.mode == .reading)
+      || (mode == .reading && model.mode != .reading)
+    {
+      return label + " " + model.preferences.shortcut(.preview).display
+    }
+    if mode == .visual && model.mode == .source {
+      return label + " " + model.preferences.shortcut(.source).display
+    }
+    return label
   }
 }
 
@@ -296,20 +321,23 @@ private struct StatusBar: View {
       } else if session.path != nil {
         Image(systemName: "checkmark.circle").help(L("Saved on this Mac"))
       }
-      if let count { Text(L("Characters: \(count)")).monospacedDigit().padding(.horizontal, 4) }
+      if let count {
+        Text(L("Characters: \(count)")).monospacedDigit().fixedSize().padding(.horizontal, 4)
+      }
       if let path = session.path {
         Button {
           Task { await model.showHistory() }
         } label: {
-          Label(L("Revision History"), systemImage: "clock.arrow.circlepath").hitTarget(8)
+          actionLabel(L("Revision History"), symbol: "clock.arrow.circlepath")
         }
-        .buttonStyle(.plain).fixedSize()
-        .help(L("See earlier versions of this note")).disabled(model.switching)
+        .buttonStyle(.plain)
+        .shortcutTip(model.preferences.help(.history))
+        .accessibilityHint(L("See earlier versions of this note")).disabled(model.switching)
         Button {
           model.showLinks = true
         } label: {
-          Label(L("Links"), systemImage: "arrow.triangle.branch").hitTarget(8)
-        }.buttonStyle(.plain).popover(isPresented: $model.showLinks) {
+          actionLabel(L("Links"), symbol: "arrow.triangle.branch")
+        }.buttonStyle(.plain).shortcutTip(L("Links")).popover(isPresented: $model.showLinks) {
           LinksView(model: model, path: path)
         }
       }
@@ -336,6 +364,14 @@ private struct StatusBar: View {
       let n = await Task.detached { text.count }.value
       if !Task.isCancelled { count = n }
     }
+  }
+
+  private func actionLabel(_ title: String, symbol: String) -> some View {
+    ViewThatFits(in: .horizontal) {
+      Label(title, systemImage: symbol).fixedSize()
+      Image(systemName: symbol).frame(width: 18)
+    }
+    .hitTarget(6).accessibilityLabel(title)
   }
 }
 
@@ -405,6 +441,7 @@ struct ComparisonView: View {
             Task {
               do {
                 try await session.exportCopy(to: url)
+                model.showSuccess(L("Copy saved"))
                 model.showComparison = false
                 model.refresh()
               } catch { self.error = message(for: error) }
@@ -414,6 +451,7 @@ struct ComparisonView: View {
           Button(L("Save as Copy")) {
             Task {
               if await session.saveCopy() {
+                model.showSuccess(L("Copy saved"))
                 model.showComparison = false
               } else {
                 error = session.issue

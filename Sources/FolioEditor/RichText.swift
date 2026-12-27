@@ -12,6 +12,7 @@ import SwiftUI
   public static func displayLength(_ markdown: String) -> Int {
     (RichRendered(source: markdown, plain: false).text as NSString).length
   }
+  public var isShowingSlashMenu: Bool { active?.slashMenu?.isShowing == true }
   public var isComposing: Bool { active?.hasMarkedText() ?? false }
   public var displayText: String? { active?.string }
   public var selection: NSRange? { active?.selectedRange() }
@@ -22,6 +23,10 @@ import SwiftUI
   private var active: RichNativeView? { currentID.flatMap { views[$0]?.value } }
   public func reset() {
     views.removeAll()
+    currentID = nil
+    pending = nil
+  }
+  public func clearFocus() {
     currentID = nil
     pending = nil
   }
@@ -73,6 +78,7 @@ public struct RichTextBlock: NSViewRepresentable {
   public let font: NSFont
   public let accent: NSColor
   public let highlight: NSColor
+  public let linkColor: NSColor
   public let color: NSColor
   public let isStruck: Bool
   public let isEditable: Bool
@@ -88,12 +94,15 @@ public struct RichTextBlock: NSViewRepresentable {
   public let onLink: (String) -> Void
   public let onBoundary: ((Bool) -> Void)?
   public let onTab: ((Bool) -> Void)?
+  public let contextMenu: (@MainActor () -> NSMenu?)?
+  public let onCellPointer: ((NSEvent) -> Bool)?
   /// Called for Return on an empty last line, which leaves the block.
   public let onExit: (() -> Void)?
   public let onPasteBlock: ((String) -> Bool)?
   public init(
     id: Int, markdown: String, controller: RichTextController?, font: NSFont, accent: NSColor,
-    highlight: NSColor, color: NSColor = NoteTypography.textColor, isStruck: Bool = false,
+    highlight: NSColor, linkColor: NSColor? = nil, color: NSColor = NoteTypography.textColor,
+    isStruck: Bool = false,
     isEditable: Bool = true, codeLanguage: String? = nil, minimumWidth: CGFloat = 0,
     numbersLines: Bool = false,
     alignment: NSTextAlignment = .left, slashEnabled: Bool = false,
@@ -101,7 +110,9 @@ public struct RichTextBlock: NSViewRepresentable {
     onSplit: ((String, String) -> Void)? = nil, onJoinPrevious: ((String) -> Void)? = nil,
     onFocus: @escaping (Int) -> Void = { _ in }, onLink: @escaping (String) -> Void = { _ in },
     onBoundary: ((Bool) -> Void)? = nil, onTab: ((Bool) -> Void)? = nil,
-    onExit: (() -> Void)? = nil, onPasteBlock: ((String) -> Bool)? = nil
+    onExit: (() -> Void)? = nil, onPasteBlock: ((String) -> Bool)? = nil,
+    contextMenu: (@MainActor () -> NSMenu?)? = nil,
+    onCellPointer: ((NSEvent) -> Bool)? = nil
   ) {
     self.id = id
     self.markdown = markdown
@@ -109,6 +120,7 @@ public struct RichTextBlock: NSViewRepresentable {
     self.font = font
     self.accent = accent
     self.highlight = highlight
+    self.linkColor = linkColor ?? accent
     self.color = color
     self.isStruck = isStruck
     self.isEditable = isEditable
@@ -126,6 +138,8 @@ public struct RichTextBlock: NSViewRepresentable {
     self.onTab = onTab
     self.onExit = onExit
     self.onPasteBlock = onPasteBlock
+    self.contextMenu = contextMenu
+    self.onCellPointer = onCellPointer
   }
   public func makeNSView(context: Context) -> RichNativeView {
     let view = RichNativeView()
@@ -134,7 +148,8 @@ public struct RichTextBlock: NSViewRepresentable {
     view.allowsUndo = false
     view.isRichText = true
     view.importsGraphics = false
-    view.isVerticallyResizable = true
+    // SwiftUI owns the row height. AppKit's second resize can offset the backing layer by a line.
+    view.isVerticallyResizable = false
     view.isHorizontallyResizable = false
     view.textContainerInset = .zero
     view.textContainer?.replaceLayoutManager(NoteLayoutManager())
@@ -215,6 +230,7 @@ private final class NoteLayoutManager: NSLayoutManager {
 
 @MainActor public final class RichNativeView: NSTextView, NSTextViewDelegate {
   fileprivate var block: RichTextBlock?
+  private var cellDragAnchor: Int?
   private var source = ""
   private var rendered = RichRendered(source: "", plain: false)
   private var applying = false
@@ -301,13 +317,16 @@ private final class NoteLayoutManager: NSLayoutManager {
   /// does not use in the end.
   func size(fitting proposed: CGFloat?) -> CGSize? {
     guard let block, let container = textContainer, let layout = layoutManager else { return nil }
-    let limit = proposed.flatMap { $0.isFinite ? max(1, $0) : nil }
+    let unwrappedCode = block.codeLanguage != nil && block.minimumWidth > 0
+    let limit = unwrappedCode ? nil : proposed.flatMap { $0.isFinite ? max(1, $0) : nil }
     if let size = measured[limit ?? 0] { return size }
     // The text view would otherwise set the container back to its own width.
     container.widthTracksTextView = false
     defer { container.widthTracksTextView = true }
+    // A control glyph such as a newline can occupy the full proposed width in TextKit.
+    let codeWidth = unwrappedCode ? ceil(attributedString().size().width) + 2 : nil
     container.containerSize = NSSize(
-      width: limit.map { max(1, $0 - gutter) } ?? 1_000_000,
+      width: codeWidth ?? limit.map { max(1, $0 - gutter) } ?? 1_000_000,
       height: .greatestFiniteMagnitude)
     layout.ensureLayout(for: container)
     let used = layout.usedRect(for: container)
@@ -316,7 +335,8 @@ private final class NoteLayoutManager: NSLayoutManager {
       ? NoteTypography.lineHeight
       : ceil(block.font.ascender - block.font.descender + block.font.leading)
     let size = CGSize(
-      width: limit ?? max(block.minimumWidth, ceil(used.width) + gutter + 2),
+      width: limit
+        ?? max(block.minimumWidth, (codeWidth ?? (ceil(used.width) + 2)) + gutter),
       height: max(line, ceil(used.height)))
     if bounds.width > 0 {
       container.containerSize = NSSize(
@@ -340,6 +360,64 @@ private final class NoteLayoutManager: NSLayoutManager {
     super.viewDidMoveToWindow()
     if let block, window != nil { block.controller?.register(self, id: block.id) }
   }
+  public override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+    block?.isEditable == true || super.acceptsFirstMouse(for: event)
+  }
+  public override func mouseDown(with event: NSEvent) {
+    cellDragAnchor = nil
+    if event.modifierFlags.contains(.shift), block?.onCellPointer?(event) == true { return }
+    if let block, block.contextMenu != nil, window?.firstResponder === self,
+      !event.modifierFlags.contains(.control), !hasMarkedText()
+    {
+      block.onFocus(block.id)
+    }
+    // NSTextView normally consumes the entire drag inside mouseDown, including other cells.
+    if let block, block.onCellPointer != nil, event.clickCount == 1, isEditable,
+      event.modifierFlags.intersection([.shift, .control, .option]).isEmpty,
+      !hasMarkedText(), block.controller?.isComposing != true
+    {
+      let index = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+      if let storage = textStorage, index <= storage.length,
+        index == storage.length || storage.attribute(.link, at: index, effectiveRange: nil) == nil,
+        window?.makeFirstResponder(self) == true
+      {
+        cellDragAnchor = index
+        setSelectedRange(NSRange(location: index, length: 0))
+        return
+      }
+    }
+    super.mouseDown(with: event)
+  }
+  public override func mouseDragged(with event: NSEvent) {
+    guard let anchor = cellDragAnchor else { return super.mouseDragged(with: event) }
+    guard !hasMarkedText(), anchor <= (string as NSString).length else { return }
+    if block?.onCellPointer?(event) == true {
+      if selectedRange().length > 0 { setSelectedRange(NSRange(location: anchor, length: 0)) }
+    } else {
+      let index = characterIndexForInsertion(at: convert(event.locationInWindow, from: nil))
+      guard index <= (string as NSString).length else { return }
+      setSelectedRange(NSRange(location: min(anchor, index), length: abs(index - anchor)))
+    }
+  }
+  public override func mouseUp(with event: NSEvent) {
+    guard cellDragAnchor != nil else { return super.mouseUp(with: event) }
+    cellDragAnchor = nil
+    _ = block?.onCellPointer?(event)
+  }
+  public override func menu(for event: NSEvent) -> NSMenu? {
+    guard let build = block?.contextMenu else { return super.menu(for: event) }
+    guard !hasMarkedText(), block?.controller?.isComposing != true, let menu = build() else {
+      return nil
+    }
+    guard window?.firstResponder === self else { return menu }
+    let selection = selectedRange()
+    if let editing = super.menu(for: event), !editing.items.isEmpty {
+      menu.addItem(.separator())
+      menu.addItem(withTitle: L("Edit Text"), action: nil, keyEquivalent: "").submenu = editing
+    }
+    if selectedRange() != selection { setSelectedRange(selection) }
+    return menu
+  }
   public override func becomeFirstResponder() -> Bool {
     let result = super.becomeFirstResponder()
     if result, let block {
@@ -360,7 +438,8 @@ private final class NoteLayoutManager: NSLayoutManager {
     guard !hasMarkedText() else { return }
     if !source.utf8.elementsEqual(block.markdown.utf8) || old?.id != block.id
       || old?.font != block.font
-      || old?.accent != block.accent || old?.highlight != block.highlight
+      || old?.accent != block.accent || old?.linkColor != block.linkColor
+      || old?.highlight != block.highlight
       || old?.codeLanguage != block.codeLanguage || old?.alignment != block.alignment
       || old?.color != block.color || old?.isStruck != block.isStruck
       || old?.numbersLines != block.numbersLines
@@ -380,6 +459,11 @@ private final class NoteLayoutManager: NSLayoutManager {
     let paragraph = NSMutableParagraphStyle()
     paragraph.alignment = block.alignment
     paragraph.lineBreakStrategy = .standard
+    if block.codeLanguage != nil {
+      // Fixed tab stops end after a few columns and can force line breaks even in a wide container.
+      paragraph.tabStops = []
+      paragraph.defaultTabInterval = block.font.maximumAdvancement.width * 4
+    }
     paragraph.lineSpacing = block.codeLanguage == nil ? 2 : 4
     if block.font.pointSize == NoteTypography.body {
       paragraph.lineSpacing = NoteTypography.lineSpacing
@@ -432,7 +516,8 @@ private final class NoteLayoutManager: NSLayoutManager {
           attributes[.noteHighlight] = block.highlight.withAlphaComponent(0.46)
         }
         if span.styles.contains("link") || span.styles.contains("tag") {
-          attributes[.foregroundColor] = block.accent
+          attributes[.foregroundColor] =
+            span.styles.contains("link") ? block.linkColor : block.accent
           if span.styles.contains("link") {
             attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue
           }

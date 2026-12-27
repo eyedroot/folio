@@ -95,7 +95,8 @@ struct NoteList: View {
   var body: some View {
     let layout = NoteListLayout(sections, previewLines: model.preferences.previewLines)
     let pageHeight = layout.rowHeight * 4
-    let aboveSelection = pathAbove(model.current, in: sections)
+    let aboveSelection =
+      model.listSelection.paths == nil ? pathAbove(model.current, in: sections) : nil
     GeometryReader { geometry in
       let viewport = Double(geometry.size.height)
       let top = Double(page - 1) * pageHeight
@@ -125,7 +126,7 @@ struct NoteList: View {
         let next = max(0, Int(offset / pageHeight))
         if next != page { page = next }
       }
-      .onChange(of: model.current, initial: true) { _, path in
+      .onChange(of: model.listCursor, initial: true) { _, path in
         guard let path, let y = layout.position(of: path),
           let target = layout.offset(revealing: y, current: scroll.y, viewport: viewport)
         else { return }

@@ -23,6 +23,8 @@ final class WebPageListingTests: XCTestCase {
     }
     let all = ["보고서.html", "업무/분석.HTM", "업무/첨부/표.html", "저장한 글.html", "첨부/메일.html"]
     XCTAssertEqual(try pages(), all)
+    XCTAssertEqual(
+      try vault.scan(collectAttachments: true).otherFiles.first?.fileSize, "<p>본문</p>".utf8.count)
     try write(".obsidian/app.json", #"{"attachmentFolderPath": "첨부"}"#)
     XCTAssertEqual(try pages(), all.filter { $0 != "첨부/메일.html" })
     try write(".obsidian/app.json", #"{"attachmentFolderPath": "./첨부"}"#)

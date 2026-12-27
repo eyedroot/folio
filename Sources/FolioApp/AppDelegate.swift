@@ -2,6 +2,8 @@ import AppKit
 import FolioAgent
 import FolioCore
 import FolioStrings
+import PDFKit
+import QuickLookUI
 import SwiftUI
 import WebKit
 
@@ -38,6 +40,7 @@ import WebKit
 
 extension AppDelegate: NSMenuItemValidation {
   func applicationDidFinishLaunching(_ notification: Notification) {
+    preferences.observeAppearance { NSApp.appearance = $0 }
     let size = NSSize(width: 1260, height: 820)
     let window = NSWindow(
       contentRect: NSRect(origin: .zero, size: size),
@@ -52,8 +55,7 @@ extension AppDelegate: NSMenuItemValidation {
     window.isReleasedWhenClosed = false
     window.delegate = self
     window.contentMinSize = NSSize(width: 840, height: 540)
-    window.contentView = NSHostingView(
-      rootView: Localized(preferences) { [workspace] in LibraryView(model: workspace) })
+    window.contentView = LibraryView.hostingView(for: workspace)
     window.center()
     let saved = UserDefaults.standard.string(forKey: "NSWindow Frame FolioMainWindow")
     window.setFrameAutosaveName("FolioMainWindow")
@@ -126,6 +128,7 @@ extension AppDelegate: NSMenuItemValidation {
     }
     guard event.window === mainWindow, mainWindow?.attachedSheet == nil, NSApp.modalWindow == nil
     else { return event }
+    if workspace.handleListCommand(event) { return nil }
     if let visual = workspace.visual, workspace.search == nil,
       event.keyCode == 6, event.modifierFlags.contains(.command),
       event.modifierFlags.intersection([.control, .option]).isEmpty,
@@ -152,14 +155,9 @@ extension AppDelegate: NSMenuItemValidation {
       }
       return event
     }
-    if event.keyCode == 53, workspace.focusMode,
-      leavesArrowsToList(mainWindow?.firstResponder)
-    {
-      workspace.focusMode = false
-      return nil
-    }
+    if event.keyCode == 53, workspace.exitFocusModeIfPossible() { return nil }
     if let delta = listMove(event) {
-      workspace.moveListSelection(delta)
+      workspace.moveListSelection(delta, extending: event.modifierFlags.contains(.shift))
       return nil
     }
     guard let key = Shortcut(event: event),
@@ -179,7 +177,8 @@ extension AppDelegate: NSMenuItemValidation {
   }
 
   private func listMove(_ event: NSEvent) -> Int? {
-    guard event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]),
+    guard event.modifierFlags.isDisjoint(with: [.command, .option, .control]),
+      !event.modifierFlags.contains(.shift) || workspace.listAcceptsCommands,
       event.keyCode == 125 || event.keyCode == 126, workspace.session != nil,
       !workspace.focusMode, leavesArrowsToList(mainWindow?.firstResponder)
     else { return nil }
@@ -196,8 +195,16 @@ extension AppDelegate: NSMenuItemValidation {
     }
     guard workspace.session != nil else { return false }
     if action == .history {
-      return workspace.current != nil && workspace.page == nil && !workspace.switching
+      return workspace.current != nil && workspace.page == nil && workspace.preview == nil
+        && !workspace.switching
     }
+    if workspace.preview?.json != nil, [.find, .next, .previous].contains(action) {
+      return !workspace.switching
+    }
+    if let reader = workspace.pdf, [.find, .next, .previous].contains(action) {
+      return !reader.locked && !workspace.switching
+    }
+    if action == .trash { return workspace.canTrashSelection }
     if action == .pin { return workspace.current != nil }
     if let sheet = workspace.spreadsheet {
       if action == .save { return !workspace.switching }
@@ -220,6 +227,9 @@ extension AppDelegate: NSMenuItemValidation {
   func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
     if let id = menuItem.representedObject as? String, let action = FolioAction(rawValue: id) {
       if action == .pin, let path = workspace.current { menuItem.title = workspace.pinTitle(path) }
+      if action == .trash {
+        menuItem.title = workspace.trashTitle(count: workspace.listSelectionCount)
+      }
       return enabled(action)
     }
     return true
@@ -256,11 +266,8 @@ extension AppDelegate: NSMenuItemValidation {
     app.addItem(.separator())
     add(app, [.preferences])
     app.addItem(.separator())
-    // ⌘H opens the history by default; hiding gets the system key back when no action uses it.
-    let hideKeyTaken = FolioAction.allCases.contains { preferences.shortcut($0) == Shortcut("h") }
     app.addItem(
-      withTitle: L("Hide Folio"), action: #selector(NSApplication.hide(_:)),
-      keyEquivalent: hideKeyTaken ? "" : "h")
+      withTitle: L("Hide Folio"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
     app.addItem(
       withTitle: L("Hide Others"), action: #selector(NSApplication.hideOtherApplications(_:)),
       keyEquivalent: "h"
@@ -276,11 +283,14 @@ extension AppDelegate: NSMenuItemValidation {
     let file = menu(L("File"))
     add(file, [.newNote, .newWorkbook, .newVault, .openVault, .openNote, .save, .history, .pin])
     file.addItem(.separator())
+    add(file, [.trash])
+    file.addItem(.separator())
     file.addItem(
       withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"
     )
     let edit = menu(L("Edit"))
-    edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+    edit.delegate = self
+    edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z").tag = 1
     edit.addItem(withTitle: L("Redo"), action: Selector(("redo:")), keyEquivalent: "z")
       .keyEquivalentModifierMask = [.shift, .command]
     edit.addItem(.separator())
@@ -293,7 +303,8 @@ extension AppDelegate: NSMenuItemValidation {
     )
     .keyEquivalentModifierMask = [.option, .shift, .command]
     edit.addItem(
-      withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+      withTitle: L("Select All"), action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"
+    ).tag = 2
     edit.addItem(.separator())
     add(edit, [.find, .next, .previous])
     let format = menu(L("Format"))
@@ -319,13 +330,45 @@ extension AppDelegate: NSMenuItemValidation {
   }
 }
 
+extension AppDelegate: NSMenuDelegate {
+  func menuNeedsUpdate(_ menu: NSMenu) {
+    let inList = NSApp.keyWindow === mainWindow && workspace.listAcceptsCommands
+    if let undo = menu.item(withTag: 1) {
+      let batch = inList ? workspace.activeVault?.latestUndo : nil
+      undo.title = batch?.title ?? L("Undo")
+      undo.action = batch == nil ? Selector(("undo:")) : #selector(undoDocuments)
+      undo.target = batch == nil ? nil : self
+    }
+    if let select = menu.item(withTag: 2) {
+      select.action = inList ? #selector(selectAllDocuments) : #selector(NSText.selectAll(_:))
+      select.target = inList ? self : nil
+    }
+  }
+
+  @objc private func selectAllDocuments() {
+    if workspace.listAcceptsCommands { workspace.selectAllInList() }
+  }
+
+  @objc private func undoDocuments() {
+    guard workspace.listAcceptsCommands, let item = workspace.activeVault,
+      let batch = item.latestUndo
+    else { return }
+    Task { await workspace.undoMove(in: item, id: batch.id) }
+  }
+}
+
 // Editors, the spreadsheet grid and web pages use the arrow keys themselves.
 @MainActor func leavesArrowsToList(_ responder: NSResponder?) -> Bool {
   guard let view = responder as? NSView else { return true }
+  if view is JSONTextView { return false }
   if let text = view as? NSTextView { return !text.isEditable }
   var ancestor: NSView? = view
   while let current = ancestor {
-    if current is SheetGridContainer || current is WKWebView { return false }
+    if current is SheetGridContainer || current is WKWebView || current is PDFView
+      || current is QLPreviewView || current is NSTableView
+    {
+      return false
+    }
     ancestor = current.superview
   }
   return !(view is NSControl) || view is NSButton

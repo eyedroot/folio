@@ -102,6 +102,7 @@ When growth appears, compare `heap -s <pid>` at two points and follow `leaks --t
 
 ## Interface
 
+- Before any UI work, including design, implementation and review, read [DESIGN.md](DESIGN.md) and follow its design and verification guidelines.
 - Support light and dark appearance, two and three columns, and a window 840 points wide.
 - Use the accent color from `Preferences.tint`, `NoteTypography` for text sizes, and system colors for separators.
 - Reading mode and visual editing use the same views (`NoteText`, `TextBlockRow` and the block views), so a note looks the same in both. `InteractionTests` compares the drawn pages.

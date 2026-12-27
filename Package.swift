@@ -27,7 +27,7 @@ let package = Package(
     .target(name: "FolioEditor", dependencies: ["FolioCore", "FolioStrings"]),
     .target(name: "FolioAgent", dependencies: ["FolioCore", "FolioSheets"]),
     .executableTarget(name: "FolioCLI", dependencies: ["FolioAgent", "FolioCore"]),
-    .target(name: "FolioPanels", dependencies: ["FolioStrings"]),
+    .target(name: "FolioPanels", dependencies: ["FolioStrings", "FolioCore"]),
     .executableTarget(name: "FolioPicker", dependencies: ["FolioPanels"]),
     .executableTarget(
       name: "FolioApp",

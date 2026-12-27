@@ -68,7 +68,7 @@ import XCTest
       .write(to: root.appending(path: "옛날.html"))
     for (path, title) in [("선언없음.html", "한글 제목"), ("옛날.html", "옛 문서")] {
       let page = WebPage(try WebPage.Source(vault: vault, path: path), access: PageAccess())
-      let controller = WebPageController(page: page, openFile: { _ in }, openExternal: { _ in })
+      let controller = WebPageController(page: page, openFile: { _, _ in }, openExternal: { _ in })
       try await wait(controller)
       let shown = try await text(controller, "document.querySelector('h1').textContent")
       XCTAssertEqual(shown, title)
@@ -109,7 +109,7 @@ import XCTest
     let source = try WebPage.Source(vault: vault, path: "보고서.html")
     for (scripts, network) in [(false, false), (true, false), (true, true)] {
       let page = WebPage(source, access: PageAccess(scripts: scripts, network: network))
-      let controller = WebPageController(page: page, openFile: { _ in }, openExternal: { _ in })
+      let controller = WebPageController(page: page, openFile: { _, _ in }, openExternal: { _ in })
       try await wait(controller)
       XCTAssertNil(page.issue)
       let title = try await text(controller, "document.getElementById('title').textContent")
@@ -136,10 +136,11 @@ import XCTest
       "업무/보고서.html": """
       <meta charset="utf-8"><a id="note" href="../메모%20하나.md">메모</a>
       <a id="web" href="https://example.com/a">외부</a><a id="blank" target="_blank" href="둘.html">둘</a>
+      <a id="pdf" href="../trip%20plan.pdf#page=2">PDF</a>
       <a id="part" href="#아래">아래</a><a id="run" href="javascript:void(0)">실행</a>
       <p id="아래">끝</p>
       """,
-      "업무/둘.html": "둘", "메모 하나.md": "# 메모",
+      "업무/둘.html": "둘", "메모 하나.md": "# 메모", "trip plan.pdf": "fixture",
     ])
     defer { try? FileManager.default.removeItem(at: root) }
     let page = WebPage(
@@ -147,13 +148,15 @@ import XCTest
     var files = [String]()
     var urls = [String]()
     let controller = WebPageController(
-      page: page, openFile: { files.append($0) }, openExternal: { urls.append($0.absoluteString) })
+      page: page,
+      openFile: { path, fragment in files.append(path + (fragment.map { "#" + $0 } ?? "")) },
+      openExternal: { urls.append($0.absoluteString) })
     try await wait(controller)
-    for id in ["note", "web", "blank", "run", "part"] {
+    for id in ["note", "web", "blank", "pdf", "run", "part"] {
       _ = try await text(controller, "document.getElementById('\(id)').click()")
       try await Task.sleep(for: .milliseconds(150))
     }
-    XCTAssertEqual(files, ["메모 하나.md", "업무/둘.html"])
+    XCTAssertEqual(files, ["메모 하나.md", "업무/둘.html", "trip plan.pdf#page=2"])
     XCTAssertEqual(urls, ["https://example.com/a"])
     XCTAssertEqual(controller.view.url?.lastPathComponent, "보고서.html")
     XCTAssertEqual(controller.view.url?.fragment(percentEncoded: false), "아래")

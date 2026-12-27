@@ -39,12 +39,16 @@ import XCTest
     XCTAssertTrue(note.canChooseFiles)
     XCTAssertFalse(note.canChooseDirectories)
     XCTAssertEqual(note.directoryURL, folder)
-    XCTAssertEqual(
-      note.allowedContentTypes,
-      [
-        UTType(filenameExtension: "md") ?? .plainText,
-        UTType(filenameExtension: "xlsx") ?? .spreadsheet, .html,
-      ])
+    for ext in ["md", "xlsx", "html", "htm", "pdf", "csv", "json", "xls"] {
+      XCTAssertTrue(
+        note.allowedContentTypes.contains(try XCTUnwrap(UTType(filenameExtension: ext))), ext)
+    }
+    XCTAssertEqual(Set(note.allowedContentTypes).count, note.allowedContentTypes.count)
+    XCTAssertFalse(note.allowedContentTypes.contains(.application))
+    for ext in ["docx", "mp3", "txt", "tsv"] {
+      XCTAssertFalse(
+        note.allowedContentTypes.contains(try XCTUnwrap(UTType(filenameExtension: ext))))
+    }
     let parent = FileSelection.parentFolder.panel(directory: folder)
     XCTAssertTrue(parent.canChooseDirectories)
     XCTAssertFalse(parent.canChooseFiles)
@@ -56,14 +60,17 @@ import XCTest
     XCTAssertEqual(attachment.prompt, "복사하고 링크 삽입")
   }
 
-  func testRequestRoundTripsSelectionAndInitialFolder() throws {
+  func testRequestRoundTripsSelectionFolderAndAppearance() throws {
     let folder = URL(fileURLWithPath: "/tmp/folio-panel-tests", isDirectory: true)
     for purpose: FileSelection in [.vault, .newVault, .note, .parentFolder, .attachment] {
-      let sent = FilePickerRequest(purpose: purpose, directory: folder)
-      let received = try JSONDecoder().decode(
-        FilePickerRequest.self, from: JSONEncoder().encode(sent))
-      XCTAssertEqual(received.purpose, purpose)
-      XCTAssertEqual(received.directory, folder)
+      for mode in AppAppearance.allCases {
+        let sent = FilePickerRequest(purpose: purpose, directory: folder, appearance: mode.native)
+        let received = try JSONDecoder().decode(
+          FilePickerRequest.self, from: JSONEncoder().encode(sent))
+        XCTAssertEqual(received.purpose, purpose)
+        XCTAssertEqual(received.directory, folder)
+        XCTAssertEqual(received.appearance?.name, mode.native?.name)
+      }
     }
   }
 

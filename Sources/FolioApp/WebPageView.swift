@@ -7,6 +7,7 @@ struct WebPageView: View {
   let model: Workspace
   let page: WebPage
   @State private var pendingLink: URL?
+  @State private var pendingFile: String?
 
   var body: some View {
     VStack(spacing: 0) {
@@ -38,11 +39,25 @@ struct WebPageView: View {
     } message: { url in
       Text(url.absoluteString)
     }
+    .confirmationDialog(
+      L("Open in Default App"),
+      isPresented: Binding(get: { pendingFile != nil }, set: { if !$0 { pendingFile = nil } }),
+      presenting: pendingFile
+    ) { path in
+      Button(L("Open")) { Task { await model.select(path, opening: .defaultApp) } }
+      Button(L("Cancel"), role: .cancel) {}
+    } message: { path in
+      Text(path)
+    }
   }
 
-  private func open(_ path: String) {
-    if path.lowercased().hasSuffix(".md") || path.isOtherDocumentPath {
-      Task { await model.select(path) }
+  private func open(_ path: String, fragment: String?) {
+    if path.vaultFileKind != nil {
+      if page.access.scripts && model.preferences.opensExternally(path) {
+        pendingFile = path
+      } else {
+        model.openAttachment(path, fragment: fragment, from: page.path)
+      }
     } else if let url = try? model.vault?.validateAttachmentPath(path) {
       NSWorkspace.shared.activateFileViewerSelecting([url])
     }
@@ -104,7 +119,7 @@ private struct WebPageContent: NSViewRepresentable {
   let page: WebPage
   let access: PageAccess
   let revision: Int
-  let openFile: (String) -> Void
+  let openFile: (String, String?) -> Void
   let openExternal: (URL) -> Void
 
   func makeCoordinator() -> WebPageController {
@@ -122,7 +137,7 @@ private struct WebPageContent: NSViewRepresentable {
 }
 
 /// WebKit would otherwise start for every note that embeds a page.
-struct WebPageCard: View {
+struct DocumentLinkCard: View {
   let title: String
   let path: String
   let tint: Color
@@ -145,6 +160,8 @@ struct WebPageCard: View {
       .background(.primary.opacity(0.025), in: RoundedRectangle(cornerRadius: 9))
       .overlay(RoundedRectangle(cornerRadius: 9).stroke(.primary.opacity(0.1)))
     }.buttonStyle(.plain).help(L("Open as full page")).accessibilityLabel(
-      L("Open web page \(title)"))
+      path.isPDFPath
+        ? L("Open PDF \(title)")
+        : path.vaultFileKind == .json ? L("Open JSON \(title)") : L("Open web page \(title)"))
   }
 }

@@ -176,14 +176,22 @@ struct VaultSettings: Codable {
   var lastNote: String?
   var folderOptions: [String: LibraryOptions] = [:]
   var expandedFolders: Set<String> = []
+  var tagsExpanded = false
+  var displayName: String?
+  var appearances: [String: FolderAppearance] = [:]
   var pageAccess: [String: PageAccess] = [:]
 
   private enum CodingKeys: String, CodingKey {
-    case pins, recent, currentFolder, lastNote, folderOptions, expandedFolders, pageAccess
+    case displayName, appearances
+    case pins, recent, currentFolder, lastNote, folderOptions, expandedFolders, tagsExpanded,
+      pageAccess
   }
   init() {}
   init(from decoder: Decoder) throws {
     let values = try decoder.container(keyedBy: CodingKeys.self)
+    displayName = try values.decodeIfPresent(String.self, forKey: .displayName)
+    appearances =
+      try values.decodeIfPresent([String: FolderAppearance].self, forKey: .appearances) ?? [:]
     pins = try values.decodeIfPresent(Set<String>.self, forKey: .pins) ?? []
     recent = try values.decodeIfPresent([String].self, forKey: .recent) ?? []
     currentFolder = try values.decodeIfPresent(String.self, forKey: .currentFolder)
@@ -191,6 +199,7 @@ struct VaultSettings: Codable {
     folderOptions =
       try values.decodeIfPresent([String: LibraryOptions].self, forKey: .folderOptions) ?? [:]
     expandedFolders = try values.decodeIfPresent(Set<String>.self, forKey: .expandedFolders) ?? []
+    tagsExpanded = try values.decodeIfPresent(Bool.self, forKey: .tagsExpanded) ?? false
     pageAccess = try values.decodeIfPresent([String: PageAccess].self, forKey: .pageAccess) ?? [:]
   }
   func options(for scope: FolderScope) -> LibraryOptions {
@@ -306,11 +315,7 @@ struct BrowserRows {
     var selected: [Int] = []
     if filter == .all { selected.reserveCapacity(snapshot.notes.count) }
     for (index, note) in snapshot.notes.enumerated() {
-      var parent = note.folder
-      while !parent.isEmpty {
-        folderCounts[parent, default: 0] += 1
-        parent = (parent as NSString).deletingLastPathComponent
-      }
+      countAncestors(of: note.folder, in: &folderCounts)
       if pins.contains(note.path) { pinnedCount += 1 }
       if filter.contains(note.path, note: note, pins: pins) { selected.append(index) }
     }

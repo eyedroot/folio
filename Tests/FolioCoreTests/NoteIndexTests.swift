@@ -16,6 +16,24 @@ final class NoteIndexTests: XCTestCase {
     return try Vault(root: root)
   }
 
+  func testFileSizeUsesSavedBytesForListsSearchAndCachedResults() throws {
+    try withIndex { vault, index, cache in
+      let note = try vault.create("작업.md", text: "# 작업\n\n검색할 본문\n![[표.pdf]]")
+      try index.refresh()
+      XCTAssertEqual(try index.notes().first?.fileSize, note.text.utf8.count)
+      XCTAssertEqual(try index.search("검색할 본문").first?.fileSize, note.text.utf8.count)
+      let saved = try vault.save(
+        note.path, text: note.text + "\n다음 줄", expectedVersion: note.version)
+      let onDisk = try vault.read(note.path)
+      XCTAssertEqual(saved.size, onDisk.size)
+      XCTAssertEqual(saved.modified, onDisk.modified)
+      try index.update(saved)
+      let reopened = try NoteIndex(vault: vault, directory: cache)
+      XCTAssertEqual(try reopened.notes().first?.fileSize, saved.text.utf8.count)
+      XCTAssertEqual(try reopened.notes().first?.attachments, ["표.pdf"])
+    }
+  }
+
   func testSearchByGapsBodyQuotesAndDecomposedHangul() throws {
     try withIndex { vault, index, cache in
       let text = """

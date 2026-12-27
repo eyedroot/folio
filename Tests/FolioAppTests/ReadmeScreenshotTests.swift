@@ -33,6 +33,7 @@ private final class ActiveWindow: NSWindow {
       preferences: Preferences(defaults: defaults), support: base, isolated: true)
     model.preferences.language = "en"
     model.preferences.showFolders = true
+    model.preferences.showSuccessMessages = false
     let window = ActiveWindow(
       contentRect: NSRect(x: 0, y: 0, width: 1320, height: 820),
       styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -60,7 +61,31 @@ private final class ActiveWindow: NSWindow {
     try await take(window, "notes")
 
     await model.select("Work/Q4 Budget.xlsx")
+    let workbook = try XCTUnwrap(model.spreadsheet)
+    let host = try XCTUnwrap(window.contentView)
+    func sheetGrid(in view: NSView) -> SheetGridDocument? {
+      (view as? SheetGridDocument) ?? view.subviews.lazy.compactMap(sheetGrid).first
+    }
+    let first = try XCTUnwrap(CellAddress("A1"))
+    let last = try XCTUnwrap(CellAddress("F15"))
+    for _ in 0..<60 {
+      host.layoutSubtreeIfNeeded()
+      if let grid = sheetGrid(in: host),
+        grid.visibleRect.contains(grid.metrics.selectionRect(from: first, to: last))
+      {
+        break
+      }
+      try await Task.sleep(for: .milliseconds(50))
+    }
+    let grid = try XCTUnwrap(sheetGrid(in: host))
+    XCTAssertTrue(workbook.go(to: "E8"))
+    XCTAssertEqual(workbook.formula, "=SUM(E2:E7)")
+    XCTAssertEqual(workbook.values[workbook.selection], .number(45920))
+    XCTAssertEqual(workbook.values[last], .text("On plan"))
     try await take(window, "spreadsheet")
+    XCTAssertTrue(grid.visibleRect.contains(grid.metrics.selectionRect(from: first, to: last)))
+    let file = try workbook.vault.readWorkbook(workbook.path)
+    try file.bytes.write(to: output.appending(path: "Q4-Budget.xlsx"))
     await model.select("Work/Sales Dashboard.html")
     try await take(window, "artifact", after: 2.5)
 
@@ -73,10 +98,11 @@ private final class ActiveWindow: NSWindow {
 
     model.perform(.quick)
     try await Task.sleep(for: .milliseconds(500))
-    if let field = window.firstResponder as? NSTextView {
-      field.insertText("#", replacementRange: field.selectedRange())
-    }
+    let field = try XCTUnwrap(window.firstResponder as? NSTextView)
+    field.insertText("#", replacementRange: field.selectedRange())
     try await take(window, "tags")
+    field.insertText(".", replacementRange: NSRange(location: 0, length: field.string.utf16.count))
+    try await take(window, "file-types")
     model.search = nil
 
     let home = base.appending(path: "home")
@@ -98,6 +124,10 @@ private final class ActiveWindow: NSWindow {
       rootView: SettingsView(model: model, installer: installer, page: .agent))
     settings.orderBackOnBuiltInDisplay()
     try await take(settings, "mcp", after: 2)
+    settings.setContentSize(NSSize(width: 820, height: 600))
+    settings.contentView = NSHostingView(
+      rootView: SettingsView(model: model, installer: installer, page: .files))
+    try await take(settings, "file-opening")
     settings.close()
   }
 
@@ -222,6 +252,12 @@ private final class ActiveWindow: NSWindow {
     try place("Travel/kyoto.png", picture(), age: 3)
     try place("Work/Q4 Budget.xlsx", budget(), age: 0.1)
     try place("Work/Sales Dashboard.html", Data(Self.dashboard.utf8), age: 0.05)
+    let vault = try Vault(root: root)
+    _ = try vault.addAttachment(
+      "Travel/Train Schedule.csv", data: Data("Origin,Destination,Time\nKansai,Kyoto,06:30".utf8))
+    _ = try vault.addAttachment(
+      "Work/Release Checklist.json", data: Data(#"{"version":"1.0","approved":false}"#.utf8))
+    _ = try vault.addAttachment("Travel/Kyoto Guide.pdf", data: PDFReaderTests.samplePDF())
   }
 
   private func budget() throws -> Data {
@@ -232,30 +268,57 @@ private final class ActiveWindow: NSWindow {
       ["Marketing", "5200", "6100", "7400"], ["Research", "2100", "2100", "2600"],
       ["Travel", "900", "1450", "600"], ["Equipment", "1800", "300", "2200"],
     ]
-    var bold = SheetFormat()
-    bold.bold = true
-    var percent = SheetFormat()
-    percent.number = .percent
-    var name = SheetFormat()
-    name.alignment = .left
+    func style(bold: Bool = false, number: SheetFormat.Number = .automatic) -> Int {
+      var format = SheetFormat()
+      format.bold = bold
+      format.number = number
+      return format.index
+    }
     for (row, values) in rows.enumerated() {
       for (column, value) in values.enumerated() {
         let address = CellAddress(row: row, column: column)
         sheet.cells[address] = value
-        sheet.styles[address] = row == 0 ? bold.index : column == 0 ? name.index : 0
+        sheet.styles[address] = style(
+          bold: row == 0, number: row == 0 || column == 0 ? .automatic : .number)
       }
       if row > 0 {
         sheet.cells[CellAddress(row: row, column: 4)] = "=SUM(B\(row + 1):D\(row + 1))"
         sheet.cells[CellAddress(row: row, column: 5)] = "=E\(row + 1)/E8"
-        sheet.styles[CellAddress(row: row, column: 5)] = percent.index
+        sheet.styles[CellAddress(row: row, column: 4)] = style(number: .number)
+        sheet.styles[CellAddress(row: row, column: 5)] = style(number: .percent)
       }
     }
     for (column, letter) in ["", "B", "C", "D", "E"].enumerated() {
       let address = CellAddress(row: 7, column: column)
       sheet.cells[address] = column == 0 ? "Total" : "=SUM(\(letter)2:\(letter)7)"
-      sheet.styles[address] = bold.index
+      sheet.styles[address] = style(bold: true, number: column == 0 ? .automatic : .number)
     }
-    sheet.columnWidths = [0: 18]
+    sheet.cells[CellAddress(row: 7, column: 5)] = "=SUM(F2:F7)"
+    sheet.styles[CellAddress(row: 7, column: 5)] = style(bold: true, number: .percent)
+    let summary = [
+      ["Month", "Plan", "Actual", "Remaining", "Used", "Status"],
+      ["October", "15000", "=B8"], ["November", "15000", "=C8"],
+      ["December", "16000", "=D8"], ["Quarter", "=SUM(B12:B14)", "=E8"],
+    ]
+    for (index, values) in summary.enumerated() {
+      let row = 10 + index
+      let line = row + 1
+      let fields =
+        index == 0
+        ? values
+        : values + [
+          "=B\(line)-C\(line)", "=C\(line)/B\(line)", "=IF(C\(line)>B\(line),\"Over\",\"On plan\")",
+        ]
+      for (column, value) in fields.enumerated() {
+        let address = CellAddress(row: row, column: column)
+        sheet.cells[address] = value
+        let number: SheetFormat.Number =
+          index == 0 || column == 0 || column == 5 ? .automatic : column == 4 ? .percent : .number
+        sheet.styles[address] = style(
+          bold: index == 0 || index == summary.count - 1, number: number)
+      }
+    }
+    sheet.columnWidths = [0: 18, 1: 15, 2: 15, 3: 15, 4: 15, 5: 15]
     return try XLSXCodec.encode(Workbook(sheets: [sheet]))
   }
 

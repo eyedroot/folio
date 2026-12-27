@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioStrings
 import UniformTypeIdentifiers
 import XCTest
 
@@ -50,6 +51,7 @@ import XCTest
       [NSItemProvider(object: originalURL as NSURL), png, NSItemProvider(object: file as NSURL)],
       documentID: id)
     XCTAssertNil(model.notice)
+    XCTAssertEqual(model.successToast.message, L("Attachments added"))
     XCTAssertEqual(model.mode, .visual)
     let visual = try XCTUnwrap(model.visual)
     let images = visual.document.blocks.compactMap { block -> String? in

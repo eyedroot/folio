@@ -58,12 +58,13 @@ struct PageAccess: Codable, Hashable, Sendable {
   let access: PageAccess
   let view: WKWebView
   var revision: Int
-  private let openFile: (String) -> Void
+  private let openFile: (String, String?) -> Void
   private let openExternal: (URL) -> Void
   private var preparation: Task<Void, Never>?
 
   init(
-    page: WebPage, openFile: @escaping (String) -> Void, openExternal: @escaping (URL) -> Void
+    page: WebPage, openFile: @escaping (String, String?) -> Void,
+    openExternal: @escaping (URL) -> Void
   ) {
     self.page = page
     access = page.access
@@ -165,7 +166,9 @@ struct PageAccess: Codable, Hashable, Sendable {
       let root = page.root.resolvingSymlinksInPath().path + "/"
       let file = url.resolvingSymlinksInPath().path
       if file.hasPrefix(root) {
-        openFile(String(file.dropFirst(root.count)).precomposedStringWithCanonicalMapping)
+        openFile(
+          String(file.dropFirst(root.count)).precomposedStringWithCanonicalMapping,
+          url.fragment(percentEncoded: false))
       }
     } else if ["http", "https", "mailto"].contains(scheme) {
       openExternal(url)

@@ -24,22 +24,57 @@ public struct WorkbookFile: Sendable {
   public let created: Date
 }
 
+public enum VaultFileKind: CaseIterable, Sendable {
+  case markdown, workbook, webPage, pdf, json, csv, xls
+
+  public var extensions: [String] {
+    switch self {
+    case .markdown: ["md"]
+    case .workbook: ["xlsx"]
+    case .webPage: ["html", "htm"]
+    case .pdf: ["pdf"]
+    case .json: ["json"]
+    case .csv: ["csv"]
+    case .xls: ["xls"]
+    }
+  }
+
+  fileprivate static let byExtension: [String: VaultFileKind] = Dictionary(
+    uniqueKeysWithValues: allCases.flatMap { kind in
+      kind.extensions.map { ($0, kind) }
+    })
+}
+
 extension String {
-  public var isWorkbookPath: Bool {
+  public var vaultFileKind: VaultFileKind? {
     let file = (self as NSString).lastPathComponent
-    return !file.hasPrefix("~$") && file.lowercased().hasSuffix(".xlsx")
+    guard !file.hasPrefix("~$") else { return nil }
+    return VaultFileKind.byExtension[(file as NSString).pathExtension.lowercased()]
+  }
+
+  public var isWorkbookPath: Bool {
+    vaultFileKind == .workbook
   }
 
   public var isWebPagePath: Bool {
-    ["html", "htm"].contains((self as NSString).pathExtension.lowercased())
+    vaultFileKind == .webPage
+  }
+
+  public var isPDFPath: Bool {
+    vaultFileKind == .pdf
   }
 
   /// Files that open as their own document without being Markdown notes.
-  public var isOtherDocumentPath: Bool { isWorkbookPath || isWebPagePath }
+  public var isOtherDocumentPath: Bool {
+    switch vaultFileKind {
+    case .workbook, .webPage, .pdf, .json, .csv, .xls: true
+    default: false
+    }
+  }
 
   /// Browsers save a page's parts in a "_files" folder. `folder` is Obsidian's attachment folder:
   /// a vault path, or "./name" for a folder beside each note.
-  func isAttachedWebPage(folder: String?) -> Bool {
+  func isInAttachmentFolder(folder: String?) -> Bool {
     let folders = split(separator: "/").dropLast()
     if folders.contains(where: { $0.hasSuffix("_files") || $0.hasSuffix(".files") }) { return true }
     guard let folder else { return false }

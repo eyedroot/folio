@@ -191,7 +191,8 @@ private struct SpreadsheetStatus: View {
       } label: {
         Label(L("Revision History"), systemImage: "clock.arrow.circlepath").hitTarget(8)
       }
-      .buttonStyle(.plain).fixedSize().help(L("See earlier versions of this spreadsheet"))
+      .buttonStyle(.plain).fixedSize().shortcutTip(model.preferences.help(.history))
+      .accessibilityHint(L("See earlier versions of this spreadsheet"))
     }
     .font(.system(size: 12)).foregroundStyle(.secondary)
     .padding(.horizontal, 23).frame(height: 41)
@@ -265,7 +266,7 @@ private struct ToolMenu: ViewModifier {
   func body(content: Content) -> some View {
     content.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
       .frame(width: width, height: ToolbarMetrics.button)
-      .help(name).accessibilityLabel(name)
+      .shortcutTip(name).accessibilityLabel(name)
   }
 }
 

@@ -1,23 +1,49 @@
 <p align="center"><img src="Resources/Folio-Mint.svg" width="112" alt="Folio icon"></p>
 <h1 align="center">Folio</h1>
-<p align="center">Notes, spreadsheets and web pages in one folder of ordinary files.<br>A native, Markdown-first app for macOS.</p>
+<p align="center">Write Markdown notes and edit Excel workbooks (<code>.xlsx</code>) in one native macOS app.</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Download Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.0">v0.1.0</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center">English · <a href="Docs/README/README.ko.md">한국어</a> · <a href="Docs/README/README.ja.md">日本語</a> · <a href="Docs/README/README.zh-Hans.md">简体中文</a> · <a href="Docs/README/README.zh-Hant.md">繁體中文</a> · <a href="Docs/README/README.es.md">Español</a> · <a href="Docs/README/README.fr.md">Français</a> · <a href="Docs/README/README.de.md">Deutsch</a> · <a href="Docs/README/README.it.md">Italiano</a> · <a href="Docs/README/README.pt-BR.md">Português (Brasil)</a> · <a href="Docs/README/README.pt-PT.md">Português (Portugal)</a> · <a href="Docs/README/README.nl.md">Nederlands</a> · <a href="Docs/README/README.sv.md">Svenska</a> · <a href="Docs/README/README.da.md">Dansk</a> · <a href="Docs/README/README.nb.md">Norsk bokmål</a> · <a href="Docs/README/README.fi.md">Suomi</a> · <a href="Docs/README/README.pl.md">Polski</a> · <a href="Docs/README/README.cs.md">Čeština</a> · <a href="Docs/README/README.hu.md">Magyar</a> · <a href="Docs/README/README.ro.md">Română</a> · <a href="Docs/README/README.uk.md">Українська</a> · <a href="Docs/README/README.ru.md">Русский</a> · <a href="Docs/README/README.el.md">Ελληνικά</a> · <a href="Docs/README/README.tr.md">Türkçe</a> · <a href="Docs/README/README.vi.md">Tiếng Việt</a> · <a href="Docs/README/README.th.md">ไทย</a> · <a href="Docs/README/README.id.md">Bahasa Indonesia</a> · <a href="Docs/README/README.ms.md">Bahasa Melayu</a> · <a href="Docs/README/README.hi.md">हिन्दी</a></p>
 
 ![A note in Folio with a picture, a callout and a checklist](Docs/Images/notes.png)
 
-Folio opens a folder on your Mac as a vault. Notes are Markdown files, spreadsheets are Excel files and pages are HTML files, so every other app can still read them. An existing Obsidian vault or an iCloud Drive folder works as it is.
+Open a folder on your Mac as a Folio vault. Your files stay where they are, including notes in an Obsidian vault or iCloud Drive.
+
+## Excel workbooks (`.xlsx`)
+
+Press `⇧⌘N` to create a workbook or open an `.xlsx` file from the same list as your notes. In this quarterly budget, cell `E8` adds up six categories with `=SUM(E2:E7)`. Change an expense and the total and percentages update.
+
+![Q4 Budget.xlsx in Folio with the formula for E8 and the calculated total](Docs/Images/spreadsheet.png)
+
+[Download the sample workbook (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.0/Q4-Budget.xlsx)
+
+In workbooks you create in Folio, you can add sheets, resize columns, format cells and calculate formulas such as `SUM`, `AVERAGE` and `IF`. The files also open in Excel and Numbers.
+
+For workbooks saved by other apps, Folio preserves the original formatting in the file and limits edits to cell values. It blocks unsafe saves, including changes to workbooks with shared or array formulas.
+
+## Supported files
+
+| Format | Extensions | In Folio |
+| --- | --- | --- |
+| Markdown | `.md` | Read and edit notes visually or as Markdown source. |
+| Excel | `.xlsx` | Create and edit workbooks with formulas and formatting. |
+| HTML | `.html`, `.htm` | View pages. Scripts and network access are off by default. |
+| PDF | `.pdf` | Read, search, zoom and follow links to a page such as `[[Guide.pdf#page=2]]`. |
+| JSON | `.json` | Read with syntax highlighting and line numbers. Switch between source and indented views. |
+| CSV | `.csv` | View rows and columns. Formulas stay as text. |
+| Excel 97–2003 | `.xls` | Preview the workbook with macOS Quick Look. |
+
+Markdown notes open in Folio. In [**Settings → File Opening**](Docs/Images/file-opening.png), choose Folio or the Mac’s default app for each of the other 7 extensions. Only Markdown and XLSX support editing. Right-click a file in the list to use the other app once.
 
 ## Highlights
 
 | | |
 | --- | --- |
-| **Markdown notes** | Edit visually or in the source. Both read and write the same `.md` file. |
-| **Excel spreadsheets** | Create and edit real `.xlsx` workbooks with formulas and formats. |
-| **HTML pages** | Open `.html` files as full pages next to your notes. |
+| **Multiple vaults** | Keep work and personal folders open together and switch between them in the sidebar. |
+| **Tables in notes** | Drag to reorder rows and columns. Merge cells, align text and adjust fills, border colors and line widths. |
 | **Claude artifacts** | Save artifacts to the vault. Folio recognizes them and marks them with a `claude` badge. |
 | **MCP server** | Let Claude Code, Codex, Cursor and other agents work with your notes through 24 tools. |
-| **Fast and light** | About 90 MiB of memory when idle, measured with a Release build. |
+| [**Search by file type**](Docs/Images/file-types.png) | Press `⌘P` and type `.` to see all supported extensions. Enter `.xlsx` to find workbooks. |
 
 ## Claude artifacts and HTML pages
 
@@ -26,12 +52,6 @@ Folio opens a folder on your Mac as a vault. Notes are Markdown files, spreadshe
 Ask Claude to save an artifact to Folio and it becomes an `.html` file in your vault. Folio reads the metadata in the file, shows an orange `claude` badge in the note list and opens the artifact as a full page. You can link to it from a note with `[[Sales Dashboard.html]]`.
 
 Scripts and network access are off until you allow them for a file. An older artifact that you copy in yourself may have no metadata and therefore no badge.
-
-## Excel spreadsheets
-
-![A budget workbook with formulas](Docs/Images/spreadsheet.png)
-
-Press `⇧⌘N` to create a workbook. It is a real Excel file that also opens in Numbers. Folio calculates common formulas such as `SUM`, `AVERAGE` and `IF`. If a workbook has parts that cannot be edited safely, Folio keeps the original.
 
 ## Agents and MCP
 
@@ -54,7 +74,7 @@ See the [agent guide](Docs/Agents.md) (Korean).
 - Callouts, tables, code blocks and Mermaid diagrams appear in the note.
 - `⌘P` finds notes, `⌘L` finds folders and `⇧⌘F` searches the text of the vault.
 - `#tags` group notes. Start with `#` in `⌘P` to find a tag.
-- `⌘H` compares and restores earlier versions.
+- `⇧⌘H` compares and restores earlier versions.
 
 ![Finding a tag](Docs/Images/tags.png)
 
@@ -63,6 +83,14 @@ See the [agent guide](Docs/Agents.md) (Korean).
 - Folio checks a file again before saving and does not overwrite a change from another app.
 - Notes, search index and history stay on your Mac. Folio has no account and no cloud service.
 - The interface is available in 29 languages and follows the language of your Mac.
+
+## Roadmap
+
+We're exploring the following ideas. Release dates have not been set.
+
+- **In-app AI agents.** Ask an agent to find related notes or suggest edits directly in Folio.
+- **Mobile app.** Read and edit your notes on your phone.
+- **Windows support.** Open your vault and edit notes in Folio on Windows.
 
 ## Download
 

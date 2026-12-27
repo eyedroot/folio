@@ -13,7 +13,7 @@ public struct VaultEntry: Sendable {
 
 public struct VaultListing: Sendable {
   public let files: [VaultEntry]
-  /// Spreadsheets and web pages listed beside the Markdown notes.
+  /// Non-Markdown documents appear in the list without entering the note text index.
   public let otherFiles: [NoteSummary]
   public let attachments: AttachmentLookup
   public let folders: [String]
@@ -63,17 +63,17 @@ public enum VaultError: Error, LocalizedError, Sendable {
 }
 
 public final class VaultEditLock: @unchecked Sendable {
-  private let descriptor: Int32
-  fileprivate init(_ descriptor: Int32) { self.descriptor = descriptor }
+  private let descriptors: [Int32]
+  fileprivate init(_ descriptors: [Int32]) { self.descriptors = descriptors }
   deinit {
-    flock(descriptor, LOCK_UN)
-    close(descriptor)
+    for fd in descriptors { close(fd) }
   }
 }
 
 public struct Vault: Sendable {
   public let root: URL
-  private let history: NoteHistory?
+  let history: NoteHistory?
+  let movedFiles = MovedFiles()
   private static let bom = Data([0xef, 0xbb, 0xbf])
 
   public init(root: URL, history: NoteHistory? = nil) throws {
@@ -88,7 +88,7 @@ public struct Vault: Sendable {
     self.history = history
   }
 
-  private func components(_ path: String) throws -> [String] {
+  func components(_ path: String) throws -> [String] {
     guard !path.isEmpty, !path.hasPrefix("/"), !path.contains("\0") else {
       throw VaultError.invalidPath
     }
@@ -99,7 +99,7 @@ public struct Vault: Sendable {
     return parts
   }
 
-  private func checkedURL(_ path: String, note: Bool = false, allowMissingLeaf: Bool = false) throws
+  func checkedURL(_ path: String, note: Bool = false, allowMissingLeaf: Bool = false) throws
     -> URL
   {
     let parts = try components(path)
@@ -127,7 +127,7 @@ public struct Vault: Sendable {
     return url
   }
 
-  private func posixError() -> VaultError {
+  func posixError() -> VaultError {
     if errno == EACCES || errno == EPERM { return .permissionDenied }
     return .io(String(cString: strerror(errno)))
   }
@@ -205,6 +205,7 @@ public struct Vault: Sendable {
     // Drain the enumerator's temporary URLs and metadata in batches, even on background actors.
     var exhausted = false
     while !exhausted {
+      try Task.checkCancellation()
       autoreleasepool {
         for _ in 0..<128 {
           guard let url = enumerator.nextObject() as? URL else {
@@ -237,21 +238,30 @@ public struct Vault: Sendable {
           {
             attachments.insert(path)
             if path.isWorkbookPath
-              || path.isWebPagePath && !path.isAttachedWebPage(folder: attachmentFolder)
+              || path.isOtherDocumentPath && !path.isInAttachmentFolder(folder: attachmentFolder)
             {
               let modified = values.contentModificationDate ?? .distantPast
               let isRemote =
                 values.isUbiquitousItem == true
                 && values.ubiquitousItemDownloadingStatus != .current
                 && values.ubiquitousItemDownloadingStatus != .downloaded
+              let preview: String
+              switch path.vaultFileKind {
+              case .workbook, .xls: preview = L("Excel workbook")
+              case .webPage: preview = L("Web page")
+              case .pdf: preview = L("PDF document")
+              case .json: preview = L("JSON document")
+              case .csv: preview = L("CSV table")
+              default: preview = ""
+              }
               otherFiles.append(
                 NoteSummary(
                   path: path, title: path.noteStem,
-                  preview: path.isWorkbookPath ? L("Excel workbook") : L("Web page"),
+                  preview: preview,
                   modified: modified, created: values.creationDate ?? modified,
                   downloadRequired: isRemote,
                   isClaudeArtifact: path.isWebPagePath && !isRemote
-                    && ClaudeArtifact.isMarked(url)))
+                    && ClaudeArtifact.isMarked(url), fileSize: values.fileSize))
             }
           }
         }
@@ -326,7 +336,10 @@ public struct Vault: Sendable {
       } else {
         try write(updated, to: url, exclusive: false)
       }
-      return try document(path, at: url).0
+      // The URL still caches the previous file's metadata after the atomic rename.
+      var replaced = url
+      replaced.removeAllCachedResourceValues()
+      return try document(path, at: replaced).0
     }
   }
   private static let workbookSizeLimit = 32 * 1024 * 1024
@@ -349,6 +362,55 @@ public struct Vault: Sendable {
     return try coordinated(url, writing: false) { current in
       _ = try checkedURL(path)
       return try workbook(path, at: current)
+    }
+  }
+
+  public func readPDF(_ path: String) throws -> Data {
+    guard path.isPDFPath else { throw VaultError.invalidPath }
+    let url = try checkedURL(path)
+    return try coordinated(url, writing: false) { current in
+      _ = try checkedURL(path)
+      guard try !needsDownload(current) else { throw VaultError.downloadRequired }
+      _ = try metadata(current)
+      return try Data(contentsOf: current, options: .mappedIfSafe)
+    }
+  }
+
+  public func documentURL(_ path: String) throws -> URL {
+    guard path.vaultFileKind != nil else { throw VaultError.invalidPath }
+    let url = try checkedURL(path)
+    guard try !needsDownload(url) else { throw VaultError.downloadRequired }
+    _ = try metadata(url)
+    return url
+  }
+
+  public func readTextDocument(_ path: String) throws -> String {
+    guard path.vaultFileKind == .json || path.vaultFileKind == .csv else {
+      throw VaultError.invalidPath
+    }
+    let url = try checkedURL(path)
+    return try coordinated(url, writing: false) { current in
+      _ = try checkedURL(path)
+      guard try !needsDownload(current) else { throw VaultError.downloadRequired }
+      let (_, _, size) = try metadata(current)
+      guard size <= 16 * 1024 * 1024 else {
+        throw VaultError.io(L("The text file is larger than 16 MiB."))
+      }
+      let bytes = try Data(contentsOf: current)
+      guard bytes.count <= 16 * 1024 * 1024 else {
+        throw VaultError.io(L("The text file is larger than 16 MiB."))
+      }
+      if bytes.starts(with: [0xff, 0xfe]) || bytes.starts(with: [0xfe, 0xff]) {
+        guard let text = String(data: bytes, encoding: .utf16) else {
+          throw VaultError.unsupportedEncoding
+        }
+        return text
+      }
+      let content = bytes.starts(with: Self.bom) ? bytes.dropFirst(3) : bytes[...]
+      guard let text = String(data: Data(content), encoding: .utf8) else {
+        throw VaultError.unsupportedEncoding
+      }
+      return text
     }
   }
 
@@ -387,12 +449,14 @@ public struct Vault: Sendable {
       } else {
         try write(bytes, to: url, exclusive: false)
       }
-      return try workbook(path, at: url)
+      var replaced = url
+      replaced.removeAllCachedResourceValues()
+      return try workbook(path, at: replaced)
     }
   }
 
   // File URLs decompose Hangul. New names stay composed for Git and other systems.
-  private func composedPath(_ url: URL) -> String {
+  func composedPath(_ url: URL) -> String {
     url.deletingLastPathComponent().path + "/"
       + url.lastPathComponent.precomposedStringWithCanonicalMapping
   }
@@ -406,8 +470,8 @@ public struct Vault: Sendable {
       close(fd)
       unlink(temp.path)
     }
+    var existing = stat()
     if !exclusive {
-      var existing = stat()
       guard lstat(url.path, &existing) == 0 else {
         if errno == ENOENT { throw VaultError.notFound }
         throw posixError()
@@ -417,6 +481,16 @@ public struct Vault: Sendable {
       }
       guard existing.st_mode & 0o222 != 0 else { throw VaultError.permissionDenied }
       guard copyfile(url.path, temp.path, nil, copyfile_flags_t(COPYFILE_METADATA)) == 0 else {
+        throw posixError()
+      }
+      // COPYFILE_METADATA can leave the temporary file's creation time in place.
+      var attributes = attrlist()
+      attributes.bitmapcount = UInt16(ATTR_BIT_MAP_COUNT)
+      attributes.commonattr = attrgroup_t(ATTR_CMN_CRTIME)
+      if fsetattrlist(fd, &attributes, &existing.st_birthtimespec, MemoryLayout<timespec>.size, 0)
+        != 0,
+        errno != ENOTSUP
+      {
         throw posixError()
       }
     }
@@ -439,8 +513,9 @@ public struct Vault: Sendable {
         if errno == EEXIST { throw VaultError.exists }
         throw posixError()
       }
-    } else if rename(temp.path, url.path) != 0 {
-      throw posixError()
+    } else {
+      guard rename(temp.path, url.path) == 0 else { throw posixError() }
+      movedFiles.replaced(existing, with: fd)
     }
     let directory = open(url.deletingLastPathComponent().path, O_RDONLY)
     if directory >= 0 {
@@ -492,10 +567,10 @@ public struct Vault: Sendable {
   }
   public func acquireEditLock(_ path: String) throws -> VaultEditLock {
     _ = try checkedURL(path, note: !path.isWorkbookPath)
-    let name = digest(
-      Data(
-        (root.path.precomposedStringWithCanonicalMapping.lowercased() + "/"
-          + path.precomposedStringWithCanonicalMapping.lowercased()).utf8))
+    return try lockPath(path)
+  }
+
+  func lockPath(_ path: String) throws -> VaultEditLock {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
       "folio-edit-locks-\(getuid())", isDirectory: true)
     if mkdir(directory.path, S_IRWXU) != 0 && errno != EEXIST { throw posixError() }
@@ -503,13 +578,26 @@ public struct Vault: Sendable {
     guard lstat(directory.path, &info) == 0, (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFDIR),
       info.st_uid == getuid(), info.st_mode & 0o077 == 0
     else { throw VaultError.invalidPath }
-    let fd = open(
-      directory.appendingPathComponent(name).path, O_RDWR | O_CREAT | O_NOFOLLOW, S_IRUSR | S_IWUSR)
-    guard fd >= 0 else { throw posixError() }
-    guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
-      close(fd)
-      throw VaultError.locked
+    // Editors share ancestor locks. Moving a directory needs only its exclusive lock,
+    // regardless of how many files it contains or which subfolder an agent opened.
+    var locked: [Int32] = []
+    var absolute = (root.path + "/" + path).precomposedStringWithCanonicalMapping.lowercased()
+    do {
+      while absolute != "/" && !absolute.isEmpty {
+        let name = digest(Data(absolute.utf8))
+        let fd = open(
+          directory.appendingPathComponent(name).path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC,
+          S_IRUSR | S_IWUSR)
+        guard fd >= 0 else { throw posixError() }
+        let mode = locked.isEmpty ? LOCK_EX : LOCK_SH
+        locked.append(fd)
+        guard flock(fd, mode | LOCK_NB) == 0 else { throw VaultError.locked }
+        absolute = (absolute as NSString).deletingLastPathComponent
+      }
+      return VaultEditLock(locked)
+    } catch {
+      for fd in locked { close(fd) }
+      throw error
     }
-    return VaultEditLock(fd)
   }
 }

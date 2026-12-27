@@ -7,6 +7,9 @@ struct FolderButton: NSViewRepresentable {
   let count: Int
   let selected: Bool
   let tint: NSColor
+  var symbol: String = "folder"
+  let model: Workspace
+  let item: OpenVault
   let select: () -> Void
 
   func makeNSView(context: Context) -> Row {
@@ -17,11 +20,15 @@ struct FolderButton: NSViewRepresentable {
     row.action = #selector(Row.choose)
     row.setContentHuggingPriority(.defaultLow, for: .horizontal)
     row.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    row.registerForDraggedTypes([FolderDragSource.pasteboardType])
     return row
   }
 
   func updateNSView(_ row: Row, context: Context) {
     row.select = select
+    row.model = model
+    row.item = item
+    row.path = path
     let name = (path as NSString).lastPathComponent
     row.title = name
     row.toolTip = path
@@ -29,11 +36,12 @@ struct FolderButton: NSViewRepresentable {
     row.current = selected
     row.setAccessibilityLabel("\(name), \(row.total)")
     row.setAccessibilitySelected(selected)
-    if row.tint != tint {
+    if row.tint != tint || row.symbol != symbol {
       row.tint = tint
+      row.symbol = symbol
       let style = NSImage.SymbolConfiguration(pointSize: 15, weight: .regular)
         .applying(.init(paletteColors: [tint]))
-      row.icon = NSImage(systemSymbolName: "folder", accessibilityDescription: nil)?
+      row.icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
         .withSymbolConfiguration(style)
     }
     row.needsDisplay = true
@@ -44,7 +52,65 @@ struct FolderButton: NSViewRepresentable {
     var total = ""
     var tint: NSColor?
     var icon: NSImage?
+    var symbol: String?
     var select: (() -> Void)?
+    weak var model: Workspace?
+    weak var item: OpenVault?
+    var path = ""
+    private var dragSource: FolderDragSource?
+    private var dropHighlighted = false
+
+    override func mouseDown(with event: NSEvent) {
+      guard let window else { return }
+      let start = event.locationInWindow
+      while let next = window.nextEvent(matching: [.leftMouseDragged, .leftMouseUp]) {
+        if next.type == .leftMouseUp {
+          if bounds.contains(convert(next.locationInWindow, from: nil)) { performClick(nil) }
+          return
+        }
+        let point = next.locationInWindow
+        guard hypot(point.x - start.x, point.y - start.y) >= 4 else { continue }
+        guard let model, let item else { return }
+        let source = FolderDragSource(model: model, item: item, path: path)
+        source.onEnd = { [weak self] in self?.dragSource = nil }
+        dragSource = source
+        let pasteboard = NSPasteboardItem()
+        pasteboard.setString(UUID().uuidString, forType: FolderDragSource.pasteboardType)
+        let dragItem = NSDraggingItem(pasteboardWriter: pasteboard)
+        guard let image = icon ?? NSImage(systemSymbolName: "folder", accessibilityDescription: nil)
+        else { return }
+        let local = convert(point, from: nil)
+        dragItem.setDraggingFrame(NSRect(origin: local, size: image.size), contents: image)
+        beginDraggingSession(with: [dragItem], event: next, source: source)
+        return
+      }
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+      draggingUpdated(sender)
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+      let valid =
+        model.flatMap { model in
+          item.flatMap { FolderDrop.source(sender, model: model, item: $0, destination: path) }
+        } != nil
+      dropHighlighted = valid
+      needsDisplay = true
+      return valid ? .move : []
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+      dropHighlighted = false
+      needsDisplay = true
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+      dropHighlighted = false
+      needsDisplay = true
+      guard let model, let item else { return false }
+      return FolderDrop.perform(sender, model: model, item: item, destination: path)
+    }
 
     @objc func choose() { select?() }
 
@@ -52,6 +118,10 @@ struct FolderButton: NSViewRepresentable {
       if current || isHighlighted {
         NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.13 : 0.085).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
+      }
+      if dropHighlighted {
+        (model?.preferences.accent ?? .controlAccentColor).setStroke()
+        NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8).stroke()
       }
       if let icon {
         let size = icon.size

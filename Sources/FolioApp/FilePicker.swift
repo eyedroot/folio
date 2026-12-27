@@ -46,7 +46,8 @@ import FolioStrings
     try process.run()
     worker = process
     do {
-      let request = FilePickerRequest(purpose: purpose, directory: directory)
+      let request = FilePickerRequest(
+        purpose: purpose, directory: directory, appearance: NSApp.appearance)
       try input.fileHandleForWriting.write(contentsOf: JSONEncoder().encode(request))
       try input.fileHandleForWriting.close()
     } catch {

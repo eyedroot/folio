@@ -67,6 +67,37 @@ import XCTest
     }
   }
 
+  func testParagraphGrowsAndShrinksWithoutLosingTheCaret() async throws {
+    try await withNewParagraph { window, draft, field in
+      try await Task.sleep(for: .milliseconds(120))
+      let lineHeight = field.bounds.height
+      XCTAssertGreaterThan(lineHeight, 0)
+      let sentence = String(repeating: "기차는 오전 9시에 출발하고 교토역에서 만난다. ", count: 9)
+      field.insertText(sentence, replacementRange: field.selectedRange())
+      try await Task.sleep(for: .milliseconds(150))
+      let container = try XCTUnwrap(field.textContainer)
+      let layout = try XCTUnwrap(field.layoutManager)
+      layout.ensureLayout(for: container)
+      XCTAssertGreaterThan(field.bounds.height, lineHeight * 3)
+      XCTAssertLessThanOrEqual(layout.usedRect(for: container).height, field.bounds.height)
+      XCTAssertTrue(window.firstResponder === field)
+      XCTAssertEqual(field.selectedRange(), NSRange(location: sentence.utf16.count, length: 0))
+
+      field.setSelectedRange(NSRange(location: 0, length: sentence.utf16.count))
+      field.setMarkedText(
+        "한", selectedRange: NSRange(location: 1, length: 0),
+        replacementRange: field.selectedRange())
+      XCTAssertTrue(field.hasMarkedText())
+      XCTAssertEqual(draft.document.markdown, "# 붙여넣기\n\n" + sentence)
+      field.unmarkText()
+      try await Task.sleep(for: .milliseconds(150))
+      XCTAssertEqual(field.bounds.height, lineHeight, accuracy: 1)
+      XCTAssertEqual(field.selectedRange(), NSRange(location: 1, length: 0))
+      XCTAssertEqual(draft.document.markdown, "# 붙여넣기\n\n한")
+      XCTAssertTrue(window.firstResponder === field)
+    }
+  }
+
   func testCalloutShortcutKeepsTypingInBody() async throws {
     try await withNewParagraph { window, draft, field in
       field.insertText("> [!notice]- 안내", replacementRange: field.selectedRange())

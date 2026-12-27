@@ -57,7 +57,9 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
         ofItemAtPath: url.path)
     }
     model.mainWindow = window
-    window.contentView = ClickableHost(rootView: LibraryView(model: model))
+    let host = ClickableHost(rootView: LibraryView(model: model))
+    host.safeAreaRegions = []
+    window.contentView = host
     window.orderBackOnBuiltInDisplay()
     await model.connect(root, preferred: first)
     for _ in 0..<200 where model.current != first || model.indexing {
@@ -74,13 +76,16 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   }
 
   /// Points count from the top left corner of the window.
-  private func mouse(_ type: NSEvent.EventType, _ x: Double, _ y: Double, count: Int = 1) throws {
-    window.sendEvent(
-      try XCTUnwrap(
-        NSEvent.mouseEvent(
-          with: type, location: NSPoint(x: x, y: window.frame.height - y), modifierFlags: [],
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
-          context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseUp ? 0 : 1)))
+  private func mouse(
+    _ type: NSEvent.EventType, _ x: Double, _ y: Double, count: Int = 1,
+    modifiers: NSEvent.ModifierFlags = []
+  ) throws {
+    let event = try XCTUnwrap(
+      NSEvent.mouseEvent(
+        with: type, location: NSPoint(x: x, y: window.frame.height - y), modifierFlags: modifiers,
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: count, pressure: type == .leftMouseUp ? 0 : 1))
+    window.sendEvent(event)
   }
 
   private func click(_ x: Double, _ y: Double) async throws {
@@ -88,6 +93,115 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     try await Task.sleep(for: .milliseconds(40))
     try mouse(.leftMouseUp, x, y)
     try await Task.sleep(for: .milliseconds(250))
+  }
+
+  func testCodeScrollEndsAtTheLastCharacterAndShrinksAfterEditing() async throws {
+    model.preferences.wrapsCode = false
+    model.preferences.showFolders = true
+    let repeated = String(repeating: #"{"item":"product","value":3550},"#, count: 7)
+    let end = #"{"item":"END","value":34093833}"#
+    let long = repeated + end
+    let source = "# 코드 너비\n\n```json\n\n" + long + "\n\n" + end + "\n\n```\n"
+    try await open([("코드 너비.md", Data(source.utf8))], first: "코드 너비.md")
+    let host = try XCTUnwrap(window.contentView)
+    func code(_ token: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string.contains(token) })
+    }
+    func checkEnd() throws {
+      let field = try code(long)
+      let scroll = try XCTUnwrap(field.enclosingScrollView)
+      let clip = scroll.contentView
+      let target = NSRect(origin: NSPoint(x: 1_000_000, y: 0), size: clip.bounds.size)
+      clip.scroll(to: clip.constrainBoundsRect(target).origin)
+      scroll.reflectScrolledClipView(clip)
+      XCTAssertGreaterThan(clip.bounds.minX, 500)
+      let range = (field.string as NSString).range(of: long)
+      let visible = field.visibleRect
+      let layout = try XCTUnwrap(field.layoutManager)
+      let glyph = layout.glyphIndexForCharacter(at: NSMaxRange(range) - 1)
+      let box = layout.boundingRect(
+        forGlyphRange: NSRange(location: glyph, length: 1),
+        in: try XCTUnwrap(field.textContainer))
+      let right = box.maxX + field.textContainerOrigin.x
+      XCTAssertEqual(visible.maxX, right, accuracy: 5)
+    }
+    try checkEnd()
+    try await capture("CodeBlock-Reading")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(350))
+    try checkEnd()
+    try await capture("CodeBlock-Editing")
+    let field = try code(long)
+    XCTAssertTrue(window.makeFirstResponder(field))
+    field.insertText(
+      "짧은 코드", replacementRange: NSRange(location: 0, length: (field.string as NSString).length))
+    try await Task.sleep(for: .milliseconds(450))
+    let scroll = try XCTUnwrap(try code("짧은 코드").enclosingScrollView)
+    XCTAssertEqual(scroll.contentView.bounds.minX, 0, accuracy: 1)
+    XCTAssertEqual(
+      try XCTUnwrap(scroll.documentView).bounds.width, scroll.contentView.bounds.width, accuracy: 1)
+    try await capture("CodeBlock-Short")
+    model.visual?.undo.undo()
+    try await Task.sleep(for: .milliseconds(180))
+    XCTAssertEqual(model.visual?.document.markdown, source)
+    try checkEnd()
+  }
+
+  func testToolbarShortcutAppearsAfterHoverAndDisappearsOnExit() async throws {
+    model.preferences.showFolders = true
+    model.preferences.assign(Shortcut("j", [.command, .shift]), to: .newNote)
+    window.acceptsMouseMovedEvents = true
+    window.appearance = NSAppearance(named: .aqua)
+    try await open([("회의.md", Data("# 회의\n\n준비".utf8))], first: "회의.md")
+    let x =
+      model.preferences.folderWidth + model.preferences.listWidth
+      + ToolbarMetrics.spacing + ToolbarMetrics.button / 2
+    func tipInk() throws -> Int {
+      let page = try bitmap()
+      let scale = CGFloat(page.pixelsWide) / window.frame.width
+      var pixels = 0
+      for row in Int(53 * scale)..<Int(85 * scale) {
+        for col in Int((x - 54) * scale)..<Int((x + 54) * scale) {
+          if let color = page.colorAt(x: col, y: row)?.usingColorSpace(.sRGB),
+            color.greenComponent < 0.55, color.alphaComponent > 0.5
+          {
+            pixels += 1
+          }
+        }
+      }
+      return pixels
+    }
+    let host = try XCTUnwrap(window.contentView)
+    let point = NSPoint(x: x, y: window.frame.height - ToolbarMetrics.height / 2)
+    func trackingView(in view: NSView) -> ShortcutHover.Tracker? {
+      if let tracker = view as? ShortcutHover.Tracker,
+        tracker.bounds.contains(tracker.convert(point, from: nil))
+      {
+        return tracker
+      }
+      for child in view.subviews {
+        if let tracker = trackingView(in: child) { return tracker }
+      }
+      return nil
+    }
+    let tracker = try XCTUnwrap(trackingView(in: host))
+    XCTAssertFalse(host.hitTest(point) === tracker)
+    let event = try XCTUnwrap(
+      NSEvent.mouseEvent(
+        with: .mouseMoved, location: point, modifierFlags: [], timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)
+    )
+    let before = try tipInk()
+    tracker.mouseEntered(with: event)
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertEqual(try tipInk(), before)
+    try await Task.sleep(for: .milliseconds(800))
+    XCTAssertGreaterThan(try tipInk(), before + 10)
+    try await capture("Shortcut-Hover")
+    tracker.mouseExited(with: event)
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertEqual(try tipInk(), before)
+    XCTAssertEqual(model.current, "회의.md")
   }
 
   func testToolbarDoubleClickZoomsTheWindowAndAnUntitledNoteShowsItsFileName() async throws {
@@ -182,6 +296,26 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     XCTAssertTrue(leavesArrowsToList(window))
   }
 
+  func testFirstFindCommandInPDFIsReadyForTyping() async throws {
+    try await open([("교토.pdf", try PDFReaderTests.samplePDF())], first: "교토.pdf")
+    let reader = try XCTUnwrap(model.pdf)
+    for term in ["교토", "여행"] {
+      model.perform(.find)
+      try await Task.sleep(for: .milliseconds(240))
+      let field = try XCTUnwrap(window.firstResponder as? NSTextView)
+      XCTAssertTrue(field.isFieldEditor)
+      field.insertText(term, replacementRange: field.selectedRange())
+      for _ in 0..<100 where reader.matchCount == 0 {
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      XCTAssertEqual(reader.query, term)
+      XCTAssertGreaterThan(reader.matchCount, 0)
+      reader.closeFind()
+      try await Task.sleep(for: .milliseconds(160))
+      XCTAssertFalse(reader.showsFind)
+    }
+  }
+
   func testWorkbookOpenedFromTheListDoesNotTakeTheArrows() async throws {
     try await open([("메모.md", Data("# 메모".utf8))], first: "메모.md")
     await model.createWorkbook(named: "예산")
@@ -200,27 +334,129 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
       [("여행/교토/일정.md", Data("# 일정".utf8)), ("메모.md", Data("# 메모".utf8))], first: "메모.md")
     let prefs = model.preferences
     prefs.showFolders = true
-    try await Task.sleep(for: .milliseconds(300))
-    for side in [-6.0, 6] {
-      for list in [false, true] {
-        let before = list ? prefs.listWidth : prefs.folderWidth
-        let edge = prefs.folderWidth + (list ? prefs.listWidth : 0)
-        try mouse(.leftMouseDown, edge + side, 500)
-        for step in 1...4 {
-          try await Task.sleep(for: .milliseconds(20))
-          try mouse(.leftMouseDragged, edge + side + Double(step * 5), 500)
+    for right in [false, true] {
+      prefs.sidebarOnRight = right
+      try await Task.sleep(for: .milliseconds(300))
+      for side in [-6.0, 6] {
+        for list in [false, true] {
+          let before = list ? prefs.listWidth : prefs.folderWidth
+          let offset = prefs.folderWidth + (list ? prefs.listWidth : 0)
+          let x = (right ? window.frame.width - offset : offset) + side
+          let delta = right ? -5.0 : 5.0
+          try mouse(.leftMouseDown, x, 500)
+          for step in 1...4 {
+            try await Task.sleep(for: .milliseconds(20))
+            try mouse(.leftMouseDragged, x + Double(step) * delta, 500)
+          }
+          try mouse(.leftMouseUp, x + 4 * delta, 500)
+          try await Task.sleep(for: .milliseconds(150))
+          XCTAssertEqual(
+            list ? prefs.listWidth : prefs.folderWidth, before + 20, accuracy: 1,
+            "right \(right) side \(side) list \(list)")
         }
-        try mouse(.leftMouseUp, edge + side + 20, 500)
-        try await Task.sleep(for: .milliseconds(150))
-        XCTAssertGreaterThan(
-          list ? prefs.listWidth : prefs.folderWidth, before + 8, "side \(side) list \(list)")
+      }
+      // The chevron is 10 points wide in the middle of a 24 point target.
+      let origin = right ? window.frame.width - prefs.folderWidth : 0
+      for (x, expanded) in [(12.0, true), (32, false)] {
+        try await click(origin + x, 150)
+        XCTAssertEqual(model.state.expandedFolders.contains("여행"), expanded, "x \(x)")
       }
     }
-    // The chevron is 10 points wide in the middle of a 24 point target.
-    for (x, expanded) in [(12.0, true), (32, false)] {
-      try await click(x, 150)
-      XCTAssertEqual(model.state.expandedFolders.contains("여행"), expanded, "x \(x)")
+  }
+
+  func testMovingSidebarKeepsEditorAndAdaptsToWindowWidthAndFocusMode() async throws {
+    window.appearance = NSAppearance(named: .aqua)
+    let prefs = model.preferences
+    prefs.showFolders = true
+    let path = "여행/교토.md"
+    let body = "# 교토 여행\n\n기차는 오전 9시에 출발합니다.\n\n## 준비\n\n- 기차 예약 확인\n- 숙소 주소 저장"
+    try await open(
+      [(path, Data(body.utf8)), ("기록/예산.md", Data("# 예산\n\nJPY 12,500".utf8))], first: path)
+    let host = try XCTUnwrap(window.contentView)
+    func find<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+      if let result = view as? T { return [result] }
+      return view.subviews.flatMap { find(type, in: $0) }
     }
+    func check(folders: Bool, list: Bool, right: Bool, line: UInt = #line) throws {
+      let rows = find(NoteRowInput.Row.self, in: host)
+      let tree = find(FolderButton.Row.self, in: host)
+      let width = host.bounds.width
+      let column = folders ? prefs.folderWidth : 0
+      let navigation = column + (list ? prefs.listWidth : 0)
+      let scroll = try page()
+      let frame = scroll.convert(scroll.bounds, to: host)
+      XCTAssertEqual(frame.minX, right ? 0 : navigation, accuracy: 1, line: line)
+      XCTAssertEqual(frame.width, width - navigation, accuracy: 1, line: line)
+      XCTAssertEqual(!tree.isEmpty, folders, line: line)
+      XCTAssertEqual(!rows.isEmpty, list, line: line)
+      if right && list {
+        let buttons = find(ShortcutHover.Tracker.self, in: host)
+          .map { $0.convert($0.bounds, to: host) }
+          .filter { $0.midY < ToolbarMetrics.height && $0.midX < frame.maxX }
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(buttons.map(\.minX).min()), 78, line: line)
+        XCTAssertLessThanOrEqual(
+          try XCTUnwrap(buttons.map(\.maxX).max()), frame.maxX - 8, "Window width \(width)",
+          line: line)
+      }
+      if let folder = tree.first {
+        let x = folder.convert(folder.bounds, to: host).midX
+        XCTAssertTrue(right ? x > width - column : x < column, line: line)
+      }
+      if list {
+        let row = try XCTUnwrap(rows.first { $0.path == path })
+        let x = row.convert(row.bounds, to: host).midX
+        XCTAssertEqual(
+          x, right ? width - column - prefs.listWidth / 2 : column + prefs.listWidth / 2,
+          accuracy: 2, line: line)
+      }
+      XCTAssertEqual(model.current, path, line: line)
+    }
+    model.setMode(.visual)
+    try await capture("Sidebar-Left")
+    try check(folders: true, list: true, right: false)
+    let field = try XCTUnwrap(textViews(host).first { $0.string.hasPrefix("기차는") })
+    XCTAssertTrue(window.makeFirstResponder(field))
+    field.setMarkedText(
+      "열차", selectedRange: NSRange(location: 2, length: 0),
+      replacementRange: NSRange(location: 0, length: 2))
+    let range = field.selectedRange()
+    prefs.sidebarOnRight = true
+    try await Task.sleep(for: .milliseconds(250))
+    try check(folders: true, list: true, right: true)
+    XCTAssertIdentical(window.firstResponder, field)
+    XCTAssertTrue(field.hasMarkedText())
+    XCTAssertEqual(field.selectedRange(), range)
+    field.unmarkText()
+    try await capture("Sidebar-Right")
+    let breakpoint = prefs.folderWidth + prefs.listWidth + 510
+    for width in [1211, 1101, breakpoint, breakpoint - 1, 840] {
+      window.setContentSize(NSSize(width: width, height: 540))
+      if width == 840 { window.appearance = NSAppearance(named: .darkAqua) }
+      try await capture("Sidebar-Right-\(Int(width))")
+      XCTAssertEqual(host.bounds.size, NSSize(width: width, height: 540))
+      try check(folders: width >= breakpoint, list: true, right: true)
+    }
+    model.perform(.focus)
+    try await capture("Sidebar-Focus")
+    try check(folders: false, list: false, right: true)
+    XCTAssertTrue(model.exitFocusModeIfPossible())
+    window.setContentSize(NSSize(width: 1260, height: 820))
+    try await capture("Sidebar-Restored")
+    try check(folders: true, list: true, right: true)
+    model.perform(.folders)
+    try await Task.sleep(for: .milliseconds(200))
+    try check(folders: false, list: true, right: true)
+    prefs.sidebarOnRight = false
+    try await Task.sleep(for: .milliseconds(200))
+    try check(folders: false, list: true, right: false)
+    XCTAssertIdentical(window.firstResponder, field)
+    XCTAssertTrue(field.string.hasPrefix("열차는"))
+    model.setMode(.reading)
+    model.perform(.folders)
+    prefs.sidebarOnRight = true
+    window.setContentSize(NSSize(width: 1201, height: 740))
+    try await capture("Sidebar-Right-Reading")
+    try check(folders: true, list: true, right: true)
   }
 
   func testGalleryShowsTheNotesImagesAndClosesOnTheBackground() async throws {
@@ -265,6 +501,1224 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     ((view as? RichNativeView).map { [$0] } ?? []) + view.subviews.flatMap(textViews)
   }
 
+  func testEmptySpaceBelowTableStartsOneParagraphInVisualEditingOnly() async throws {
+    window.setContentSize(NSSize(width: 1720, height: 860))
+    let source =
+      "# 기록\r\n\r\n<!-- folio-table: {\"width\":1080} -->\r\n| 날짜 | 장소 |\r\n| --- | --- |\r\n| 월요일 | 서울 |\r\n"
+    try await open([("기록.md", Data(source.utf8))], first: "기록.md")
+    model.preferences.showFolders = true
+    try await Task.sleep(for: .milliseconds(180))
+    let point = CGPoint(x: window.frame.width - 72, y: window.frame.height - 145)
+    try await click(point.x, point.y)
+    XCTAssertEqual(model.mode, .reading)
+    XCTAssertEqual(model.session?.text, source)
+    XCTAssertNil(model.visual)
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(280))
+    let editor = try XCTUnwrap(model.visual)
+    try await click(point.x, point.y)
+    let paragraph = try XCTUnwrap(window.firstResponder as? RichNativeView)
+    XCTAssertEqual(paragraph.string, "")
+    XCTAssertEqual(editor.controller.currentID, editor.document.blocks.last?.id)
+    XCTAssertEqual(editor.document.blocks.count, 3)
+    XCTAssertEqual(editor.document.markdown, source)
+    XCTAssertFalse(try XCTUnwrap(model.session).dirty)
+    XCTAssertFalse(editor.undo.canUndo)
+    try await click(point.x - 180, point.y - 60)
+    XCTAssertTrue(window.firstResponder === paragraph)
+    XCTAssertEqual(editor.document.blocks.count, 3)
+    paragraph.insertText("다음 일정", replacementRange: paragraph.selectedRange())
+    try await capture("Table-Following-Paragraph")
+    XCTAssertEqual(editor.document.markdown, source + "\r\n다음 일정\r\n")
+    let saved = await model.flush()
+    XCTAssertTrue(saved)
+    XCTAssertEqual(try model.vault?.read("기록.md").text, source + "\r\n다음 일정\r\n")
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testBottomEdgeAndKeyboardAfterTheLastTablePreserveTheTable() async throws {
+    let source = "| 다음 | 예정 |\n| --- | --- |\n| 기차 | 점심 |"
+    try await open([("메모.md", Data(source.utf8))], first: "메모.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(320))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let end = try XCTUnwrap(textViews(host).first { $0.string == "점심" })
+    let frame = end.convert(end.bounds, to: nil)
+    try await click(frame.midX, window.frame.height - frame.minY + 12)
+    let line = try XCTUnwrap(window.firstResponder as? RichNativeView)
+    XCTAssertTrue(line.string.isEmpty)
+    XCTAssertEqual(editor.document.markdown, source)
+    XCTAssertFalse(editor.undo.canUndo)
+    line.deleteBackward(nil)
+    try await Task.sleep(for: .milliseconds(160))
+    XCTAssertEqual(editor.document.blocks.last?.table?.cell(1, 1), "점심")
+    XCTAssertTrue(window.firstResponder === end)
+    end.insertTab(nil)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(editor.controller.displayText, "")
+    XCTAssertEqual(editor.document.markdown, source)
+    XCTAssertTrue(window.makeFirstResponder(end))
+    end.insertNewline(nil)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(editor.controller.displayText, "")
+    XCTAssertEqual(editor.document.blocks.count, 3)
+    editor.controller.insert("마침")
+    XCTAssertEqual(editor.document.markdown, source + "\n\n마침")
+  }
+
+  func testCellAlignmentDrawsInReadingAndEditingAndResetsToColumnStyle() async throws {
+    let source = "# 정렬\n\n| 품목 | 수량 | 지역 |\n| --- | ---: | --- |\n| 의자 | 둘 | 경기 |\n| 책상 | 하나 | 서울 |"
+    try await open([("계획.md", Data(source.utf8))], first: "계획.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(280))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func view(_ title: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string == title }, title)
+    }
+    func alignment(_ title: String) throws -> NSTextAlignment {
+      let field = try view(title)
+      let style = try XCTUnwrap(
+        field.textStorage?.attribute(.paragraphStyle, at: 0, effectiveRange: nil)
+          as? NSParagraphStyle)
+      return style.alignment
+    }
+    func apply(_ name: String, to title: String) async throws {
+      let menu = try XCTUnwrap(
+        tableMenu(on: view(title))?.item(withTitle: L("Cell alignment"))?.submenu)
+      let item = try XCTUnwrap(menu.item(withTitle: name))
+      menu.performActionForItem(at: menu.index(of: item))
+      try await Task.sleep(for: .milliseconds(200))
+    }
+    let single = try view("둘")
+    XCTAssertTrue(window.makeFirstResponder(single))
+    single.setSelectedRange(NSRange(location: 1, length: 0))
+    try await apply(L("Center"), to: "둘")
+    XCTAssertEqual(try alignment("둘"), .center)
+    XCTAssertEqual(try alignment("하나"), .right)
+    XCTAssertTrue(window.firstResponder === single)
+    XCTAssertEqual(single.selectedRange(), NSRange(location: 1, length: 0))
+    model.setMode(.reading)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(try alignment("둘"), .center)
+    XCTAssertEqual(try alignment("하나"), .right)
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    try await apply(L("Default"), to: "둘")
+    XCTAssertEqual(try alignment("둘"), .right)
+    XCTAssertEqual(try view("둘").selectedRange().length, 0)
+    let nextEditor = try XCTUnwrap(model.visual)
+    XCTAssertEqual(nextEditor.document.markdown, source)
+    let a = try view("의자")
+    let b = try view("하나")
+    let start = a.convert(a.bounds, to: nil)
+    let end = b.convert(b.bounds, to: nil)
+    try mouse(.leftMouseDown, start.minX + 3, window.frame.height - start.midY)
+    try mouse(.leftMouseDragged, end.midX, window.frame.height - end.midY)
+    try mouse(.leftMouseUp, end.midX, window.frame.height - end.midY)
+    try await Task.sleep(for: .milliseconds(180))
+    let header = try view("품목")
+    let centerX = (start.midX + end.midX) / 2 + 39
+    let toolbarY = window.frame.height - header.convert(header.bounds, to: nil).maxY - 31
+    try await click(centerX, toolbarY)
+    for title in ["의자", "둘", "책상", "하나"] { XCTAssertEqual(try alignment(title), .center) }
+    XCTAssertEqual(try alignment("수량"), .right)
+    XCTAssertEqual(try alignment("서울"), .left)
+    try await capture("Table-Cell-Alignment")
+    try await click(centerX, toolbarY)
+    XCTAssertEqual(nextEditor.document.markdown, source)
+    XCTAssertEqual(try alignment("둘"), .right)
+    XCTAssertEqual(try alignment("의자"), .left)
+    nextEditor.undo.undo()
+    XCTAssertEqual(
+      nextEditor.document.blocks.last?.tableFormat.alignment(at: TableCell(1, 0)), .center)
+    nextEditor.undo.undo()
+    XCTAssertEqual(nextEditor.document.markdown, source)
+    XCTAssertTrue(editor.document.markdown.contains("<!-- folio-table:"))
+  }
+
+  func testTableBorderColorsAndWidthsInBothModesAndUndoAsOneEdit() async throws {
+    let source =
+      "# 하루 예산\r\n\r\n| 구분 | 첫째 날 | 둘째 날 | 합계 |\r\n| --- | ---: | ---: | ---: |\r\n| 교통 | 1200 | 1400 | 2600 |\r\n| 식사 | 2400 | 2100 | 4500 |\r\n| 입장료 | 800 | 500 | 1300 |\r\n\r\n단위는 일본 엔이다."
+    window.appearance = NSAppearance(named: .aqua)
+    model.preferences.showFolders = true
+    try await open([("여행/예산.md", Data(source.utf8))], first: "여행/예산.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let host = try XCTUnwrap(window.contentView)
+    let editor = try XCTUnwrap(model.visual)
+    let block = try XCTUnwrap(editor.document.blocks.first { $0.table != nil })
+    func field(_ name: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string == name }, name)
+    }
+    func box(_ name: String) throws -> CGRect {
+      let view = try field(name)
+      return view.convert(view.bounds, to: host)
+    }
+    let original = try box("1200")
+    let focus = try field("1200")
+    XCTAssertTrue(window.makeFirstResponder(focus))
+    focus.setSelectedRange(NSRange(location: 2, length: 0))
+    let area = TableSpan(origin: TableCell(1, 1), rows: 1, columns: 1)
+    let target = TableSelection(area: area, format: block.tableFormat, rowCount: 4, columnCount: 4)
+    let draft = TableBorderEdit(target, scope: .table)
+    draft.setColor(.rgb(0x54806B))
+    draft.setWidth(1)
+    draft.scope = .outside
+    draft.setColor(.rgb(0x224CD3))
+    draft.setWidth(3)
+    draft.scope = .cells
+    draft.setColor(.rgb(0xDB321F))
+    draft.setWidth(4)
+    XCTAssertEqual(editor.document.markdown, source)
+    editor.edit(block.id, title: L("Borders")) { XCTAssertTrue(draft.apply(to: &$0)) }
+    try await Task.sleep(for: .milliseconds(220))
+    XCTAssertIdentical(window.firstResponder, focus)
+    XCTAssertEqual(focus.selectedRange(), NSRange(location: 2, length: 0))
+    XCTAssertEqual(try box("1200"), original)
+    func verifyColors() throws {
+      let image = try bitmap()
+      let scale = Double(image.pixelsWide) / host.bounds.width
+      let transport = try box("교통")
+      let cell = try box("1200")
+      let meal = try box("2400")
+      func stroke(at x: CGFloat, y: CGFloat, color: (NSColor) -> Bool) -> CGFloat {
+        let center = Int((x * scale).rounded())
+        let radius = Int(8 * scale)
+        let pixels = ((center - radius)...(center + radius)).filter { index in
+          guard let sample = image.colorAt(x: index, y: Int(y * scale))?.usingColorSpace(.sRGB)
+          else { return false }
+          return color(sample)
+        }
+        return CGFloat(pixels.count) / scale
+      }
+      let left = transport.minX - 11
+      let blue = stroke(at: left, y: transport.midY) { $0.blueComponent - $0.redComponent > 0.35 }
+      let red = stroke(at: cell.minX - 11, y: cell.midY) {
+        $0.redComponent - $0.greenComponent > 0.4
+      }
+      let green = stroke(at: meal.minX - 11, y: meal.midY) {
+        $0.greenComponent - $0.redComponent > 0.08
+      }
+      XCTAssertEqual(blue, 3, accuracy: 0.5)
+      XCTAssertEqual(red, 4, accuracy: 0.5)
+      XCTAssertEqual(green, 1, accuracy: 0.5)
+    }
+    try await capture("Borders-Editing")
+    try verifyColors()
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+    editor.undo.redo()
+    XCTAssertEqual(editor.document.blocks.first { $0.id == block.id }?.tableFormat, draft.format)
+    let saved = await model.flush()
+    XCTAssertTrue(saved)
+    let markdown = try XCTUnwrap(model.vault?.read("여행/예산.md").text)
+    XCTAssertEqual(
+      try XCTUnwrap(ReadingDocument(markdown).records.first { $0.tableFormat.hasCustomBorders })
+        .tableFormat, draft.format)
+    model.setMode(.reading)
+    try await capture("Borders-Reading")
+    try verifyColors()
+    XCTAssertNil(try tableMenu(on: field("1200"))?.item(withTitle: L("Cell Borders…")))
+    window.appearance = NSAppearance(named: .darkAqua)
+    model.preferences.sidebarOnRight = true
+    window.setContentSize(NSSize(width: 840, height: 540))
+    try await capture("Borders-Dark")
+    try verifyColors()
+  }
+
+  func testTableEdgeHandlesMoveRowsAndColumnsOnlyOnDrop() async throws {
+    let source =
+      "# 출시 일정\n\n| 작업 | 담당 | 날짜 |\n| --- | :---: | ---: |\n| 기획 | 하늘 | 4월 3일 |\n| 디자인 | 여름 | 5월 7일 |\n| 배포 | 가을 | 6월 1일 |\n\n변경 사항"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.preferences.showFolders = true
+    try await Task.sleep(for: .milliseconds(200))
+    let host = try XCTUnwrap(window.contentView)
+    func rect(_ text: String) throws -> CGRect {
+      let field = try XCTUnwrap(textViews(host).first { $0.string == text }, text)
+      let bounds = field.convert(field.bounds, to: nil)
+      return CGRect(
+        x: bounds.minX, y: window.frame.height - bounds.maxY, width: bounds.width,
+        height: bounds.height)
+    }
+    func startDrag(_ start: CGPoint, _ end: CGPoint) async throws {
+      try mouse(.leftMouseDown, start.x, start.y)
+      for step in 1...4 {
+        let amount = CGFloat(step) / 4
+        try mouse(
+          .leftMouseDragged, start.x + amount * (end.x - start.x),
+          start.y + amount * (end.y - start.y))
+        try await Task.sleep(for: .milliseconds(25))
+      }
+    }
+    func release(_ end: CGPoint) async throws {
+      try mouse(.leftMouseUp, end.x, end.y)
+      try await Task.sleep(for: .milliseconds(200))
+    }
+    let original = try rect("기획")
+    let readingStart = CGPoint(x: original.minX - 22, y: original.midY)
+    let readingEnd = CGPoint(x: original.minX + 60, y: try rect("배포").maxY + 8)
+    try await startDrag(readingStart, readingEnd)
+    try await release(readingEnd)
+    XCTAssertEqual(model.mode, .reading)
+    XCTAssertEqual(model.session?.text, source)
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    func table() throws -> MarkdownTable {
+      try XCTUnwrap(editor.document.blocks.first(where: { $0.table != nil })?.table)
+    }
+    let first = try rect("기획")
+    let start = CGPoint(x: first.minX - 22, y: first.midY)
+    let end = CGPoint(x: first.minX + 35, y: try rect("배포").maxY + 6)
+    try await startDrag(start, end)
+    try await capture("Reorder-Row")
+    XCTAssertEqual(editor.document.markdown, source)
+    XCTAssertFalse(editor.undo.canUndo)
+    try await release(end)
+    XCTAssertEqual(try (1...3).map { try table().cell($0, 0) }, ["디자인", "배포", "기획"])
+    XCTAssertEqual(try table().cell(3, 1), "하늘")
+    XCTAssertEqual(editor.controller.displayText, "기획")
+    let moved = editor.document.markdown
+    XCTAssertTrue(moved.hasSuffix("\n\n변경 사항"))
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+    editor.undo.redo()
+    XCTAssertEqual(editor.document.markdown, moved)
+    try await Task.sleep(for: .milliseconds(220))
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.setContentSize(NSSize(width: 840, height: 640))
+    try await Task.sleep(for: .milliseconds(250))
+    let date = try rect("날짜")
+    let left = try rect("작업")
+    let topStart = CGPoint(x: date.midX, y: date.minY - 18)
+    let topEnd = CGPoint(x: left.minX - 6, y: left.midY)
+    try await startDrag(topStart, topEnd)
+    try await capture("Reorder-Column")
+    XCTAssertEqual(editor.document.markdown, moved)
+    try await release(topEnd)
+    XCTAssertEqual(try (0...2).map { try table().cell(0, $0) }, ["날짜", "작업", "담당"])
+    XCTAssertEqual(try table().alignment(0), .right)
+    XCTAssertEqual(try table().cell(3, 0), "4월 3일")
+    XCTAssertEqual(try table().cell(1, 1), "디자인")
+    let saved = await model.flush()
+    XCTAssertTrue(saved)
+    XCTAssertEqual(try model.vault?.read("일정.md").text, editor.document.markdown)
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, moved)
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testReorderHandlesHoverSelectAndCancelWhenDroppedOutside() async throws {
+    let source =
+      "# 목록\n\n| 분류 | 상품 | 금액 |\n| --- | --- | ---: |\n| 가구 | 책상 | 120 |\n| 조명 | 전등 | 60 |\n| 도구 | 연필 | 1 |"
+    try await open([("목록.md", Data(source.utf8))], first: "목록.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func view(_ title: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string == title }, title)
+    }
+    let row = try view("가구")
+    let header = try view("상품")
+    let first = row.convert(row.bounds, to: nil)
+    let top = header.convert(header.bounds, to: nil)
+    let rowGrip = CGPoint(x: first.minX - 22, y: first.midY)
+    let columnGrip = CGPoint(x: top.midX, y: top.maxY + 18)
+    for (point, name) in [(columnGrip, "Column"), (rowGrip, "Row")] {
+      let hit = try XCTUnwrap(host.hitTest(host.superview?.convert(point, from: nil) ?? point))
+      let event = try XCTUnwrap(
+        NSEvent.mouseEvent(
+          with: .mouseMoved, location: point, modifierFlags: [], timestamp: 0,
+          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0,
+          pressure: 0))
+      hit.mouseEntered(with: event)
+      XCTAssertNotNil(hit.toolTip)
+      try await capture("Reorder-Hover-" + name)
+      hit.mouseExited(with: event)
+    }
+    let last = try view("도구")
+    let end = last.convert(last.bounds, to: nil)
+    let targetY = window.frame.height - end.minY
+    try mouse(.leftMouseDown, rowGrip.x, window.frame.height - rowGrip.y)
+    try mouse(.leftMouseDragged, first.midX, targetY)
+    let escape = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+        windowNumber: window.windowNumber, context: nil, characters: "\u{1b}",
+        charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53))
+    NSApp.sendEvent(escape)
+    try mouse(.leftMouseUp, first.midX, targetY)
+    try await Task.sleep(for: .milliseconds(140))
+    XCTAssertEqual(editor.document.markdown, source)
+    XCTAssertFalse(editor.undo.canUndo)
+    try mouse(.leftMouseDown, rowGrip.x, window.frame.height - rowGrip.y)
+    try mouse(.leftMouseDragged, 110, window.frame.height - end.minY)
+    try mouse(.leftMouseUp, 110, window.frame.height - end.minY)
+    try await Task.sleep(for: .milliseconds(170))
+    XCTAssertEqual(editor.document.markdown, source)
+    XCTAssertFalse(editor.undo.canUndo)
+    try await click(columnGrip.x, window.frame.height - columnGrip.y)
+    let menu = try XCTUnwrap(tableMenu(on: view("전등")))
+    XCTAssertNotNil(menu.item(withTitle: L("Delete Rows (\(4))")))
+    let alignment = try XCTUnwrap(menu.item(withTitle: L("Cell alignment"))?.submenu)
+    let center = try XCTUnwrap(alignment.item(withTitle: L("Center")))
+    alignment.performActionForItem(at: alignment.index(of: center))
+    try await Task.sleep(for: .milliseconds(130))
+    let style = try XCTUnwrap(editor.document.blocks.last?.tableFormat)
+    for i in 0..<4 {
+      XCTAssertEqual(style.alignment(at: TableCell(i, 1)), .center)
+      XCTAssertNil(style.alignment(at: TableCell(i, 2)))
+    }
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testReorderingKeepsTallMergedRowsAndTheirAlignmentTogether() async throws {
+    window.setContentSize(NSSize(width: 840, height: 650))
+    var document = VisualDocument(
+      "# 작업\n\n| 제품 | 기록 | 용도 |\n| --- | --- | --- |\n| 연필 | 여러 줄로 이어지는 긴 설명을 적어 행 높이가 달라집니다 | 쓰기 |\n| 지우개 | 정리 | 지우기 |\n| 종이 | 마지막 | 접기 |"
+    )
+    var format = TableFormat()
+    let merged = TableSpan(origin: TableCell(1, 0), rows: 2, columns: 1)
+    format.merge(merged)
+    format.setAlignment(.right, at: merged.origin)
+    format.setFill(.green, at: TableCell(2, 1))
+    document.update(1) { $0.setTableFormat(format) }
+    let source = document.markdown
+    try await open([("작업.md", Data(source.utf8))], first: "작업.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func rect(_ name: String) throws -> CGRect {
+      let field = try XCTUnwrap(textViews(host).first { $0.string == name })
+      return field.convert(field.bounds, to: nil)
+    }
+    let first = try rect("연필")
+    let second = try rect("정리")
+    let last = try rect("종이")
+    try mouse(.leftMouseDown, first.minX - 22, window.frame.height - second.midY)
+    try mouse(.leftMouseDragged, last.midX, window.frame.height - last.minY + 4)
+    try await capture("Reorder-Merged")
+    try mouse(.leftMouseUp, last.midX, window.frame.height - last.minY + 4)
+    try await Task.sleep(for: .milliseconds(220))
+    let block = try XCTUnwrap(VisualDocument(editor.document.markdown).blocks.last)
+    XCTAssertEqual(block.table?.cell(1, 0), "종이")
+    XCTAssertEqual(block.table?.cell(2, 0), "연필")
+    XCTAssertEqual(block.table?.cell(3, 0), "지우개")
+    XCTAssertEqual(block.tableFormat.span(at: TableCell(3, 0)).origin, TableCell(2, 0))
+    XCTAssertEqual(block.tableFormat.alignment(at: TableCell(2, 0)), .right)
+    XCTAssertEqual(block.tableFormat.fill(at: TableCell(3, 1)), .green)
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testMergedBorderAndHiddenEdgeAfterScrollingInBothDirections() async throws {
+    window.setContentSize(NSSize(width: 840, height: 540))
+    window.appearance = NSAppearance(named: .darkAqua)
+    let rows = (1...24).map { row in
+      "| " + (0..<7).map { "\(row)-\($0)" }.joined(separator: " | ") + " |"
+    }
+    var doc = VisualDocument(
+      "# 자료\n\n| 월 | 화 | 수 | 목 | 금 | 토 | 일 |\n| --- | --- | --- | --- | --- | --- | --- |\n"
+        + rows.joined(separator: "\n"))
+    let id = try XCTUnwrap(doc.blocks.first { $0.table != nil }?.id)
+    var style = TableFormat()
+    style.innerBorder = TableBorder(color: .rgb(0x2070FF), width: 2)
+    style.merge(TableSpan(origin: TableCell(10, 3), rows: 2, columns: 2))
+    style.setBorder(TableBorder(color: .rgb(0xFF4930), width: 4), at: TableCell(10, 3))
+    style.setBorder(TableBorder(width: 0), at: TableCell(9, 3))
+    doc.update(id) { XCTAssertTrue($0.setTableFormat(style)) }
+    try await open([("자료.md", Data(doc.markdown.utf8))], first: "자료.md")
+    let host = try XCTUnwrap(window.contentView)
+    func view(_ name: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string == name }, name)
+    }
+    func frame(_ name: String) throws -> CGRect {
+      let field = try view(name)
+      return field.convert(field.bounds, to: host)
+    }
+    var parent = try view("10-3").enclosingScrollView
+    while let scroll = parent, (scroll.documentView?.frame.width ?? 0) < 900 {
+      parent = scroll.superview?.enclosingScrollView
+    }
+    let scroll = try XCTUnwrap(parent)
+    scroll.contentView.scroll(to: CGPoint(x: 380, y: 0))
+    scroll.reflectScrolledClipView(scroll.contentView)
+    try await scrollPage(to: 310)
+    try await capture("Borders-Scrolled")
+    let image = try bitmap()
+    let scale = CGFloat(image.pixelsWide) / host.bounds.width
+    func sample(_ x: CGFloat, _ y: CGFloat) throws -> NSColor {
+      try XCTUnwrap(image.colorAt(x: Int(x * scale), y: Int(y * scale))?.usingColorSpace(.sRGB))
+    }
+    let start = try frame("10-3")
+    let above = try frame("9-3")
+    let adjacent = try frame("9-4")
+    let viewport = scroll.convert(scroll.bounds, to: host)
+    XCTAssertGreaterThan(start.minX - 11, viewport.minX)
+    XCTAssertLessThan(adjacent.maxX + 11, viewport.maxX)
+    XCTAssertGreaterThan(above.minY, 50)
+    XCTAssertGreaterThan(try sample(start.minX - 11, start.midY).redComponent, 0.8)
+    XCTAssertLessThan(try sample(above.minX - 11, above.midY).blueComponent, 0.4)
+    XCTAssertLessThan(try sample(adjacent.minX - 11, start.midY).blueComponent, 0.4)
+    XCTAssertGreaterThan(try sample(adjacent.maxX + 11, adjacent.midY).blueComponent, 0.8)
+  }
+
+  func testTableInspectorFitsTheScreenInACompactDarkWindow() async throws {
+    window.setContentSize(NSSize(width: 840, height: 540))
+    window.appearance = NSAppearance(named: .darkAqua)
+    model.preferences.sidebarOnRight = true
+    let source = "# 여행 경비\n\n| 구분 | 첫째 날 | 둘째 날 |\n| --- | ---: | ---: |\n| 교통 | 1200 | 1400 |"
+    try await open([("경비.md", Data(source.utf8))], first: "경비.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let host = try XCTUnwrap(window.contentView)
+    let cell = try XCTUnwrap(textViews(host).first { $0.string == "1200" })
+    let menu = try XCTUnwrap(tableMenu(on: cell))
+    let item = try XCTUnwrap(menu.item(withTitle: L("Edit table")))
+    let existing = NSApp.windows.filter(\.isVisible)
+    func panel() -> NSWindow? {
+      NSApp.windows.first { $0.isVisible && !existing.contains($0) && $0.frame.width >= 370 }
+    }
+    menu.performActionForItem(at: menu.index(of: item))
+    for _ in 0..<40 where panel() == nil { try await Task.sleep(for: .milliseconds(35)) }
+    let inspector = try XCTUnwrap(panel())
+    try await capture("Table-Inspector-Popover", of: inspector)
+    let screen = try XCTUnwrap(window.screen)
+    XCTAssertTrue(screen.visibleFrame.contains(inspector.frame))
+    XCTAssertLessThan(inspector.frame.height, 500)
+    XCTAssertEqual(model.visual?.document.markdown, source)
+    XCTAssertIdentical(window.firstResponder, cell)
+  }
+
+  func testBorderPanelForAScrolledTable() async throws {
+    window.setContentSize(NSSize(width: 840, height: 640))
+    let source =
+      "# 일정\n\n| 월 | 화 | 수 | 목 | 금 | 토 | 일 |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |"
+    try await open([("표.md", Data(source.utf8))], first: "표.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let host = try XCTUnwrap(window.contentView)
+    let monday = try XCTUnwrap(textViews(host).first { $0.string == "월" })
+    var parent = monday.enclosingScrollView
+    while let scroll = parent, (scroll.documentView?.frame.width ?? 0) <= scroll.bounds.width + 200
+    {
+      parent = scroll.superview?.enclosingScrollView
+    }
+    let scroll = try XCTUnwrap(parent)
+    let menu = try XCTUnwrap(tableMenu(on: monday))
+    let item = try XCTUnwrap(menu.item(withTitle: L("Table Borders…")))
+    try await Task.sleep(for: .milliseconds(200))
+    scroll.contentView.scroll(to: CGPoint(x: 330, y: 0))
+    scroll.reflectScrolledClipView(scroll.contentView)
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(scroll.contentView.bounds.minX, 330, accuracy: 1)
+    XCTAssertLessThan(monday.convert(monday.bounds, to: scroll).maxX, scroll.bounds.minX)
+    func hasPicker(_ view: NSView) -> Bool {
+      view is NSColorWell || view.subviews.contains { hasPicker($0) }
+    }
+    func panel() -> NSWindow? {
+      NSApp.windows.first { $0.isVisible && $0.contentView.map(hasPicker) == true }
+    }
+    XCTAssertNil(panel())
+    menu.performActionForItem(at: menu.index(of: item))
+    for _ in 0..<30 where panel() == nil { try await Task.sleep(for: .milliseconds(40)) }
+    let borderWindow = try XCTUnwrap(panel())
+    XCTAssertTrue(borderWindow.screen?.visibleFrame.intersects(borderWindow.frame) == true)
+    XCTAssertEqual(scroll.contentView.bounds.minX, 330, accuracy: 1)
+    XCTAssertEqual(model.visual?.document.markdown, source)
+  }
+
+  func testReorderingColumnsInAScrolledWideTable() async throws {
+    window.setContentSize(NSSize(width: 840, height: 640))
+    let source =
+      "# 일정\n\n| 월 | 화 | 수 | 목 | 금 | 토 | 일 |\n| --- | --- | --- | --- | --- | --- | --- |\n| 1 | 2 | 3 | 4 | 5 | 6 | 7 |"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func rect(_ title: String) throws -> CGRect {
+      let field = try XCTUnwrap(textViews(host).first { $0.string == title })
+      return field.convert(field.bounds, to: nil)
+    }
+    let monday = try XCTUnwrap(textViews(host).first { $0.string == "월" })
+    var parent = monday.enclosingScrollView
+    while let scroll = parent, (scroll.documentView?.frame.width ?? 0) <= scroll.bounds.width + 200
+    {
+      parent = scroll.superview?.enclosingScrollView
+    }
+    let scroll = try XCTUnwrap(parent)
+    scroll.contentView.scroll(to: CGPoint(x: 330, y: 0))
+    scroll.reflectScrolledClipView(scroll.contentView)
+    try await Task.sleep(for: .milliseconds(180))
+    let from = try rect("목")
+    let to = try rect("수")
+    XCTAssertGreaterThan(to.midX, 290)
+    XCTAssertLessThan(try rect("월").midX, 290)
+    try mouse(.leftMouseDown, from.midX, window.frame.height - from.maxY - 18)
+    try mouse(.leftMouseDragged, to.minX + 20, window.frame.height - to.midY)
+    try await capture("Reorder-Scrolled")
+    try mouse(.leftMouseUp, to.minX + 20, window.frame.height - to.midY)
+    try await Task.sleep(for: .milliseconds(200))
+    let table = try XCTUnwrap(editor.document.blocks.last?.table)
+    XCTAssertEqual((0..<7).map { table.cell(0, $0) }, ["월", "화", "목", "수", "금", "토", "일"])
+    XCTAssertEqual(table.cell(1, 2), "4")
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+    try await Task.sleep(for: .milliseconds(140))
+    let edge = scroll.convert(scroll.bounds, to: nil).maxX - 5
+    let grip = try rect("목")
+    try mouse(.leftMouseDown, grip.midX, window.frame.height - grip.maxY - 18)
+    try mouse(.leftMouseDragged, edge, window.frame.height - grip.midY)
+    for _ in 0..<80 where try rect("일").maxX > edge {
+      try await Task.sleep(for: .milliseconds(35))
+    }
+    XCTAssertLessThan(try rect("일").maxX, edge)
+    XCTAssertEqual(editor.document.markdown, source)
+    try mouse(.leftMouseUp, edge, window.frame.height - grip.midY)
+    try await Task.sleep(for: .milliseconds(180))
+    let after = try XCTUnwrap(editor.document.blocks.last?.table)
+    XCTAssertEqual((0..<7).map { after.cell(0, $0) }, ["월", "화", "수", "금", "토", "일", "목"])
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testReorderingAtTheBottomOfThePageScrollsToRowsOutOfView() async throws {
+    window.setContentSize(NSSize(width: 840, height: 540))
+    let source =
+      "# 계획\n\n| 순서 | 시간 |\n| --- | --- |\n"
+      + (1...18).map { "| 일정 \($0) | 오전 |" }.joined(separator: "\n")
+    try await open([("계획.md", Data(source.utf8))], first: "계획.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let first = try XCTUnwrap(textViews(host).first { $0.string == "일정 1" })
+    let last = try XCTUnwrap(textViews(host).first { $0.string == "일정 18" })
+    let scroll = try XCTUnwrap(first.enclosingScrollView)
+    let start = first.convert(first.bounds, to: nil)
+    let bottom = scroll.convert(scroll.bounds, to: nil).minY + 6
+    XCTAssertLessThan(last.convert(last.bounds, to: nil).maxY, bottom)
+    try mouse(.leftMouseDown, start.minX - 22, window.frame.height - start.midY)
+    try mouse(.leftMouseDragged, start.midX, window.frame.height - bottom)
+    for _ in 0..<90 where last.convert(last.bounds, to: nil).minY < bottom {
+      try await Task.sleep(for: .milliseconds(35))
+    }
+    XCTAssertGreaterThanOrEqual(last.convert(last.bounds, to: nil).minY, bottom)
+    XCTAssertEqual(editor.document.markdown, source)
+    try mouse(.leftMouseUp, start.midX, window.frame.height - bottom)
+    try await Task.sleep(for: .milliseconds(180))
+    XCTAssertEqual(editor.document.blocks.last?.table?.cell(18, 0), "일정 1")
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testHeadingClickAndBackspaceAboveAWideTable() async throws {
+    window.setContentSize(NSSize(width: 1760, height: 850))
+    let text =
+      "# 새롭게\r\n\r\n<!-- folio-table: {\"width\":1176} -->\r\n| 항목 | 내용 |\r\n| --- | --- |\r\n|  |  |"
+    try await open([("새롭게.md", Data(text.utf8))], first: "새롭게.md")
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    try await Task.sleep(for: .milliseconds(220))
+    let host = try XCTUnwrap(window.contentView)
+    let title = try XCTUnwrap(textViews(host).first { $0.string == "새롭게" })
+    XCTAssertTrue(window.makeFirstResponder(title))
+    title.setSelectedRange(NSRange(location: 3, length: 0))
+    title.insertNewline(nil)
+    try await Task.sleep(for: .milliseconds(180))
+    let paragraph = try XCTUnwrap(window.firstResponder as? RichNativeView)
+    XCTAssertEqual(paragraph.string, "")
+    XCTAssertFalse(paragraph === title)
+    let point = title.convert(CGPoint(x: 14, y: title.bounds.midY), to: nil)
+    let hit = host.hitTest(host.superview?.convert(point, from: nil) ?? point)
+    XCTAssertTrue(hit === title, String(describing: hit))
+    paragraph.deleteBackward(nil)
+    try await Task.sleep(for: .milliseconds(180))
+    XCTAssertEqual(editor.document.markdown, text)
+    XCTAssertTrue(window.firstResponder === title)
+    XCTAssertEqual(title.selectedRange(), NSRange(location: 3, length: 0))
+    editor.controller.insert(" 수정")
+    XCTAssertEqual(editor.document.markdown, text.replacingOccurrences(of: "새롭게", with: "새롭게 수정"))
+  }
+
+  func testTableToolbarReusesTheEmptyParagraphAfterTheTitle() async throws {
+    try await open([("시작.md", Data("시작".utf8))], first: "시작.md")
+    await model.newNote()
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let title = try XCTUnwrap(window.firstResponder as? RichNativeView)
+    title.insertText("새롭게", replacementRange: title.selectedRange())
+    title.insertNewline(nil)
+    try await Task.sleep(for: .milliseconds(200))
+    editor.insertTable()
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(editor.document.blocks.count, 2)
+    let table = try XCTUnwrap(editor.document.blocks.last)
+    XCTAssertEqual(editor.controller.currentID, editor.fieldID(table.id, row: 0, column: 0))
+    XCTAssertEqual((window.firstResponder as? NSTextView)?.string, L("Item"))
+    XCTAssertTrue(editor.document.markdown.hasPrefix("# 새롭게\n\n| "))
+    XCTAssertTrue(window.makeFirstResponder(title))
+    title.setSelectedRange(NSRange(location: 3, length: 0))
+    editor.controller.insert(" 수정")
+    XCTAssertTrue(editor.document.markdown.hasPrefix("# 새롭게 수정\n\n| "))
+  }
+
+  func testTableWithoutInitialFocusKeepsLineEndingsAndFocusesFirstCell() async throws {
+    let source = "본문\r\n\r\n내용"
+    try await open([("본문.md", Data(source.utf8))], first: "본문.md")
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    XCTAssertNil(editor.activeBlock)
+    editor.insertTable()
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(
+      editor.document.markdown,
+      source + "\r\n\r\n| \(L("Item")) | \(L("Details")) |\r\n| --- | --- |\r\n|  |  |")
+    XCTAssertEqual((window.firstResponder as? NSTextView)?.string, L("Item"))
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testFilenameTitleIsEditableWithoutWritingOnFocus() async throws {
+    let front = "---\r\ntags: [시험]\r\n---\r\n"
+    let body = "<!-- folio-table: {\"width\":1176} -->\r\n| 항목 | 내용 |\r\n| --- | --- |\r\n|  |  |"
+    let text = front + body
+    try await open([("새롭게.md", Data(text.utf8))], first: "새롭게.md")
+    let host = try XCTUnwrap(window.contentView)
+    func tableTop() throws -> CGFloat {
+      let header = try XCTUnwrap(textViews(host).first { $0.string == "항목" })
+      return header.convert(header.bounds, to: nil).maxY
+    }
+    let readingTop = try tableTop()
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    try await Task.sleep(for: .milliseconds(230))
+    XCTAssertEqual(try tableTop(), readingTop, accuracy: 0.25)
+    let title = try XCTUnwrap(textViews(host).first { $0.string == "새롭게" })
+    XCTAssertTrue(title.isEditable)
+    XCTAssertTrue(window.makeFirstResponder(title))
+    title.setSelectedRange(NSRange(location: 3, length: 0))
+    XCTAssertEqual(editor.document.markdown, text)
+    XCTAssertFalse(try XCTUnwrap(model.session).dirty)
+    title.insertNewline(nil)
+    try await Task.sleep(for: .milliseconds(180))
+    let blank = try XCTUnwrap(window.firstResponder as? RichNativeView)
+    XCTAssertFalse(blank === title)
+    XCTAssertEqual(blank.string, "")
+    blank.deleteBackward(nil)
+    try await Task.sleep(for: .milliseconds(180))
+    XCTAssertTrue(window.firstResponder === title)
+    XCTAssertEqual(title.selectedRange(), NSRange(location: 3, length: 0))
+    XCTAssertEqual(editor.document.markdown, text)
+    editor.controller.insert(" 수정")
+    try await Task.sleep(for: .milliseconds(140))
+    XCTAssertEqual(editor.document.markdown, front + "# 새롭게 수정\r\n\r\n" + body)
+    XCTAssertTrue(window.firstResponder === title)
+    XCTAssertEqual(model.current, "새롭게.md")
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, text)
+  }
+
+  private func tableMenu(on view: NSView, point: CGPoint? = nil) throws -> NSMenu? {
+    let location = point ?? view.convert(CGPoint(x: view.bounds.midX, y: view.bounds.midY), to: nil)
+    let event = try XCTUnwrap(
+      NSEvent.mouseEvent(
+        with: .rightMouseDown, location: location, modifierFlags: [],
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+    return view.menu(for: event)
+  }
+
+  func testClickingOutsideTableClearsCellFocusWithoutEditing() async throws {
+    window.setContentSize(NSSize(width: 1720, height: 860))
+    let source = "# 일정\n\n| 팀 | 월 |\n| --- | --- |\n| 개발 | 구현 |\n\n다음 문단"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(320))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let cell = try XCTUnwrap(textViews(host).first { $0.string == "구현" })
+    let other = try XCTUnwrap(textViews(host).first { $0.string == "개발" })
+    let frame = cell.convert(cell.bounds, to: nil)
+    let otherFrame = other.convert(other.bounds, to: nil)
+    let blankX = (frame.maxX + window.frame.width - 30) / 2
+    XCTAssertGreaterThan(blankX - frame.maxX, 50)
+    let hitPoint = host.convert(NSPoint(x: blankX, y: frame.midY), from: nil)
+    let hit = try XCTUnwrap(host.hitTest(hitPoint))
+    XCTAssertFalse(hit === cell || hit.isDescendant(of: cell))
+    func blankClick() async throws {
+      try await click(blankX, window.frame.height - frame.midY)
+      XCTAssertFalse(window.firstResponder === cell)
+      XCTAssertNil(editor.activeBlock)
+      XCTAssertNil(editor.controller.currentID)
+      XCTAssertEqual(editor.document.markdown, source)
+      XCTAssertFalse(editor.undo.canUndo)
+    }
+    try await click(frame.midX, window.frame.height - frame.midY)
+    XCTAssertTrue(window.firstResponder === cell)
+    XCTAssertNotNil(editor.activeBlock)
+    try await capture("Table-Outside-Before")
+    try await blankClick()
+    try await capture("Table-Outside-After")
+
+    try mouse(.leftMouseDown, otherFrame.midX, window.frame.height - otherFrame.midY)
+    try mouse(.leftMouseDragged, frame.midX, window.frame.height - frame.midY)
+    try mouse(.leftMouseUp, frame.midX, window.frame.height - frame.midY)
+    try await Task.sleep(for: .milliseconds(200))
+    let menu = try XCTUnwrap(tableMenu(on: cell))
+    XCTAssertTrue(try XCTUnwrap(menu.item(withTitle: L("Merge Cells"))).isEnabled)
+    try await blankClick()
+  }
+
+  func testOutsideTableClickKeepsMarkedText() async throws {
+    window.setContentSize(NSSize(width: 1720, height: 860))
+    let source = "# 일정\n\n| 팀 | 월 |\n| --- | --- |\n| 개발 | 구현 |\n\n다음 문단"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(320))
+    let host = try XCTUnwrap(window.contentView)
+    let cell = try XCTUnwrap(textViews(host).first { $0.string == "구현" })
+    let frame = cell.convert(cell.bounds, to: nil)
+    try await click(frame.midX, window.frame.height - frame.midY)
+    cell.setMarkedText(
+      "한", selectedRange: NSRange(location: 1, length: 0), replacementRange: cell.selectedRange())
+    XCTAssertTrue(cell.hasMarkedText())
+    let blankX = (frame.maxX + window.frame.width - 30) / 2
+    try await click(blankX, window.frame.height - frame.midY)
+    XCTAssertTrue(cell.hasMarkedText())
+    XCTAssertTrue(window.firstResponder === cell)
+  }
+
+  func testTableDragFromTextShowsMergeAndUnmergeWithoutLosingContent() async throws {
+    let source = "# 일정\n\n| 팀 | 월 | 화 |\n| --- | --- | --- |\n| 개발 | 구현 계획 | 검토 |\n| 운영 | 공지 | 배포 |"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(320))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func frame(_ value: String) throws -> CGRect {
+      let field = try XCTUnwrap(textViews(host).first { $0.string == value }, value)
+      return field.convert(field.bounds, to: nil)
+    }
+    func drag(from start: CGPoint, to end: CGPoint) async throws {
+      try mouse(.leftMouseDown, start.x, window.frame.height - start.y)
+      for step in 1...4 {
+        let fraction = CGFloat(step) / 4
+        try mouse(
+          .leftMouseDragged, start.x + (end.x - start.x) * fraction,
+          window.frame.height - start.y - (end.y - start.y) * fraction)
+        try await Task.sleep(for: .milliseconds(20))
+      }
+      try mouse(.leftMouseUp, end.x, window.frame.height - end.y)
+      try await Task.sleep(for: .milliseconds(180))
+    }
+    let start = try frame("구현 계획")
+    let end = try frame("배포")
+    let first = CGPoint(x: start.minX + 1, y: start.midY)
+    try await drag(from: first, to: CGPoint(x: first.x + 28, y: first.y))
+    XCTAssertFalse(editor.controller.selectedText.isEmpty)
+    XCTAssertEqual(editor.document.markdown, source)
+    try await drag(from: first, to: CGPoint(x: end.minX + 6, y: end.midY))
+    try await capture("Table-Range")
+    let cell = try XCTUnwrap(textViews(host).first { $0.string == "배포" })
+    let menu = try XCTUnwrap(tableMenu(on: cell))
+    XCTAssertTrue(try XCTUnwrap(menu.item(withTitle: L("Merge Cells"))).isEnabled)
+    XCTAssertNotNil(menu.item(withTitle: L("Delete Rows (\(2))")))
+    XCTAssertNotNil(menu.item(withTitle: L("Delete Columns (\(2))")))
+    let x = (start.midX + end.midX) / 2 - 41
+    let y = window.frame.height - (try frame("월")).maxY - 31
+    try await click(x, y)
+    let span = TableSpan(origin: TableCell(1, 1), rows: 2, columns: 2)
+    XCTAssertEqual(editor.document.blocks.last?.tableFormat.merges, [span])
+    try await capture("Table-Merged")
+    try await click(x, y)
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testTableQuickInsertionAtOuterBordersInNarrowDarkWindow() async throws {
+    window.setContentSize(NSSize(width: 840, height: 640))
+    window.appearance = NSAppearance(named: .darkAqua)
+    let source =
+      "# 12월 출시 준비 및 배포 일정 점검 · Project A\n\n| 팀 | 월 | 화 |\n| --- | --- | --- |\n| 개발 | 검토 | 회의 |\n| 운영 | 공지 | 배포 |"
+    try await open([("계획.md", Data(source.utf8))], first: "계획.md")
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let id = try XCTUnwrap(editor.document.blocks.last?.id)
+    func frame(_ text: String) throws -> CGRect {
+      let view = try XCTUnwrap(textViews(host).first { $0.string == text })
+      return view.convert(view.bounds, to: nil)
+    }
+    try await Task.sleep(for: .milliseconds(280))
+    editor.controller.focus(id: editor.fieldID(id, row: 0, column: 2))
+    try await capture("Table-Insert-Dark")
+    let header = try frame("화")
+    try await click(header.maxX + 10, window.frame.height - header.maxY - 8)
+    XCTAssertEqual(editor.document.blocks.last?.table?.columnCount, 4)
+    XCTAssertEqual(editor.controller.currentID, editor.fieldID(id, row: 0, column: 3))
+    XCTAssertEqual(editor.controller.displayText, "")
+    editor.undo.undo()
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertEqual(editor.document.markdown, source)
+    editor.controller.focus(id: editor.fieldID(id, row: 1, column: 0))
+    try await Task.sleep(for: .milliseconds(150))
+    let body = try frame("개발")
+    try await click(body.minX - 10, window.frame.height - body.minY + 8)
+    XCTAssertEqual(editor.document.blocks.last?.table?.rowCount, 4)
+    XCTAssertEqual(editor.controller.currentID, editor.fieldID(id, row: 2, column: 0))
+    XCTAssertEqual(editor.document.blocks.last?.table?.cell(3, 0), "운영")
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testTableReverseDragFromPaddingIntoFirstRowAndMergedInsertion() async throws {
+    let source =
+      "# 표\n\n| 담당 | 월요일 | 화요일 |\n| --- | --- | --- |\n| 개발 | 검토 | 회의 |\n| 운영 | 공지 | 배포 |"
+    try await open([("메모.md", Data(source.utf8))], first: "메모.md")
+    model.preferences.showFolders = true
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func frame(_ text: String) throws -> CGRect {
+      let view = try XCTUnwrap(textViews(host).first { $0.string == text })
+      return view.convert(view.bounds, to: nil)
+    }
+    try await Task.sleep(for: .milliseconds(400))
+    let start = try frame("회의")
+    let end = try frame("월요일")
+    try mouse(.leftMouseDown, start.minX - 5, window.frame.height - start.midY)
+    try mouse(.leftMouseDragged, end.midX, window.frame.height - end.midY)
+    try mouse(.leftMouseUp, end.midX, window.frame.height - end.midY)
+    try await capture("Table-First-Row")
+    try await click((start.midX + end.midX) / 2 - 41, window.frame.height - end.maxY - 31)
+    let merged = TableSpan(origin: TableCell(0, 1), rows: 2, columns: 2)
+    XCTAssertEqual(editor.document.blocks.last?.tableFormat.merges, [merged])
+    try await capture("Table-First-Merged")
+    let mergedTop = try frame("월요일")
+    try await click(mergedTop.maxX + 10, window.frame.height - mergedTop.maxY - 8)
+    XCTAssertEqual(editor.document.blocks.last?.table?.columnCount, 4)
+    XCTAssertEqual(editor.document.blocks.last?.tableFormat.merges, [merged])
+    XCTAssertEqual(editor.document.blocks.last?.table?.cell(1, 2), "회의")
+    XCTAssertEqual(editor.controller.displayText, "")
+    editor.undo.undo()
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testShiftClickExtendsTheSelectionAndTheNextPlainClickStartsOver() async throws {
+    let source = "| 팀 | 월 | 화 |\n| --- | --- | --- |\n| 개발 | 구현 | 회의 |\n| 운영 | 공지 | 배포 |"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let start = try XCTUnwrap(textViews(host).first { $0.string == "구현" })
+    let end = try XCTUnwrap(textViews(host).first { $0.string == "배포" })
+    XCTAssertTrue(window.makeFirstResponder(start))
+    let frame = end.convert(end.bounds, to: nil)
+    let y = window.frame.height - frame.midY
+    for x in [frame.minX - 5, frame.minX + 6] {
+      try mouse(.leftMouseDown, x, y, modifiers: .shift)
+      try mouse(.leftMouseUp, x, y, modifiers: .shift)
+      try await Task.sleep(for: .milliseconds(140))
+      let menu = try XCTUnwrap(tableMenu(on: end))
+      _ = try XCTUnwrap(menu.item(withTitle: L("Delete Rows (\(2))")))
+      _ = try XCTUnwrap(menu.item(withTitle: L("Delete Columns (\(2))")))
+      let first = start.convert(start.bounds, to: nil)
+      try await click(first.minX + 4, window.frame.height - first.midY)
+      XCTAssertNotNil(try tableMenu(on: start)?.item(withTitle: L("Merge Right")))
+    }
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testDragAcrossMergedCellsIncludesTheEntireRangeInANarrowTable() async throws {
+    let language = Language.current
+    defer { Language.use(language) }
+    Language.use("de")
+    window.setContentSize(NSSize(width: 840, height: 650))
+    window.appearance = NSAppearance(named: .darkAqua)
+    var document = VisualDocument(
+      "# Plan\n\n| A | B | C |\n| --- | --- | --- |\n| a | b | c |\n| d | e | f |")
+    let merged = TableSpan(origin: TableCell(1, 0), rows: 1, columns: 2)
+    var style = TableFormat()
+    style.width = 180
+    style.merge(merged)
+    document.update(1) { $0.setTableFormat(style) }
+    try await open([("Plan.md", Data(document.markdown.utf8))], first: "Plan.md")
+    model.preferences.showFolders = true
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    try await Task.sleep(for: .milliseconds(320))
+    let host = try XCTUnwrap(window.contentView)
+    func field(_ name: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string == name })
+    }
+    let e = try field("e")
+    let b = try field("b")
+    let start = e.convert(e.bounds, to: nil)
+    let end = b.convert(b.bounds, to: nil)
+    try mouse(.leftMouseDown, start.minX + 3, window.frame.height - start.midY)
+    try mouse(.leftMouseDragged, end.midX, window.frame.height - end.midY)
+    try mouse(.leftMouseUp, end.midX, window.frame.height - end.midY)
+    try await capture("Table-Combined-Dark")
+    let menu = try XCTUnwrap(tableMenu(on: field("d")))
+    let merge = try XCTUnwrap(menu.item(withTitle: L("Merge Cells")))
+    XCTAssertTrue(merge.isEnabled)
+    XCTAssertTrue(try XCTUnwrap(menu.item(withTitle: L("Unmerge Cells"))).isEnabled)
+    menu.performActionForItem(at: menu.index(of: merge))
+    XCTAssertEqual(
+      editor.document.blocks.last?.tableFormat.merges,
+      [TableSpan(origin: TableCell(1, 0), rows: 2, columns: 2)])
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, document.markdown)
+  }
+
+  func testTableMenuTargetsClickedCellAndUndoRestoresExactSource() async throws {
+    let source =
+      "본문\r\n\r\n| 팀 | 월 | 화 |\r\n| --- | :---: | ---: |\r\n| 개발 | 구현 | 검토 |\r\n| 운영 | 공지 | 배포 |\r\n\r\n끝"
+    try await open([("표.md", Data(source.utf8))], first: "표.md")
+    let host = try XCTUnwrap(window.contentView)
+    func field(_ text: String) throws -> RichNativeView {
+      try XCTUnwrap(textViews(host).first { $0.string == text }, text)
+    }
+    func run(_ title: String, in menu: NSMenu) throws {
+      let item = try XCTUnwrap(menu.item(withTitle: title), title)
+      XCTAssertTrue(item.isEnabled)
+      menu.performActionForItem(at: menu.index(of: item))
+    }
+    XCTAssertNil(try tableMenu(on: field("구현"))?.item(withTitle: L("Delete Row")))
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let id = try XCTUnwrap(editor.document.blocks.first { $0.table != nil }?.id)
+    editor.controller.focus(id: editor.fieldID(id, row: 2, column: 0))
+    let menu = try XCTUnwrap(tableMenu(on: field("구현")))
+    for title in [
+      L("Add Row Above"), L("Add Row Below"), L("Add Column to the Left"),
+      L("Add Column to the Right"), L("Merge Right"), L("Merge Down"), L("Delete Column"),
+    ] {
+      XCTAssertNotNil(menu.item(withTitle: title), title)
+    }
+    try run(L("Delete Row"), in: menu)
+    XCTAssertFalse(editor.document.markdown.contains("구현"))
+    XCTAssertTrue(editor.document.markdown.contains("운영"))
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+    editor.undo.redo()
+    XCTAssertFalse(editor.document.markdown.contains("구현"))
+    editor.undo.undo()
+    try await Task.sleep(for: .milliseconds(150))
+    try run(L("Delete Column"), in: XCTUnwrap(tableMenu(on: field("검토"))))
+    let table = try XCTUnwrap(
+      VisualDocument(editor.document.markdown).blocks.first { $0.table != nil }?.table)
+    XCTAssertEqual(table.columnCount, 2)
+    XCTAssertEqual(table.cell(2, 1), "공지")
+    XCTAssertEqual(table.alignment(1), .center)
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testTableMenuMergesColorsAndUnmergesFromCellPadding() async throws {
+    let source = "| 팀 | 월 | 화 |\n| --- | --- | --- |\n| 개발 | 구현 | 검토 |\n| 운영 | 공지 | 배포 |"
+    try await open([("일정.md", Data(source.utf8))], first: "일정.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    func menu(_ text: String, padding: Bool = false) throws -> NSMenu {
+      let field = try XCTUnwrap(textViews(host).first { $0.string == text }, text)
+      if !padding { return try XCTUnwrap(tableMenu(on: field)) }
+      let point = field.convert(CGPoint(x: -6, y: field.bounds.midY), to: nil)
+      let hit = try XCTUnwrap(host.hitTest(host.superview?.convert(point, from: nil) ?? point))
+      return try XCTUnwrap(tableMenu(on: hit, point: point), "\(text) \(type(of: hit))")
+    }
+    func run(_ title: String, in menu: NSMenu) async throws {
+      let item = try XCTUnwrap(menu.item(withTitle: title), title)
+      XCTAssertTrue(item.isEnabled)
+      menu.performActionForItem(at: menu.index(of: item))
+      try await Task.sleep(for: .milliseconds(120))
+    }
+    func current() throws -> VisualBlock {
+      try XCTUnwrap(VisualDocument(editor.document.markdown).blocks.first)
+    }
+    try await run(L("Merge Right"), in: menu("구현", padding: true))
+    let span = TableSpan(origin: TableCell(1, 1), rows: 1, columns: 2)
+    XCTAssertEqual(try current().tableFormat.merges, [span])
+    let merged = try menu("검토")
+    XCTAssertTrue(try XCTUnwrap(merged.item(withTitle: L("Unmerge Cells"))).isEnabled)
+    XCTAssertNotNil(merged.item(withTitle: L("Delete Columns (\(2))")))
+    let colors = try XCTUnwrap(merged.item(withTitle: L("Cell Color"))?.submenu)
+    try await run(L("Blue"), in: colors)
+    XCTAssertEqual(try current().tableFormat.fill(at: TableCell(1, 1)), .blue)
+    XCTAssertEqual(try current().tableFormat.fill(at: TableCell(1, 2)), .blue)
+    XCTAssertNil(try current().tableFormat.fill(at: TableCell(2, 1)))
+    let blue = try XCTUnwrap(menu("구현").item(withTitle: L("Cell Color"))?.submenu)
+    XCTAssertEqual(blue.item(withTitle: L("Blue"))?.state, .on)
+    try await run(L("No Fill"), in: blue)
+    try await run(L("Unmerge Cells"), in: menu("검토", padding: true))
+    XCTAssertEqual(editor.document.markdown, source)
+    let last = try menu("배포")
+    XCTAssertFalse(try XCTUnwrap(last.item(withTitle: L("Merge Right"))).isEnabled)
+    XCTAssertFalse(try XCTUnwrap(last.item(withTitle: L("Merge Down"))).isEnabled)
+  }
+
+  func testTableMenuKeepsTextSelectionAndDoesNotInterruptMarkedText() async throws {
+    let source = "| 가 | 나 |\n| --- | --- |\n| 가나다 | 라마바 |\n\n일반 문단"
+    try await open([("메모.md", Data(source.utf8))], first: "메모.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(250))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let input = try XCTUnwrap(textViews(host).first { $0.string == "가나다" })
+    let other = try XCTUnwrap(textViews(host).first { $0.string == "라마바" })
+    let plain = try XCTUnwrap(textViews(host).first { $0.string == "일반 문단" })
+    XCTAssertNil(try tableMenu(on: plain)?.item(withTitle: L("Delete Column")))
+    window.makeFirstResponder(input)
+    let range = NSRange(location: 0, length: 2)
+    input.setSelectedRange(range)
+    let current = try XCTUnwrap(tableMenu(on: input))
+    XCTAssertNotNil(current.item(withTitle: L("Edit Text"))?.submenu)
+    XCTAssertEqual(input.selectedRange(), range)
+    input.setMarkedText(
+      "한", selectedRange: NSRange(location: 1, length: 0), replacementRange: input.selectedRange())
+    XCTAssertTrue(editor.controller.isComposing)
+    XCTAssertNil(try tableMenu(on: other)?.item(withTitle: L("Delete Row")))
+    XCTAssertTrue(window.firstResponder === input)
+    XCTAssertTrue(input.hasMarkedText())
+    let alignment = try XCTUnwrap(current.item(withTitle: L("Cell alignment"))?.submenu)
+    let center = try XCTUnwrap(alignment.item(withTitle: L("Center")))
+    alignment.performActionForItem(at: alignment.index(of: center))
+    let sourceCell = input.convert(input.bounds, to: nil)
+    try mouse(.leftMouseDown, sourceCell.minX - 22, window.frame.height - sourceCell.midY)
+    try mouse(.leftMouseDragged, sourceCell.midX, window.frame.height - sourceCell.maxY - 38)
+    try mouse(.leftMouseUp, sourceCell.midX, window.frame.height - sourceCell.maxY - 38)
+    try await Task.sleep(for: .milliseconds(100))
+    XCTAssertTrue(input.hasMarkedText())
+    XCTAssertTrue(window.firstResponder === input)
+    XCTAssertEqual(editor.document.markdown, source)
+    let delete = try XCTUnwrap(current.item(withTitle: L("Delete Row")))
+    current.performActionForItem(at: current.index(of: delete))
+    XCTAssertEqual(editor.document.markdown, source)
+    input.unmarkText()
+    XCTAssertEqual(editor.document.markdown, source.replacingOccurrences(of: "가나다", with: "한다"))
+  }
+
+  func testReplacingTextInsideMergedCellKeepsTheInsertionPoint() async throws {
+    var doc = VisualDocument("| A | B |\n| --- | --- |\n| 값 | 변경 |")
+    let block = try XCTUnwrap(doc.blocks.first)
+    var format = TableFormat()
+    format.merge(TableSpan(origin: TableCell(1, 0), rows: 1, columns: 2))
+    doc.update(block.id) { $0.setTableFormat(format) }
+    try await open([("병합.md", Data(doc.markdown.utf8))], first: "병합.md")
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    try await Task.sleep(for: .milliseconds(220))
+    let id = editor.fieldID(block.id, row: 1, column: 1)
+    editor.controller.select(id: id, range: NSRange(location: 0, length: 2))
+    let input = try XCTUnwrap(window.firstResponder as? NSTextView)
+    input.deleteBackward(nil)
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertTrue(window.firstResponder === input)
+    editor.controller.insert("확정")
+    let reopened = try XCTUnwrap(VisualDocument(editor.document.markdown).blocks.first?.table)
+    XCTAssertEqual(reopened.cell(1, 0), "값")
+    XCTAssertEqual(reopened.cell(1, 1), "확정")
+  }
+
+  func testRichTableResizesAndPreservesMergedCellTextAcrossModes() async throws {
+    let source = """
+      # 출시 준비
+
+      | 팀 | 월요일 | 화요일 |
+      | --- | --- | --- |
+      | 디자인 | 시안 검토 | 의견 정리 |
+      | 개발 | 구현 | 테스트 |
+      | 운영 | 공지 | 배포 |
+
+      다음 문단
+      """
+    try await open([("계획.md", Data(source.utf8))], first: "계획.md")
+    model.setMode(.visual)
+    let editor = try XCTUnwrap(model.visual)
+    let id = try XCTUnwrap(editor.document.blocks.first { $0.table != nil }?.id)
+    editor.focusBlock(id)
+    func current() throws -> VisualBlock {
+      try XCTUnwrap(editor.document.blocks.first { $0.id == id })
+    }
+    func frame(_ text: String) throws -> CGRect {
+      let views = textViews(try XCTUnwrap(window.contentView))
+      let view = try XCTUnwrap(views.first { $0.string == text }, text)
+      return view.convert(view.bounds, to: nil)
+    }
+    func drag(_ x: CGFloat, _ y: CGFloat, _ dx: CGFloat, _ dy: CGFloat) async throws {
+      try mouse(.leftMouseDown, x, y)
+      for step in 1...4 {
+        try await Task.sleep(for: .milliseconds(25))
+        try mouse(.leftMouseDragged, x + dx * CGFloat(step) / 4, y + dy * CGFloat(step) / 4)
+      }
+      try mouse(.leftMouseUp, x + dx, y + dy)
+      try await Task.sleep(for: .milliseconds(240))
+    }
+    try await Task.sleep(for: .milliseconds(350))
+    let first = try frame("팀")
+    let next = try frame("월요일")
+    try await drag((first.maxX + next.minX) / 2, window.frame.height - first.midY, -40, 0)
+    XCTAssertLessThan(try frame("팀").width, first.width - 20)
+    XCTAssertGreaterThan(try frame("월요일").width, next.width + 20)
+    XCTAssertEqual(try current().tableFormat.columnWeights.count, 3)
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+    editor.undo.redo()
+    try await Task.sleep(for: .milliseconds(240))
+    let bottom = try frame("배포")
+    try await drag(bottom.maxX + 11, window.frame.height - bottom.minY + 9, -62, 65)
+    let resized = try current().tableFormat
+    XCTAssertNotNil(resized.width)
+    XCTAssertGreaterThan(resized.rowHeight ?? 0, 40)
+    var style = resized
+    style.header = .both
+    style.banded = true
+    let merged = TableSpan(origin: TableCell(1, 1), rows: 2, columns: 2)
+    style = try XCTUnwrap(style.merging(merged, rows: 4, columns: 3))
+    style = style.filling(merged, with: .blue)
+    style.setFill(.orange, at: TableCell(3, 0))
+    editor.edit(id) { $0.setTableFormat(style) }
+    try await Task.sleep(for: .milliseconds(350))
+    try await capture("RichTable-Edit")
+    XCTAssertEqual(try frame("시안 검토").minX, try frame("테스트").minX, accuracy: 1)
+    XCTAssertGreaterThan(try frame("시안 검토").width, try frame("월요일").width + 50)
+    editor.controller.focus(id: editor.fieldID(id, row: 1, column: 1))
+    editor.moveCell(id, row: 1, column: 1, forward: true)
+    XCTAssertEqual(editor.controller.displayText, "개발")
+    editor.moveCell(id, row: 2, column: 0, forward: false)
+    XCTAssertEqual(editor.controller.displayText, "시안 검토")
+    let saved = await model.flush()
+    XCTAssertTrue(saved)
+    let body = try XCTUnwrap(model.vault?.read("계획.md").text)
+    let reopened = try XCTUnwrap(VisualDocument(body).blocks.first { $0.table != nil })
+    XCTAssertEqual(reopened.tableFormat, style)
+    XCTAssertEqual(reopened.table?.cell(2, 2), "테스트")
+    XCTAssertEqual(reopened.table?.cell(1, 2), "의견 정리")
+    let mergedFrame = try frame("시안 검토")
+    model.setMode(.reading)
+    try await Task.sleep(for: .milliseconds(400))
+    try await capture("RichTable-Reading")
+    XCTAssertEqual(try frame("시안 검토").width, mergedFrame.width, accuracy: 1)
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.setContentSize(NSSize(width: 840, height: 620))
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertLessThanOrEqual(try frame("화요일").maxX, window.frame.width)
+    try await capture("RichTable-Dark")
+  }
+
   func testTableRowsKeepRoomForTheirTextWhileTheWindowResizes() async throws {
     let table = """
       | probe | 묻는 것 | 실패하면 | 없으면 |
@@ -278,7 +1732,10 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
       for width in [1500.0, 1260, 1100, 980, 860, 1180, 840, 1500, 900] {
         window.setContentSize(NSSize(width: width, height: 820))
         try await Task.sleep(for: .milliseconds(120))
-        for view in textViews(try XCTUnwrap(window.contentView)) {
+        let fields = textViews(try XCTUnwrap(window.contentView))
+        XCTAssertTrue(fields.contains { $0.string == "probe" })
+        XCTAssertTrue(fields.contains { $0.string == "지금 요청을 받아도 되는가" })
+        for view in fields {
           let layout = try XCTUnwrap(view.layoutManager)
           let container = try XCTUnwrap(view.textContainer)
           layout.ensureLayout(for: container)
@@ -456,8 +1913,9 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   func testWideImageLeavesTheColumnAndDragChangesItsWidth() async throws {
     let measure = NoteMeasure(column: 736, pane: 1100)
     func dragged(_ x: CGFloat, leading: Bool, _ placement: MediaAlignment?) -> CGFloat {
-      ImageResizeHandles.width(
-        from: 400, drag: x, leading: leading, placement: placement, measure: measure)
+      var guides = ResizeGuides(
+        measure: measure, placement: placement, minimum: 60, maximum: measure.pane, peers: [])
+      return guides.width(from: 400, drag: x, leading: leading, bypass: false)
     }
     XCTAssertEqual(dragged(50, leading: false, nil), 500, "a centered image grows on both sides")
     XCTAssertEqual(dragged(-50, leading: true, .right), 450)
@@ -490,6 +1948,85 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     try await Task.sleep(for: .milliseconds(300))
     XCTAssertEqual(try imageWidth(), 500, accuracy: 3)
     XCTAssertTrue(editor.document.markdown.hasSuffix("![[a.png|500]]"))
+  }
+
+  func testTableResizeGuidesMatchAnImageAndDisappearAfterCommit() async throws {
+    let source =
+      "# 크기 조절\n\n<!-- folio-table: {\"width\":480} -->\n| 항목 | 담당 |\n| --- | --- |\n| 검토 | 디자인 |\n\n![[예시.png|640]]"
+    window.setContentSize(NSSize(width: 1660, height: 880))
+    model.preferences.contentWidth = .narrow
+    try await open(
+      [("정렬.md", Data(source.utf8)), ("예시.png", picture(.systemOrange))], first: "정렬.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(400))
+    let editor = try XCTUnwrap(model.visual)
+    let host = try XCTUnwrap(window.contentView)
+    let field = try XCTUnwrap(textViews(host).first { $0.string == "디자인" })
+    let frame = field.convert(field.bounds, to: nil)
+    let x = frame.maxX + 11
+    let y = window.frame.height - frame.minY + 9
+    let point = x + 77
+    try mouse(.leftMouseDown, x, y)
+    try mouse(.leftMouseDragged, point, y)
+    try await capture("Resize-Table")
+    XCTAssertEqual(editor.document.markdown, source)
+    let during = try bitmap()
+    try mouse(.leftMouseUp, point, y)
+    try await Task.sleep(for: .milliseconds(250))
+    let table = try XCTUnwrap(editor.document.blocks.first { $0.table != nil })
+    XCTAssertEqual(table.tableFormat.width, 640)
+    let after = try bitmap()
+    let scale = CGFloat(after.pixelsWide) / host.bounds.width
+    let edge = Int((x + 80) * scale)
+    let row = Int(86 * scale)
+    let changes = ((edge - 5)...(edge + 5)).filter { col in
+      guard let a = during.colorAt(x: col, y: row)?.usingColorSpace(.sRGB),
+        let b = after.colorAt(x: col, y: row)?.usingColorSpace(.sRGB)
+      else { return false }
+      return abs(a.redComponent - b.redComponent) > 0.14
+    }
+    XCTAssertFalse(
+      changes.isEmpty, "The active guide must reach above the block and disappear on release")
+    XCTAssertEqual(editor.nearbyWidths(for: try XCTUnwrap(editor.document.blocks.last?.id)), [640])
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
+  }
+
+  func testImageResizeGuidesSnapToTableWidth() async throws {
+    let source =
+      "# 이미지 맞추기\n\n<!-- folio-table: {\"width\":640} -->\n| 항목 | 담당 |\n| --- | --- |\n| 검토 | 디자인 |\n\n![[예시.png|480]]"
+    window.setContentSize(NSSize(width: 1370, height: 850))
+    model.preferences.contentWidth = .narrow
+    try await open(
+      [("너비.md", Data(source.utf8)), ("예시.png", picture(.systemOrange))], first: "너비.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(550))
+    let editor = try XCTUnwrap(model.visual)
+    let page = try bitmap()
+    let scale = CGFloat(page.pixelsWide) / window.frame.width
+    let y: CGFloat = 415
+    let imagePixels = (Int(320 * scale)..<page.pixelsWide).filter { x in
+      guard let color = page.colorAt(x: x, y: Int(y * scale))?.usingColorSpace(.sRGB) else {
+        return false
+      }
+      return color.redComponent - color.blueComponent > 0.5
+    }
+    let x = CGFloat(try XCTUnwrap(imagePixels.last)) / scale - 10
+    try mouse(.mouseMoved, x, y)
+    try await Task.sleep(for: .milliseconds(150))
+    try mouse(.leftMouseDown, x, y)
+    for i in 1...4 {
+      try mouse(.leftMouseDragged, x + CGFloat(i * 19), y)
+      try await Task.sleep(for: .milliseconds(30))
+    }
+    try await capture("Resize-Image")
+    XCTAssertEqual(editor.document.markdown, source)
+    try mouse(.leftMouseUp, x + 76, y)
+    try await Task.sleep(for: .milliseconds(250))
+    XCTAssertEqual(editor.document.blocks.last?.imageWidth, 640)
+    XCTAssertNil(model.gallery)
+    editor.undo.undo()
+    XCTAssertEqual(editor.document.markdown, source)
   }
 
   func testSwitchingModesKeepsThePlaceAndOpensInTheChosenMode() async throws {
@@ -547,6 +2084,7 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   }
 
   func testModesSearchFocusAndSettingsRender() async throws {
+    window.appearance = NSAppearance(named: .aqua)
     let body =
       "# 교토 여행\n\n기차는 오전 9시에 출발하고 교토역에서 만난다. 짐은 가볍게 챙기고 우산은 하나만 가져간다. 숙소는 역에서 걸어서 십 분 거리에 있다.\n\n## 준비\n\n- 기차 예약 확인\n- 숙소 주소 저장\n  - 지도에 표시\n- [ ] 우산\n\n1. 역에서 만나기\n2. 기차 타기\n\n> 서두르지 않는다.\n\n```swift\nlet train = 9\nprint(train)\n```\n\n마지막 문단에는 `코드`와 **굵은 글씨**가 있다."
     try await open(
@@ -555,9 +2093,57 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
         ("표.html", Data("<p>표".utf8)), ("폴더/메모.md", Data("# 짧은 메모\n\n본문".utf8)),
       ], first: "여행.md")
     model.preferences.showFolders = true
+    // A correct NSTextView frame can still draw a line too low after the sidebar changes width.
+    func textTops(_ name: String, editable: Bool) async throws -> [CGFloat] {
+      let host = try XCTUnwrap(window.contentView)
+      let left =
+        model.preferences.folderWidth + model.preferences.listWidth + NoteTypography.horizontalInset
+      func paragraph() -> RichNativeView? {
+        textViews(host).first { view in
+          view.string.hasPrefix("기차는 오전") && view.isEditable == editable
+            && abs(view.convert(view.bounds, to: nil).minX - left) <= 1
+        }
+      }
+      for _ in 0..<100 where paragraph() == nil {
+        try await Task.sleep(for: .milliseconds(10))
+      }
+      _ = try XCTUnwrap(paragraph())
+      let image = try bitmap()
+      if let output = ProcessInfo.processInfo.environment["FOLIO_SNAPSHOTS"],
+        name.hasSuffix("Initial")
+      {
+        try XCTUnwrap(image.representation(using: .png, properties: [:])).write(
+          to: URL(fileURLWithPath: output).appending(path: name + ".png"))
+      }
+      let scale = CGFloat(image.pixelsWide) / window.frame.width
+      var lines: [CGFloat] = []
+      var lastInk = -3
+      for y in Int(90 * scale)..<Int(265 * scale) {
+        let ink = (Int(left * scale)..<Int((left + 130) * scale)).contains { x in
+          guard let color = image.colorAt(x: x, y: y) else { return false }
+          return color.redComponent < 0.66 && color.greenComponent < 0.66
+            && color.blueComponent < 0.66
+        }
+        if ink {
+          if y - lastInk > 2 { lines.append(CGFloat(y) / scale) }
+          lastInk = y
+        }
+      }
+      XCTAssertEqual(lines.count, 4, "\(name) \(lines)")
+      return lines
+    }
+    let readingInitial = try await textTops("New-Reading-Initial", editable: false)
     try await capture("New-Reading")
+    let reading = try await textTops("New-Reading", editable: false)
     model.setMode(.visual)
+    let editingInitial = try await textTops("New-Visual-Initial", editable: true)
     try await capture("New-Visual")
+    let editing = try await textTops("New-Visual", editable: true)
+    XCTAssertEqual(
+      readingInitial, editingInitial, "Title, two paragraph lines and subheading at first layout")
+    XCTAssertEqual(reading, editing, "Title, two paragraph lines and subheading after settling")
+    XCTAssertEqual(readingInitial, reading)
+    XCTAssertEqual(editingInitial, editing)
     model.setMode(.source)
     try await capture("New-Source")
     model.setMode(.reading)

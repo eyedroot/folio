@@ -6,6 +6,7 @@ public struct VisualBlock: Identifiable, Sendable {
   public private(set) var language: String?
   public private(set) var placement: MediaAlignment?
   public private(set) var table: MarkdownTable?
+  public private(set) var tableFormat: TableFormat
   public private(set) var content: String
   public private(set) var calloutTitle: String?
   public private(set) var prefix = ""
@@ -15,6 +16,7 @@ public struct VisualBlock: Identifiable, Sendable {
   public let newline: String
   private var rawPlacement: String
   private var changeBody = false
+  fileprivate var suggestedTitle = false
   private var changeTitle = false
   private var calloutHeader = ""
   private var quotePrefixes = [String]()
@@ -26,6 +28,7 @@ public struct VisualBlock: Identifiable, Sendable {
     self.kind = record.block
     self.language = record.language
     self.placement = record.placement
+    self.tableFormat = record.tableFormat
     self.rawPlacement = marker
     self.original = raw
     self.content = raw
@@ -134,6 +137,8 @@ public struct VisualBlock: Identifiable, Sendable {
 
   public mutating func setContent(_ value: String) {
     guard !content.utf8.elementsEqual(value.utf8) else { return }
+    if suggestedTitle, leading.last?.isNewline == false { prefix = newline + prefix }
+    suggestedTitle = false
     content = value.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).joined(
       separator: newline)
     if case .code = kind { protectFence() }
@@ -187,8 +192,91 @@ public struct VisualBlock: Identifiable, Sendable {
     changeBody = true
   }
 
-  public mutating func addTableRow() { table?.appendRow() }
-  public mutating func addTableColumn() { table?.appendColumn() }
+  @discardableResult
+  public mutating func setTableFormat(_ format: TableFormat) -> Bool {
+    guard table != nil else { return false }
+    if format == tableFormat { return true }
+    let metadata = format.comment
+    guard metadata != nil || format == TableFormat() else { return false }
+    tableFormat = format
+    replaceMetadata(where: { $0.hasPrefix(TableFormat.prefix) }, with: metadata)
+    return true
+  }
+
+  private mutating func replaceMetadata(where matches: (String) -> Bool, with value: String?) {
+    let lines = SourceLines(rawPlacement)
+    var output = ""
+    var replaced = false
+    for (index, line) in lines.contents.enumerated() where !line.isEmpty {
+      if matches(line) {
+        if let value, !replaced { output += value + lines.endings[index] }
+        replaced = true
+      } else {
+        output += line + lines.endings[index]
+      }
+    }
+    if !replaced, let value { output += value + newline }
+    rawPlacement = output
+  }
+
+  public mutating func addTableRow(at index: Int? = nil) {
+    guard let count = table?.rowCount, (0...count).contains(index ?? count) else { return }
+    let position = index ?? count
+    var style = tableFormat
+    style.insert(.row, at: position)
+    if setTableFormat(style) { table?.insertRow(at: position) }
+  }
+
+  public mutating func addTableColumn(at index: Int? = nil) {
+    guard let count = table?.columnCount, (0...count).contains(index ?? count) else { return }
+    let position = index ?? count
+    var style = tableFormat
+    style.insert(.column, at: position)
+    if setTableFormat(style) { table?.insertColumn(at: position) }
+  }
+
+  @discardableResult
+  public mutating func moveTable(_ axis: TableFormat.Axis, from index: Int, before boundary: Int)
+    -> Range<Int>?
+  {
+    guard let table else { return nil }
+    let count = axis == .row ? table.rowCount : table.columnCount
+    guard (0..<count).contains(index) else { return nil }
+    let range = tableFormat.movableRange(axis, containing: index)
+    guard tableFormat.canMove(axis, range: range, before: boundary, count: count)
+    else { return nil }
+    var moved = table
+    moved.move(axis, range: range, before: boundary)
+    var style = tableFormat
+    let result = style.move(axis, range: range, before: boundary)
+    if moved.columnCount > table.columnCount,
+      style.columnWeights.count == table.columnCount
+    {
+      let average = style.columnWeights.reduce(0, +) / Double(table.columnCount)
+      style.columnWeights += Array(repeating: average, count: moved.columnCount - table.columnCount)
+    }
+    guard setTableFormat(style) else { return nil }
+    self.table = moved
+    return result
+  }
+
+  public mutating func deleteTableRows(_ range: Range<Int>) {
+    guard let count = table?.rowCount, !range.isEmpty, range.lowerBound >= 0,
+      range.upperBound <= count, range.count < count
+    else { return }
+    var style = tableFormat
+    style.delete(.row, range: range)
+    if setTableFormat(style) { table?.deleteRows(range) }
+  }
+
+  public mutating func deleteTableColumns(_ range: Range<Int>) {
+    guard let count = table?.columnCount, !range.isEmpty, range.lowerBound >= 0,
+      range.upperBound <= count, range.count < count
+    else { return }
+    var style = tableFormat
+    style.delete(.column, range: range)
+    if setTableFormat(style) { table?.deleteColumns(range) }
+  }
 
   public mutating func setTitle(_ value: String) {
     guard calloutTitle != nil, calloutTitle != value else { return }
@@ -202,7 +290,9 @@ public struct VisualBlock: Identifiable, Sendable {
     switch kind {
     case .image, .table:
       placement = value
-      rawPlacement = value.map { $0.comment + newline } ?? ""
+      replaceMetadata(
+        where: { line in MediaAlignment.allCases.contains { $0.comment == line } },
+        with: value?.comment)
     default: return
     }
   }
@@ -228,7 +318,9 @@ public struct VisualBlock: Identifiable, Sendable {
       if let width { parts.append(String(width)) }
       return parts.joined(separator: "|")
     }
-    if let match = original.firstMatch(of: /!\[\[(.+?)\]\]/) {
+    if let width, RemoteImageTarget.isDirectImage(target), let range = original.range(of: target) {
+      original.replaceSubrange(range, with: "![\(width)](<\(target)>)")
+    } else if let match = original.firstMatch(of: /!\[\[(.+?)\]\]/) {
       original.replaceSubrange(
         match.1.startIndex..<match.1.endIndex, with: resized(match.1, keepsFirst: true))
     } else if let match = original.firstMatch(of: /!\[([^\]]*)\]\(/) {
@@ -310,6 +402,7 @@ public struct VisualBlock: Identifiable, Sendable {
 
   public mutating func changeStyle(_ style: BlockStyle) {
     guard isSimple else { return }
+    suggestedTitle = false
     let originalIndent = String(prefix.prefix(while: { $0 == " " || $0 == "\t" }))
     suffix = ""
     switch style {
@@ -359,6 +452,7 @@ public struct VisualDocument: Sendable {
   public let newline: String
   public private(set) var tail: String
   private var nextID: Int
+  private var pendingEndParagraph: Int?
 
   public init(_ source: String) {
     let lines = SourceLines(source)
@@ -370,12 +464,12 @@ public struct VisualDocument: Sendable {
     for record in records {
       let lower = record.lines.lowerBound
       let upper = record.lines.upperBound
-      let start = lower - (record.placement == nil ? 0 : 1)
+      let start = lower - record.metadataLines
       guard start >= consumed, upper <= lines.contents.count else { continue }
       let gap =
         ending + lines.content(consumed..<start)
         + (start > consumed ? lines.endings[start - 1] : "")
-      let marker = start == lower ? "" : lines.contents[start] + lines.endings[start]
+      let marker = start == lower ? "" : lines.content(start..<lower) + lines.endings[lower - 1]
       built.append(
         VisualBlock(
           id: built.count, record: record, raw: lines.content(lower..<upper),
@@ -400,16 +494,56 @@ public struct VisualDocument: Sendable {
 
   public var markdown: String {
     var result = ""
-    for block in blocks {
-      result += block.leading
-      result += block.markdown
+    let suggested = blocks.first?.suggestedTitle == true
+    for (index, block) in blocks.enumerated() {
+      if block.id == pendingEndParagraph, index == blocks.count - 1,
+        case .paragraph = block.kind, block.content.isEmpty
+      {
+        continue
+      }
+      // The file name and its separator are visible only in the editor until the title changes.
+      if !suggested || index != 1 { result += block.leading }
+      if !suggested || index != 0 { result += block.markdown }
     }
     return result + tail
+  }
+
+  public mutating func showFileTitle(_ title: String) {
+    guard let first = blocks.first else { return }
+    if blocks.contains(where: { block in
+      if case .heading(1, _) = block.kind { return !block.suggestedTitle }
+      return false
+    }) {
+      if first.suggestedTitle {
+        blocks.removeFirst()
+        blocks[0].leading = first.leading
+      }
+      return
+    }
+    guard !first.suggestedTitle else { return }
+    let record = ReadingRecord.fileTitle(title)
+    var heading = VisualBlock(
+      id: nextID, record: record, raw: "# " + (record.heading ?? title), leading: first.leading,
+      newline: newline, marker: "")
+    heading.suggestedTitle = true
+    blocks[0].leading = newline + newline
+    blocks.insert(heading, at: 0)
+    nextID += 1
   }
 
   public mutating func update(_ id: Int, _ edit: (inout VisualBlock) -> Void) {
     guard let index = blocks.firstIndex(where: { $0.id == id }) else { return }
     edit(&blocks[index])
+  }
+
+  /// The trailing paragraph is omitted from Markdown until the user types in it.
+  public mutating func paragraphAtEnd() -> Int {
+    if let last = blocks.last, case .paragraph = last.kind, last.content.isEmpty {
+      return last.id
+    }
+    let id = insert("", after: blocks.last?.id)
+    pendingEndParagraph = id
+    return id
   }
 
   @discardableResult
@@ -538,7 +672,7 @@ public struct VisualDocument: Sendable {
         text + newline + Self.rule(like: text) + newline + "|"
         + String(repeating: "  |", count: columns)
     } else if text.wholeMatch(of: /-{3,}|\*{3,}|_{3,}|!\[\[[^\]\n]+\]\]|!\[[^\]\n]*\]\([^)\n]+\)/)
-      == nil
+      == nil, !RemoteImageTarget.isDirectImage(text)
     {
       return nil
     }
@@ -622,6 +756,7 @@ public struct VisualDocument: Sendable {
 
   public mutating func joinPrevious(_ id: Int) -> Int? {
     guard let i = blocks.firstIndex(where: { $0.id == id }), blocks[i].isSimple else { return nil }
+    if blocks[i].suggestedTitle { return nil }
     if case .heading = blocks[i].kind {
       blocks[i].changeStyle(.body)
       return id
@@ -631,7 +766,13 @@ public struct VisualDocument: Sendable {
       if i > 0 { blocks[i].leading = newline + newline }
       return id
     }
-    guard i > 0, blocks[i - 1].isSimple else { return nil }
+    guard i > 0 else { return nil }
+    if blocks[i - 1].table != nil, blocks[i].content.isEmpty {
+      blocks.remove(at: i)
+      return blocks[i - 1].id
+    }
+    guard blocks[i - 1].isSimple else { return nil }
+    if blocks[i - 1].suggestedTitle && !blocks[i].content.isEmpty { return blocks[i - 1].id }
     let value = blocks[i - 1].content + blocks[i].content
     blocks[i - 1].setContent(value)
     blocks.remove(at: i)

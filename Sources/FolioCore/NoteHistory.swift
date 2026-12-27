@@ -125,6 +125,55 @@ public struct NoteHistory: Sendable {
     }
   }
 
+  func move(vault: Vault, paths: [(String, String)], perform: () throws -> Void) throws {
+    for (source, destination) in paths {
+      try validate(vault: vault, path: source)
+      try validate(vault: vault, path: destination)
+    }
+    guard FileManager.default.fileExists(atPath: directory.path) else { return try perform() }
+    try locked(create: false) { root in
+      guard let group = try child(root, vault.identifier, create: false) else {
+        return try perform()
+      }
+      var pairs: [(String, String)] = []
+      for (source, destination) in paths {
+        let old = digest(source.precomposedStringWithCanonicalMapping)
+        let new = digest(destination.precomposedStringWithCanonicalMapping)
+        guard old != new else { continue }
+        var existing = stat()
+        if fstatat(group.fd, new, &existing, AT_SYMLINK_NOFOLLOW) == 0 {
+          throw VaultError.exists
+        }
+        guard errno == ENOENT else { throw failure() }
+        if fstatat(group.fd, old, &existing, AT_SYMLINK_NOFOLLOW) == 0 {
+          guard existing.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR) else {
+            throw VaultError.invalidPath
+          }
+          pairs.append((old, new))
+        } else if errno != ENOENT {
+          throw failure()
+        }
+      }
+      var moved: [(String, String)] = []
+      do {
+        for pair in pairs {
+          guard renameatx_np(group.fd, pair.0, group.fd, pair.1, UInt32(RENAME_EXCL)) == 0 else {
+            throw failure()
+          }
+          moved.append(pair)
+        }
+        try perform()
+      } catch {
+        for pair in moved.reversed() {
+          guard renameatx_np(group.fd, pair.1, group.fd, pair.0, UInt32(RENAME_EXCL)) == 0 else {
+            throw VaultError.io("Could not restore history after a failed move.")
+          }
+        }
+        throw error
+      }
+    }
+  }
+
   private func validate(vault: Vault, path: String) throws {
     let root = try canonicalPath(vault.root)
     let location = try canonicalPath(directory)

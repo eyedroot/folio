@@ -21,6 +21,7 @@ func run() -> Never {
   else { exit(1) }
   let app = NSApplication.shared
   app.setActivationPolicy(.accessory)
+  app.appearance = request.appearance
   app.finishLaunching()
   let panel = request.purpose.chooser(directory: request.directory)
   app.activate(ignoringOtherApps: true)

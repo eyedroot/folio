@@ -3,6 +3,50 @@ import XCTest
 @testable import FolioCore
 
 final class VisualDocumentTests: XCTestCase {
+  func testFileTitleStaysOutOfBodyEditsAndYieldsToARealHeading() throws {
+    let front = "---\r\naliases: [계획]\r\n---\r\n\r\n"
+    let rest = "\r\n\r\n%%  남겨 두기  %%\r\n"
+    let file = "Q1_계획 [안]"
+    var document = VisualDocument(front + "본문" + rest)
+    let body = try XCTUnwrap(document.blocks.first)
+    document.showFileTitle(file)
+    document.showFileTitle(file)
+    XCTAssertEqual(document.blocks.count, 3)
+    let title = try XCTUnwrap(document.blocks.first)
+    XCTAssertEqual(title.content, #"Q1\_계획 \[안\]"#)
+    XCTAssertEqual(document.markdown, front + "본문" + rest)
+    XCTAssertEqual(document.joinPrevious(body.id), title.id)
+    document.update(body.id) { $0.setContent("본문 수정") }
+    document.showFileTitle(file)
+    XCTAssertEqual(document.markdown, front + "본문 수정" + rest)
+    document.update(body.id) { $0.changeStyle(.heading(1)) }
+    document.showFileTitle(file)
+    XCTAssertEqual(document.blocks.first?.id, body.id)
+    XCTAssertEqual(document.markdown, front + "# 본문 수정" + rest)
+  }
+
+  func testEditingSuggestedTitlePreservesFrontMatterAndTableSource() throws {
+    let front = "---\r\naliases: [계획]\r\n---\r\n"
+    let table = "|  A | B |\r\n| --- | ---: |\r\n| C\\|D | E |\r\n"
+    for source in [front + table, front, String(front.dropLast()), table, ""] {
+      var document = VisualDocument(source)
+      document.showFileTitle("Q1_계획")
+      let title = try XCTUnwrap(document.blocks.first)
+      let empty = document.split(title.id, left: title.content, right: "")
+      XCTAssertEqual(document.joinPrevious(empty), title.id)
+      XCTAssertEqual(document.markdown, source)
+      document.update(title.id) { $0.setContent(title.content + " 수정") }
+      document.showFileTitle("Q1_계획")
+      let prefix = source.hasPrefix("---") ? front : ""
+      let suffix = source.hasSuffix(table) ? table : ""
+      let separator = document.newline + document.newline
+      XCTAssertEqual(document.markdown, prefix + "# Q1\\_계획 수정" + separator + suffix)
+      let reopened = VisualDocument(document.markdown)
+      XCTAssertEqual(reopened.blocks.first?.content, #"Q1\_계획 수정"#)
+      XCTAssertEqual(reopened.blocks.last?.table?.cell(1, 0), suffix.isEmpty ? nil : "C|D")
+    }
+  }
+
   func testRoundTripDoesNotReprintYAMLWhitespaceUnknownSyntaxOrEscapes() throws {
     let markdown = """
       ---
@@ -219,6 +263,8 @@ final class VisualDocumentTests: XCTestCase {
     XCTAssertEqual(first.preview, "내용 요약 pdf")
     let modified = try vault.save(
       "자료.md", text: source + "\n\n추가", expectedVersion: vault.read("자료.md").version)
+    XCTAssertEqual(
+      try vault.read("자료.md").created.timeIntervalSince1970, old.timeIntervalSince1970, accuracy: 1)
     try index.update(modified)
     XCTAssertEqual(
       try XCTUnwrap(index.notes().first).created.timeIntervalSince1970, old.timeIntervalSince1970,

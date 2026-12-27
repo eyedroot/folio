@@ -5,6 +5,7 @@ enum ToolbarMetrics {
   static let height: CGFloat = 52
   static let button: CGFloat = 36
   static let spacing: CGFloat = 8
+  static let windowControls: CGFloat = 78
   /// The bars at the bottom of all columns, so that their lines and text are level.
   static let footer: CGFloat = 41
 }
@@ -139,7 +140,7 @@ struct ToolButton: View {
   var body: some View {
     Button(action: action) { ToolbarGlyph(symbol: symbol) }
       .buttonStyle(.plain)
-      .help(help)
+      .shortcutTip(help)
       .accessibilityLabel(help)
   }
 }
@@ -155,12 +156,12 @@ struct NoteSearchButton: View {
         Text(L("Search")).font(.system(size: 13))
         Spacer(minLength: 0)
       }
-      .foregroundStyle(.secondary)
+      .foregroundStyle(Color(nsColor: .secondaryLabelColor))
       .padding(.horizontal, 11)
       .frame(height: ToolbarMetrics.button).contentShape(Capsule())
     }
     .buttonStyle(.plain)
-    .help(model.preferences.help(.quick)).accessibilityLabel(model.preferences.help(.quick))
+    .shortcutTip(model.preferences.help(.quick)).accessibilityLabel(model.preferences.help(.quick))
     .toolbarGlass()
   }
 }

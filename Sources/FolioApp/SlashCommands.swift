@@ -33,7 +33,8 @@ import Foundation
       let ranked = (try? NoteIndex.rank(notes, matching: search, limit: noteLimit + 60)) ?? []
       return ranked.lazy.filter { note in
         note.path != current
-          && (note.path.lowercased().hasSuffix(".md") || note.path.isWebPagePath)
+          && (note.path.lowercased().hasSuffix(".md") || note.path.isWebPagePath
+            || note.path.isPDFPath || note.path.vaultFileKind == .json)
       }.prefix(noteLimit).map { note in
         let relative = NoteResolver.relativePath(note.path, from: current ?? "")
         let ambiguous =

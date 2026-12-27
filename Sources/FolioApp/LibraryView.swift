@@ -7,9 +7,16 @@ struct LibraryView: View {
   @State private var folderName = ""
   @State private var workbookName = ""
 
+  static func hostingView(for model: Workspace) -> NSView {
+    let host = NSHostingView(rootView: Localized(model.preferences) { LibraryView(model: model) })
+    // The toolbar is inside the page. Counting the title bar again raises the minimum height.
+    host.safeAreaRegions = []
+    return host
+  }
+
   var body: some View {
     ZStack {
-      if model.session == nil { welcome } else { splitView }
+      if model.session == nil { WelcomeView(model: model) } else { splitView }
       if let mode = model.search {
         Color.black.opacity(0.12).ignoresSafeArea().onTapGesture { model.search = nil }
         Group {
@@ -26,9 +33,17 @@ struct LibraryView: View {
       }
     }
     .frame(minWidth: 840, minHeight: 540)
+    .overlay(alignment: .bottom) {
+      SuccessToastView(toast: model.successToast, enabled: model.preferences.showSuccessMessages)
+        .padding(.bottom, ToolbarMetrics.footer + 18)
+    }
     .background(Color(nsColor: .textBackgroundColor))
     .tint(model.preferences.tint)
     .ignoresSafeArea()
+    .shortcutTips()
+    .sheet(item: $model.fileAction) { request in
+      FileActionSheet(model: model, request: request)
+    }
     .sheet(item: $model.historyRequest) { request in
       NoteHistoryView(
         model: model, session: request.session, path: request.path, documentID: request.id)
@@ -52,16 +67,15 @@ struct LibraryView: View {
     }
     .sheet(item: $model.linkChoice) { choice in
       VStack(alignment: .leading, spacing: 12) {
-        Text(L("Choose the Linked Note")).font(.title2.bold())
+        Text(
+          choice.paths.first?.isOtherDocumentPath == true
+            ? NoteResolver.split(choice.target).path : L("Choose the Linked Note")
+        )
+        .font(.title2.bold()).lineLimit(1).truncationMode(.middle)
         ScrollView {
           VStack(alignment: .leading) {
             ForEach(choice.paths, id: \.self) { path in
-              Button(path) {
-                model.linkChoice = nil
-                Task {
-                  await model.select(path, fragment: NoteResolver.split(choice.target).fragment)
-                }
-              }.buttonStyle(.link)
+              Button(path) { model.chooseLinkedFile(path) }.buttonStyle(.link)
             }
           }.frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -121,70 +135,41 @@ struct LibraryView: View {
     Task { await model.createWorkbook(named: name) }
   }
 
-  private var welcome: some View {
-    VStack(spacing: 0) {
-      HStack {
-        Spacer()
-        ToolButton("gearshape", model.preferences.help(.preferences)) { model.openSettings() }
-          .toolbarGlass()
-      }.padding(18)
-      Spacer()
-      Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 104, height: 104)
-      Text("Folio").font(.system(size: 34, weight: .bold, design: .rounded)).padding(.top, 10)
-      Text(L("A vault is a folder on your Mac that keeps your notes as Markdown files."))
-        .font(.system(size: 15)).foregroundStyle(.secondary).padding(.top, 10)
-      VStack(spacing: 12) {
-        Button {
-          model.chooseNewVault()
-        } label: {
-          Label(L("New Vault…"), systemImage: "plus").frame(width: 206, height: 26)
-        }.buttonStyle(.borderedProminent)
-        Button {
-          model.chooseVault()
-        } label: {
-          Label(L("Open Vault…"), systemImage: "folder").frame(width: 206, height: 26)
-        }.buttonStyle(.bordered)
-        Text(L("Obsidian vaults in iCloud Drive work as they are."))
-          .font(.system(size: 12)).foregroundStyle(.secondary)
-        Button(L("Look at Example Notes")) { Task { await model.openExample() } }.buttonStyle(.link)
-          .padding(.top, 10)
-      }.controlSize(.large).padding(.top, 32).disabled(model.switching)
-      Spacer()
-      Spacer()
-    }
-    .background(
-      LinearGradient(
-        colors: [model.preferences.tint.opacity(0.075), .clear], startPoint: .topLeading,
-        endPoint: .bottomTrailing))
-  }
-
   private var splitView: some View {
     GeometryReader { geo in
       let prefs = model.preferences
-      let listWidth = min(prefs.listWidth, max(230, geo.size.width - 510))
-      let folders = prefs.showFolders && geo.size.width - listWidth - prefs.folderWidth >= 510
+      let right = prefs.sidebarOnRight
+      let edge: Edge.Set = right ? .trailing : .leading
+      let alignment: Alignment = right ? .topTrailing : .topLeading
+      let minimumPage = 510.0
+      let available = geo.size.width - minimumPage
+      let listWidth = min(prefs.listWidth, max(230, available))
+      let folders = prefs.showFolders && listWidth + prefs.folderWidth <= available
       let folderWidth = folders ? prefs.folderWidth : 0
-      HStack(spacing: 0) {
+      let sidebarWidth = model.focusMode ? 0 : folderWidth + listWidth
+      let windowInset = right || model.focusMode ? ToolbarMetrics.windowControls : 0
+      let toolbarWidth = geo.size.width - sidebarWidth - windowInset
+      let showsLibraryTools = folders && !model.focusMode && toolbarWidth >= 512
+      ZStack(alignment: alignment) {
         if !model.focusMode {
-          if folders { FolderColumn(model: model).frame(width: prefs.folderWidth) }
-          NotesColumn(model: model, showsFolders: folders).frame(width: listWidth)
+          if folders { FolderColumn(model: model).frame(width: folderWidth) }
+          NotesColumn(model: model, showsFolders: folders, toolsInList: !showsLibraryTools)
+            .id(model.activeVault?.id).frame(width: listWidth).padding(edge, folderWidth)
         }
-        DocumentColumn(model: model, showsFolders: folders && !model.focusMode)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        DocumentColumn(model: model, showsLibraryTools: showsLibraryTools, windowInset: windowInset)
+          .id(model.activeVault?.id).padding(edge, sidebarWidth)
       }
-      .overlay(alignment: .topLeading) {
+      .overlay(alignment: alignment) {
         if !model.focusMode {
-          ZStack(alignment: .topLeading) {
+          ZStack(alignment: alignment) {
             if folders {
               ColumnGrip(
                 value: Binding(get: { prefs.folderWidth }, set: { prefs.folderWidth = $0 }),
-                limits: 178...min(320, geo.size.width - listWidth - 510)
-              ).offset(x: folderWidth - ColumnGrip.reach)
+                limits: 178...min(320, available - listWidth), onRight: right, inset: folderWidth)
             }
             ColumnGrip(
               value: Binding(get: { listWidth }, set: { prefs.listWidth = $0 }),
-              limits: 230...min(410, geo.size.width - folderWidth - 510)
-            ).offset(x: folderWidth + listWidth - ColumnGrip.reach)
+              limits: 230...min(410, available - folderWidth), onRight: right, inset: sidebarWidth)
           }
         }
       }
@@ -195,6 +180,8 @@ struct LibraryView: View {
 private struct ColumnGrip: View {
   @Binding var value: Double
   let limits: ClosedRange<Double>
+  let onRight: Bool
+  let inset: CGFloat
   @State private var start: Double?
   // The grip lies above both columns, so it can be caught from either side of the line.
   static let reach = 8.0
@@ -205,9 +192,21 @@ private struct ColumnGrip: View {
       .gesture(
         DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { change in
           if start == nil { start = value }
-          value = min(
-            limits.upperBound, max(limits.lowerBound, (start ?? value) + change.translation.width))
-        }.onEnded { _ in start = nil })
+          let delta = onRight ? -change.translation.width : change.translation.width
+          value = min(limits.upperBound, max(limits.lowerBound, (start ?? value) + delta))
+        }.onEnded { _ in start = nil }
+      )
+      .offset(x: (inset - Self.reach) * (onRight ? -1 : 1))
+  }
+}
+
+private struct SidebarButton: View {
+  let model: Workspace
+  var body: some View {
+    ToolButton(
+      model.preferences.sidebarOnRight ? "sidebar.right" : "sidebar.left",
+      model.preferences.help(.folders)
+    ) { model.perform(.folders) }.toolbarGlass()
   }
 }
 
@@ -219,20 +218,22 @@ private struct FolderColumn: View {
         HStack(spacing: ToolbarMetrics.spacing) {
           Spacer()
           ToolButton("folder.badge.plus", L("New Folder")) { model.newFolder = true }.toolbarGlass()
-          ToolButton("sidebar.left", model.preferences.help(.folders)) { model.perform(.folders) }
-            .toolbarGlass()
+          SidebarButton(model: model)
         }.padding(.trailing, 8).frame(height: ToolbarMetrics.height)
       }.background(WindowHandle())
       VStack(alignment: .leading, spacing: 0) {
-        item(.all, icon: "square.stack", count: model.snapshot.notes.count)
+        if let vault = model.activeVault {
+          item(.all, icon: "square.stack", count: model.snapshot.notes.count)
+            .folderDropTarget(model: model, item: vault, path: "")
+            .frame(height: FolderTreeLayout.rowHeight)
+        }
         item(.pinned, icon: "pin", count: model.rows.pinnedCount)
-        Text(L("Folders")).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+        Text(model.openVaults.count > 1 ? L("Vaults") : L("Folders")).font(
+          .system(size: 11, weight: .semibold)
+        ).foregroundStyle(.secondary)
           .padding(.leading, 10).padding(.top, 12).padding(.bottom, 7)
       }.padding(.horizontal, 10)
-      FolderTree(
-        model: model,
-        layout: FolderTreeLayout(
-          rows: visibleFolderRows(model.snapshot.folders, expanded: model.state.expandedFolders)))
+      FolderTree(model: model, layout: FolderTreeLayout(rows: model.folderTreeRows))
       Divider()
       HStack(spacing: 6) {
         VaultMenu(model: model)
@@ -269,6 +270,7 @@ private struct FolderTree: View {
   @State private var scrollOffset = 0.0
   @State private var position = ScrollPosition()
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
     GeometryReader { geometry in
@@ -288,11 +290,14 @@ private struct FolderTree: View {
           .frame(maxWidth: .infinity, alignment: .leading)
           .frame(height: Double(layout.rows.count) * FolderTreeLayout.rowHeight, alignment: .top)
         }
-        if !model.rows.tags.isEmpty { TagSection(model: model) }
+        if !model.rows.tags.isEmpty { TagSection(model: model).id(model.activeVault?.id) }
       }
       .accessibilityIdentifier("folders-scroll")
       .scrollPosition($position)
       .onChange(of: model.filter) { _, scope in reveal(scope.path, height: geometry.size.height) }
+      .onChange(of: model.activeVault?.id) { _, _ in
+        reveal(model.filter.path, height: geometry.size.height)
+      }
       .onScrollGeometryChange(for: Double.self) { geometry in
         Double(geometry.contentOffset.y + geometry.contentInsets.top)
       } action: { _, offset in
@@ -322,7 +327,11 @@ private struct FolderTree: View {
 
   /// Scrolls only when the folder is out of view or behind the rows pinned above it.
   private func reveal(_ path: String, height: Double) {
-    guard let index = layout.rows.firstIndex(where: { $0.path == path }) else { return }
+    guard
+      let index = layout.rows.firstIndex(where: {
+        $0.vaultID == model.activeVault?.id && $0.path == path
+      })
+    else { return }
     let row = FolderTreeLayout.rowHeight
     let y = Double(index) * row
     if y < scrollOffset + Double(layout.rows[index].depth) * row || y + row > scrollOffset + height
@@ -331,34 +340,108 @@ private struct FolderTree: View {
     }
   }
 
-  private func folderRow(_ row: FolderTreeRow) -> some View {
-    HStack(spacing: 0) {
-      if row.depth > 0 {
-        ForEach(0..<row.depth, id: \.self) { _ in
-          Rectangle().fill(.primary.opacity(0.16)).frame(width: 1).frame(width: 14)
+  @ViewBuilder private func folderRow(_ row: FolderTreeRow) -> some View {
+    if let item = model.openVaults.first(where: { $0.id == row.vaultID }) {
+      let root = row.path.isEmpty
+      let active = item === model.activeVault
+      let expanded =
+        row.hasChildren
+        && (root ? item.isExpanded : item.settings.expandedFolders.contains(row.path))
+      HStack(spacing: 0) {
+        Color.clear.frame(width: Double(row.depth) * FolderTreeLayout.indent)
+        if row.hasChildren {
+          let title =
+            root
+            ? (expanded ? L("Collapse vault") : L("Expand vault"))
+            : (expanded ? L("Collapse folder") : L("Expand folder"))
+          Button {
+            if root {
+              item.isExpanded.toggle()
+            } else {
+              model.toggleFolderExpansion(row.path, in: item)
+            }
+          } label: {
+            Image(systemName: expanded ? "chevron.down" : "chevron.right")
+              .font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+              .frame(width: FolderTreeLayout.disclosureWidth, height: FolderTreeLayout.rowHeight)
+              .contentShape(Rectangle())
+          }.buttonStyle(.plain).accessibilityLabel(title).help(title)
+        } else if row.depth > 0 || layout.hasRootDisclosure {
+          Spacer().frame(width: FolderTreeLayout.disclosureWidth)
         }
+        if root {
+          vaultButton(item, active: active)
+            .folderDropTarget(model: model, item: item, path: "")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+          FolderItem(model: model, item: item, path: row.path)
+        }
+      }.frame(height: FolderTreeLayout.rowHeight)
+        .background(alignment: .leading) {
+          if row.depth > 0 || expanded {
+            folderGuides(row, expanded: expanded)
+          }
+        }
+    }
+  }
+
+  private func folderGuides(_ row: FolderTreeRow, expanded: Bool) -> some View {
+    let height = FolderTreeLayout.rowHeight
+    let middle = height / 2
+    let indent = FolderTreeLayout.indent
+    let center = FolderTreeLayout.disclosureWidth / 2
+    let x = center + Double(row.depth) * indent
+    return Path { path in
+      for level in row.continuingGuides {
+        let column = center + Double(level) * indent
+        path.move(to: CGPoint(x: column, y: 0))
+        path.addLine(to: CGPoint(x: column, y: height))
       }
-      if row.hasChildren {
-        let expanded = model.state.expandedFolders.contains(row.path)
-        Button {
-          model.toggleFolderExpansion(row.path)
-        } label: {
-          Image(systemName: expanded ? "chevron.down" : "chevron.right")
-            .font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
-            .frame(width: 24, height: FolderTreeLayout.rowHeight).contentShape(Rectangle())
-        }.buttonStyle(.plain)
-          .accessibilityLabel(expanded ? L("Collapse folder") : L("Expand folder"))
-      } else if row.depth > 0 || layout.hasRootDisclosure {
-        Spacer().frame(width: 24)
+      if row.depth > 0 {
+        let parent = x - indent
+        if row.continuingGuides.last == row.depth - 1 {
+          path.move(to: CGPoint(x: parent, y: middle))
+        } else {
+          path.move(to: CGPoint(x: parent, y: 0))
+          path.addLine(to: CGPoint(x: parent, y: middle - 4))
+          path.addQuadCurve(
+            to: CGPoint(x: parent + 4, y: middle), control: CGPoint(x: parent, y: middle))
+        }
+        path.addLine(to: CGPoint(x: row.hasChildren ? x - 6 : x + center - 2, y: middle))
       }
-      FolderButton(
-        path: row.path, count: model.rows.folderCounts[row.path] ?? 0,
-        selected: model.filter == .folder(row.path), tint: model.preferences.accent
-      ) {
-        Task { await model.selectScope(.folder(row.path)) }
+      if expanded {
+        path.move(to: CGPoint(x: x, y: middle + 7))
+        path.addLine(to: CGPoint(x: x, y: height))
       }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }.frame(height: FolderTreeLayout.rowHeight)
+    }
+    .stroke(.primary.opacity(contrast == .increased ? 0.38 : 0.2), lineWidth: 1)
+    .allowsHitTesting(false).accessibilityHidden(true)
+  }
+
+  private func vaultButton(_ item: OpenVault, active: Bool) -> some View {
+    Button {
+      Task {
+        if active { await model.selectScope(.all) } else { await model.selectVault(item) }
+      }
+    } label: {
+      HStack(spacing: 6) {
+        Image(systemName: FolderSymbol.vault)
+          .font(.system(size: 15, weight: .medium))
+          .frame(width: 18, height: 18).accessibilityHidden(true)
+        Text(item.name).lineLimit(1).truncationMode(.middle)
+        Spacer(minLength: 0)
+        if active { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
+      }
+      .font(.system(size: 13, weight: .semibold))
+      .foregroundStyle(active ? model.preferences.tint : Color.primary)
+      .padding(.leading, 6).padding(.trailing, 10)
+      .frame(maxHeight: .infinity).contentShape(Rectangle())
+    }
+    .buttonStyle(.plain).help(item.vault.root.path)
+    .accessibilityAddTraits(active ? .isSelected : [])
+    .contextMenu {
+      VaultContextActions(model: model, item: item)
+    }
   }
 }
 
@@ -372,22 +455,37 @@ private struct TagSection: View {
     let selected: [String]? =
       if case .tags(let names) = model.filter { names.map { $0.lowercased() } } else { nil }
     VStack(alignment: .leading, spacing: 9) {
-      Text(L("Tags")).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-      TagFlow(spacing: 7) {
-        chip(L("All Tags"), count: nil, selected: selected == []) {
-          Task { await model.selectScope(.tags([])) }
-        }
-        ForEach(showsAll ? tags[...] : tags.prefix(Self.limit), id: \.name) { tag in
-          chip(
-            "#" + tag.name, count: tag.count,
-            selected: selected?.contains(tag.name.lowercased()) == true
-          ) {
-            model.selectTag(
-              tag.name, extending: NSEvent.modifierFlags.contains(.command))
+      let expanded = model.state.tagsExpanded
+      let title = expanded ? L("Collapse tags") : L("Expand tags")
+      Button {
+        model.toggleTags()
+        showsAll = false
+      } label: {
+        HStack(spacing: 6) {
+          Text(L("Tags"))
+          Text(tags.count, format: .number.locale(Language.locale)).monospacedDigit()
+          Spacer()
+          Image(systemName: expanded ? "chevron.down" : "chevron.right")
+        }.font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+          .frame(height: 26).padding(.trailing, 7).contentShape(Rectangle())
+      }.buttonStyle(.plain).accessibilityLabel(title).help(title)
+      if expanded {
+        TagFlow(spacing: 7) {
+          chip(L("All Tags"), count: nil, selected: selected == []) {
+            Task { await model.selectScope(.tags([])) }
           }
-        }
-        if !showsAll, tags.count > Self.limit {
-          chip("+\(tags.count - Self.limit)", count: nil, selected: false) { showsAll = true }
+          ForEach(showsAll ? tags[...] : tags.prefix(Self.limit), id: \.name) { tag in
+            chip(
+              "#" + tag.name, count: tag.count,
+              selected: selected?.contains(tag.name.lowercased()) == true
+            ) {
+              model.selectTag(
+                tag.name, extending: NSEvent.modifierFlags.contains(.command))
+            }
+          }
+          if !showsAll, tags.count > Self.limit {
+            chip("+\(tags.count - Self.limit)", count: nil, selected: false) { showsAll = true }
+          }
         }
       }
     }
@@ -453,8 +551,30 @@ private struct VaultMenu: View {
   let model: Workspace
   var body: some View {
     Menu {
+      if model.openVaults.count > 1 {
+        ForEach(model.openVaults) { item in
+          Button {
+            Task { await model.selectVault(item) }
+          } label: {
+            if item === model.activeVault {
+              Label(item.name, systemImage: "checkmark")
+            } else {
+              Text(item.name)
+            }
+          }.help(item.vault.root.path)
+        }
+        Divider()
+      }
       Button(L("New Vault…")) { model.chooseNewVault() }
       Button(L("Open Another Vault…")) { model.chooseVault() }
+      if let item = model.activeVault {
+        Button(L("Rename Vault…")) {
+          model.fileAction = FileAction(kind: .rename, item: item, path: "")
+        }
+        if let undo = item.latestUndo {
+          Button(undo.title) { Task { await model.undoMove(in: item, id: undo.id) } }
+        }
+      }
       Button(L("Show in Finder")) {
         if let vault = model.vault { NSWorkspace.shared.open(vault.root) }
       }
@@ -466,12 +586,16 @@ private struct VaultMenu: View {
       Button(L("Close and Erase Local Index…")) { model.confirmForget = true }
     } label: {
       HStack(spacing: 6) {
-        Image(systemName: "folder")
+        Image(systemName: FolderSymbol.vault).accessibilityHidden(true)
         Text(model.name).lineLimit(1).truncationMode(.middle)
         Image(systemName: "chevron.up.chevron.down").font(.system(size: 9))
       }.foregroundStyle(.secondary).font(.system(size: 12))
     }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize(
-      horizontal: false, vertical: true)
+      horizontal: false, vertical: true
+    )
+    .contextMenu {
+      if let item = model.activeVault { VaultContextActions(model: model, item: item) }
+    }
   }
 }
 
@@ -502,6 +626,7 @@ private struct UpdateButton: View {
 private struct NotesColumn: View {
   let model: Workspace
   let showsFolders: Bool
+  let toolsInList: Bool
   var body: some View {
     let visible = model.visibleSections
     VStack(spacing: 0) {
@@ -510,15 +635,20 @@ private struct NotesColumn: View {
           if showsFolders {
             VStack(alignment: .leading, spacing: 0) {
               Text(model.filter.title).font(.system(size: 13, weight: .bold)).lineLimit(1)
-              Text(L("Notes: \(model.rows.sections.reduce(0) { $0 + $1.notes.count })"))
-                .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+              Text(
+                model.listSelectionCount > 1
+                  ? L(
+                    "Selected: \(model.listSelectionCount.formatted(.number.locale(Language.locale)))"
+                  )
+                  : L("Notes: \(model.rows.sections.reduce(0) { $0 + $1.notes.count })")
+              )
+              .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }.overlay(WindowHandle()).help(model.filter.path)
           }
           Spacer(minLength: 0)
           libraryMenu.toolbarGlass()
-          if !showsFolders {
-            ToolButton("sidebar.left", model.preferences.help(.folders)) { model.perform(.folders) }
-              .toolbarGlass()
+          if !showsFolders { SidebarButton(model: model) }
+          if toolsInList {
             ToolButton("square.and.pencil", model.preferences.help(.newNote)) {
               model.perform(.newNote)
             }.toolbarGlass()
@@ -528,7 +658,7 @@ private struct NotesColumn: View {
           }
         }.frame(height: ToolbarMetrics.height).padding(.leading, 22).padding(.trailing, 8)
       }.background(WindowHandle())
-      if !showsFolders {
+      if toolsInList {
         NoteSearchButton(model: model).padding(.horizontal, 10).padding(.bottom, 5)
       }
       if !showsFolders && model.filter != .all {
@@ -577,7 +707,7 @@ private struct NotesColumn: View {
                 }
               }
             }.padding(.horizontal, 10).padding(.bottom, 12)
-          }.onChange(of: model.current, initial: true) { _, path in
+          }.onChange(of: model.listCursor, initial: true) { _, path in
             if let path { proxy.scrollTo(path) }
           }
         }
@@ -592,7 +722,12 @@ private struct NotesColumn: View {
           UpdateButton(model: model, showsText: false)
         }
         Spacer(minLength: 2)
-        if let progress = model.progress {
+        if !showsFolders, model.listSelectionCount > 1 {
+          Text(
+            L("Selected: \(model.listSelectionCount.formatted(.number.locale(Language.locale)))")
+          )
+          .font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
+        } else if let progress = model.progress {
           Text(progress).font(.caption).foregroundStyle(.secondary)
         }
         Button {
@@ -601,9 +736,12 @@ private struct NotesColumn: View {
           HStack(spacing: 5) {
             Image(systemName: "clock")
             if showsFolders { Text(L("Recent Notes")) }
-            Text(model.preferences.shortcut(.recent).display)
+            if showsFolders || model.listSelectionCount <= 1 {
+              Text(model.preferences.shortcut(.recent).display)
+            }
           }.font(.system(size: 12)).foregroundStyle(.secondary).hitTarget(10)
-        }.buttonStyle(.plain).help(model.preferences.help(.recent))
+        }.buttonStyle(.plain).shortcutTip(model.preferences.help(.recent))
+          .accessibilityLabel(model.preferences.help(.recent))
       }.frame(height: ToolbarMetrics.footer).padding(.horizontal, 17)
     }.background(Color(nsColor: .textBackgroundColor))
   }
@@ -692,7 +830,7 @@ private struct NotesColumn: View {
     }
     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
     .frame(width: ToolbarMetrics.button, height: ToolbarMetrics.button)
-    .help(L("View options")).accessibilityLabel(L("View options"))
+    .shortcutTip(L("View options")).accessibilityLabel(L("View options"))
   }
 }
 
@@ -700,9 +838,7 @@ private struct GalleryNote: View {
   let model: Workspace
   let note: NoteSummary
   var body: some View {
-    Button {
-      model.selectFromList(note.path)
-    } label: {
+    NoteListItem(model: model, note: note) { title in
       VStack(alignment: .leading, spacing: 5) {
         if let name = note.attachments.first(where: {
           Workspace.imageTypes.contains(
@@ -715,7 +851,7 @@ private struct GalleryNote: View {
           AttachmentImage(url: url, maxPixels: 320).frame(height: 90).frame(maxWidth: .infinity)
             .thumbnailFrame()
         } else if note.path.isOtherDocumentPath {
-          Image(systemName: note.path.isWorkbookPath ? "tablecells" : "globe").font(
+          Image(systemName: note.path.documentSymbol).font(
             .system(size: 30, weight: .light)
           )
           .foregroundStyle(model.preferences.tint)
@@ -733,7 +869,7 @@ private struct GalleryNote: View {
         HStack(spacing: 5) {
           FormatBadge(path: note.path, tint: model.preferences.tint)
           if note.isClaudeArtifact { ClaudeBadge() }
-          Text(note.title).font(.headline).lineLimit(1)
+          title.font(.headline).lineLimit(1)
         }
         Text(
           model.state.options(for: model.filter).sort == .created ? note.created : note.modified,
@@ -742,10 +878,10 @@ private struct GalleryNote: View {
         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
       }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
         .background(
-          model.current == note.path
+          model.isSelectedInList(note.path)
             ? model.preferences.tint.opacity(0.18) : Color.primary.opacity(0.05),
           in: RoundedRectangle(cornerRadius: 9))
-    }.buttonStyle(.plain).help(note.path)
+    }.help(note.path)
   }
 }
 
@@ -768,6 +904,8 @@ private struct AttachmentCard: View {
     Button {
       if let url, Workspace.imageTypes.contains(url.pathExtension.lowercased()) {
         model.showImage(url, in: note.path)
+      } else if path.vaultFileKind != nil {
+        model.follow(name, from: note.path)
       } else {
         Task { await model.select(note.path) }
       }
@@ -777,7 +915,7 @@ private struct AttachmentCard: View {
           AttachmentImage(url: url, maxPixels: 320).frame(height: 90).frame(maxWidth: .infinity)
             .thumbnailFrame()
         } else {
-          Image(systemName: "paperclip").font(.title).foregroundStyle(.secondary)
+          Image(systemName: path.documentSymbol).font(.title).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity).frame(height: 90)
         }
         Text((path as NSString).lastPathComponent).font(.headline).lineLimit(1)
@@ -801,13 +939,33 @@ struct ClaudeBadge: View {
   }
 }
 
+extension String {
+  var documentSymbol: String {
+    switch vaultFileKind {
+    case .pdf: "doc.richtext"
+    case .workbook, .csv, .xls: "tablecells"
+    case .webPage: "globe"
+    case .markdown: "doc.text"
+    case .json: "curlybraces"
+    case nil: "paperclip"
+    }
+  }
+}
+
 struct FormatBadge: View {
   // One width for every format keeps the titles beside it in a straight line.
   static let width: CGFloat = 32
   let path: String
   let tint: Color
   var body: some View {
-    let color = path.isWorkbookPath ? tint : path.isWebPagePath ? Color.orange : nil
+    let color: Color? =
+      switch path.vaultFileKind {
+      case .workbook, .csv, .xls: tint
+      case .webPage: .orange
+      case .pdf: .red
+      case .json: .indigo
+      default: nil
+      }
     Text((path as NSString).pathExtension.uppercased())
       .font(.system(size: 9, weight: .bold)).lineLimit(1)
       .foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
@@ -817,9 +975,19 @@ struct FormatBadge: View {
         in: RoundedRectangle(cornerRadius: 4)
       )
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        path.isWorkbookPath
-          ? L("Excel spreadsheet") : path.isWebPagePath ? L("Web page") : L("Markdown note"))
+      .accessibilityLabel(formatName)
+  }
+
+  private var formatName: String {
+    switch path.vaultFileKind {
+    case .pdf: L("PDF document")
+    case .workbook, .xls: L("Excel spreadsheet")
+    case .webPage: L("Web page")
+    case .json: L("JSON document")
+    case .csv: L("CSV table")
+    case .markdown: L("Markdown note")
+    default: (path as NSString).pathExtension.uppercased()
+    }
   }
 }
 
@@ -841,24 +1009,48 @@ struct NoteRow: View {
 
   /// The full date, with the time for today while the column has room for it.
   private func dateLabel(_ date: Date) -> some View {
-    let day = Date.FormatStyle.dateTime.year().month(.defaultDigits).day()
+    let day = Date.FormatStyle.dateTime.year().month(.defaultDigits).day().locale(Language.locale)
     return ViewThatFits(in: .horizontal) {
       if Calendar.current.isDateInToday(date) { Text(date, format: day.hour().minute()) }
       Text(date, format: day)
     }.lineLimit(1)
   }
 
+  private var attachmentCount: some View {
+    let count = note.attachments.count.formatted(.number.locale(Language.locale))
+    return HStack(spacing: 2) {
+      Image(systemName: "paperclip")
+      Text(count)
+    }.accessibilityElement(children: .ignore)
+      .accessibilityLabel(L("Attachments: \(count)"))
+      .help(L("Attachments: \(count)"))
+  }
+
+  private var details: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: 8) {
+        if !note.attachments.isEmpty { attachmentCount }
+        if let bytes = note.fileSize, !note.downloadRequired {
+          Text(
+            Int64(bytes),
+            format: .byteCount(style: .file, spellsOutZero: false).locale(Language.locale))
+        }
+      }.fixedSize()
+      if !note.attachments.isEmpty { attachmentCount.fixedSize() }
+      Color.clear.frame(width: 0, height: 0)
+    }
+    .font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+  }
+
   var body: some View {
-    let selected = model.current == note.path
+    let selected = model.isSelectedInList(note.path)
     let date =
       model.state.options(for: model.filter).sort == .created ? note.created : note.modified
-    Button {
-      model.selectFromList(note.path)
-    } label: {
+    NoteListItem(model: model, note: note) { title in
       HStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 5) {
           HStack(spacing: 6) {
-            Text(note.title).font(.system(size: 14, weight: .semibold))
+            title.font(.system(size: 14, weight: .semibold))
             if note.downloadRequired {
               Image(systemName: "icloud.and.arrow.down").foregroundStyle(.secondary)
             }
@@ -868,7 +1060,9 @@ struct NoteRow: View {
               FormatBadge(path: note.path, tint: model.preferences.tint)
               if note.isClaudeArtifact { ClaudeBadge() }
             }
-            dateLabel(date)
+            dateLabel(date).layoutPriority(1)
+            Spacer(minLength: 0)
+            details
           }.font(.system(size: 12))
           Text(note.preview.isEmpty ? note.path : note.preview).font(.system(size: 12))
             .lineSpacing(3).foregroundStyle(.secondary)
@@ -890,29 +1084,21 @@ struct NoteRow: View {
         minHeight: NoteListLayout.rowHeight(previewLines: model.preferences.previewLines),
         alignment: .leading
       )
-      .background(
-        selected
-          ? model.preferences.tint.opacity(0.18) : Color.primary.opacity(hovered ? 0.045 : 0),
-        in: RoundedRectangle(cornerRadius: 10)
-      ).contentShape(Rectangle())
-    }.buttonStyle(.plain)
-      .overlay(alignment: .bottom) {
-        if !selected && showsDivider {
-          Divider().padding(.horizontal, 12)
-        }
+      .background {
+        RoundedRectangle(cornerRadius: 10)
+          .fill(
+            selected
+              ? model.preferences.tint.opacity(0.18) : Color.primary.opacity(hovered ? 0.045 : 0)
+          )
+          .padding(.vertical, selected && model.listSelectionCount > 1 ? 1 : 0)
+      }.contentShape(Rectangle())
+    }
+    .overlay(alignment: .bottom) {
+      if !selected && showsDivider {
+        Divider().padding(.horizontal, 12)
       }
-      .onHover { hovered = $0 }.help(note.path)
-      .contextMenu {
-        Button(
-          model.pinTitle(note.path)
-        ) {
-          model.togglePin(note.path)
-        }
-        Button(L("Show in Finder")) {
-          if let root = model.vault?.root {
-            NSWorkspace.shared.activateFileViewerSelecting([root.appending(path: note.path)])
-          }
-        }
-      }
+    }
+    .onHover { hovered = $0 }.help(note.path)
+
   }
 }

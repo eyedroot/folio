@@ -11,17 +11,17 @@ struct VisualEditorView: View {
 
   var body: some View {
     ScrollViewReader { proxy in
-      NotePage(model: model, session: session) {
-        FileTitle(path: session.path, blocks: editor.document.blocks.lazy.map(\.kind))
+      NotePage(
+        model: model, session: session, writeAtEnd: editor.writeAtEnd,
+        clickBlank: { editor.clearTableFocus(in: model.mainWindow) }
+      ) {
         ForEach(editor.document.blocks) { block in
           VisualRow(model: model, session: session, editor: editor, block: block)
             .id(block.id)
         }
-        Button {
-          editor.insertBlock("", after: editor.document.blocks.last?.id)
-        } label: {
-          Color.clear.frame(height: NotePage<EmptyView>.bottomMargin).contentShape(Rectangle())
-        }.buttonStyle(.plain).accessibilityLabel(L("Add a paragraph at the end"))
+        Color.clear.frame(height: NotePage<EmptyView>.bottomMargin)
+          .allowsHitTesting(false)
+          .anchorPreference(key: NoteEnd.self, value: .top) { $0 }
       }
       .onChange(of: editor.scrollTarget, initial: true) { _, id in
         guard let id else { return }
@@ -57,7 +57,6 @@ private struct VisualRow: View {
   let session: NoteSession
   let editor: VisualEditing
   let block: VisualBlock
-  @State private var hovered = false
 
   private var preferences: Preferences { model.preferences }
   private var active: Bool { editor.activeBlock == block.id }
@@ -81,7 +80,8 @@ private struct VisualRow: View {
         RichTextBlock(
           id: editor.fieldID(block.id, row: -1, column: 0), markdown: block.calloutTitle ?? "",
           controller: editor.controller, font: CalloutStyle.font,
-          accent: preferences.accent, highlight: preferences.marker, color: callout.kind.color,
+          accent: preferences.accent, highlight: preferences.marker,
+          linkColor: preferences.linkColor, color: callout.kind.color,
           onChange: { title in editor.edit(block.id) { $0.setTitle(title) } },
           onSplit: { _, _ in editor.focus(block.id, offset: 0) },
           onFocus: { _ in editor.focusBlock(block.id) }, onLink: model.follow
@@ -107,7 +107,7 @@ private struct VisualRow: View {
     case .code:
       let diagram = block.language?.lowercased() == "mermaid"
       CodePanel(
-        language: block.language, code: block.content, preferences: preferences,
+        language: block.language, code: block.content, model: model,
         editsDiagram: diagram && active,
         changeLanguage: block.prefix == "    "
           ? nil
@@ -125,35 +125,13 @@ private struct VisualRow: View {
     case .image(let target):
       NoteImage(
         target: target, model: model, session: session, placement: block.placement,
-        resize: resize, menu: AnyView(imageMenu))
+        blockID: block.id, resize: resize, menu: AnyView(imageMenu))
     case .table:
       if let table = block.table {
         NoteTable(
           rowCount: table.rowCount, columnCount: table.columnCount, placement: block.placement,
-          align: table.alignment
-        ) { r, c in
-          RichTextBlock(
-            id: editor.fieldID(block.id, row: r, column: c), markdown: table.cell(r, c),
-            controller: editor.controller, font: TableStyle.font(row: r),
-            accent: preferences.accent, highlight: preferences.marker,
-            alignment: (table.alignment(c) ?? .left).text,
-            onChange: { value in editor.edit(block.id) { $0.editCell(value, row: r, column: c) } },
-            onSplit: { _, _ in
-              if r + 1 < table.rowCount {
-                editor.controller.focus(id: editor.fieldID(block.id, row: r + 1, column: c))
-              } else {
-                editor.insertBlock("", after: block.id)
-              }
-            },
-            onFocus: { _ in editor.focusBlock(block.id) }, onLink: model.follow,
-            onBoundary: { editor.moveCell(block.id, row: r, column: c, forward: $0) },
-            onTab: { editor.moveCell(block.id, row: r, column: c, forward: $0) }
-          )
-        }
-        .overlay(alignment: .topTrailing) {
-          tableMenu(table).opacity(hovered || active ? 1 : 0.35).offset(x: 27, y: 17)
-        }
-        .onHover { hovered = $0 }
+          format: block.tableFormat, preferences: preferences, align: table.alignment,
+          value: table.cell, onLink: model.follow, editor: editor, block: block.id)
       } else {
         input(font: CodeStyle.font, language: "text")
       }
@@ -192,27 +170,6 @@ private struct VisualRow: View {
     }.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 7))
   }
 
-  private func tableMenu(_ table: MarkdownTable) -> some View {
-    BlockMenu(title: L("Edit table")) {
-      Button(L("Add Row Below")) { editor.edit(block.id, title: L("Add Row")) { $0.addTableRow() } }
-      Button(L("Add Column to the Right")) {
-        editor.edit(block.id, title: L("Add Column")) { $0.addTableColumn() }
-      }
-      Divider()
-      ForEach(0..<table.columnCount, id: \.self) { column in
-        PlacementPicker(
-          title: L("Alignment of column \(column + 1)"), choice: table.alignment(column),
-          select: { choice in
-            editor.edit(block.id, title: L("Align Column")) { $0.alignColumn(column, choice) }
-          }
-        ).pickerStyle(.menu)
-      }
-      Divider()
-      PlacementPicker(title: L("Table Position"), choice: block.placement, select: place)
-        .pickerStyle(.menu)
-    }
-  }
-
   private func input(
     font: NSFont = .systemFont(ofSize: NoteTypography.body),
     color: NSColor = NoteTypography.textColor, isStruck: Bool = false, language: String? = nil,
@@ -229,7 +186,8 @@ private struct VisualRow: View {
       }
     return RichTextBlock(
       id: block.id, markdown: block.content, controller: editor.controller,
-      font: font, accent: preferences.accent, highlight: preferences.marker, color: color,
+      font: font, accent: preferences.accent, highlight: preferences.marker,
+      linkColor: preferences.linkColor, color: color,
       isStruck: isStruck, codeLanguage: language, minimumWidth: minimumWidth,
       numbersLines: language != nil && preferences.numbersCode, slashEnabled: block.isSimple,
       onChange: { value in editor.type(block.id, value) },

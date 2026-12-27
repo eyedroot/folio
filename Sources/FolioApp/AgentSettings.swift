@@ -230,11 +230,15 @@ struct AgentSettings: View {
     }
   }
 
+  static func scopeFolders(_ folders: [String]) -> [String] {
+    folders.filter { !$0.isEmpty && !$0.hasPrefix(".") && !$0.contains("/") }
+  }
+
   private var scopeSection: some View {
     Section {
       Picker(L("Folder"), selection: $folder) {
         Text(L("Entire vault (\(model.name))")).tag("")
-        ForEach(model.snapshot.folders, id: \.self) { Text($0).tag($0) }
+        ForEach(Self.scopeFolders(model.snapshot.folders), id: \.self) { Text($0).tag($0) }
       }
       Picker(L("Access"), selection: $allowWrite) {
         Text(L("Read only")).tag(false)
@@ -469,7 +473,11 @@ struct AgentSettings: View {
     for case .connected(let current, let writes, false) in connections.values {
       let name =
         current.path == root.path ? "" : String(current.path.dropFirst(root.path.count + 1))
-      guard current.path == root.path || model.snapshot.folders.contains(name) else { continue }
+      guard
+        current.path == root.path
+          || (current.path.hasPrefix(root.path + "/")
+            && Self.scopeFolders(model.snapshot.folders).contains(name))
+      else { continue }
       folder = name
       allowWrite = writes
       break

@@ -34,42 +34,91 @@ A build you make yourself does not check for updates. The version from [GitHub R
 
 A vault is a folder that keeps your notes. If you have none yet, choose New Vault on the start screen, in the File menu or in the vault menu. Pick a name and a location, and Folio makes the folder and opens an empty note. The note becomes a file once you write in it. Folio never replaces an existing folder.
 
-If you already have Markdown notes, choose their folder once with Open Vault and Folio remembers it. The next launch reopens the last vault with the same folder and note. Each vault remembers the note you read last.
+Choose Open Vault or drag a folder onto the start screen. If you drop a single supported file, Folio asks you to choose a folder that contains it and opens that folder as a vault.
 
-Close Vault in the vault menu brings back the start screen on the next launch. If Folio loses access to the folder or cannot find it, choose the folder again.
+- To keep work and personal notes open together, press ⇧⌘O and open a second folder. With two or more vaults, a stack of layers marks each vault in the sidebar. Its folders appear below it. Click a vault or a folder to switch. In a two-column window use the vault menu below the note list.
+- Choose Settings > View and Appearance > Sidebar Position to move the folders and note list to either side of the document. The default is Left. The note list stays next to the document, even when the window is too narrow to show folders.
+- The list, search, tags and pins apply to the active vault. Control-click a vault to change its display name in Folio. Its Finder name and path stay the same.
+- Folio reopens the vaults that were open when you quit. Closing the last vault returns you to the start screen. If a folder is unavailable or Folio loses access, choose it again.
 
-Look at Example Notes creates a separate vault under Application Support. The samples are saved on disk and are not overwritten when reopened. Before connecting real notes, make a backup and try a copy first.
+Open Example creates a separate vault under Application Support. The samples are saved on disk and are not overwritten when reopened. Before connecting real notes, make a backup and try a copy first.
 
 | Action | Default shortcut |
 | --- | --- |
 | New vault / open vault / open file | ⌥⌘N / ⇧⌘O / ⌘O |
 | New note / new spreadsheet / save | ⌘N / ⇧⌘N / ⌘S |
 | Pin or unpin the note | ⇧⌘P |
+| Select all in the list / move to Trash / undo | ⌘A / ⌘⌫ / ⌘Z |
 | Find note / find folder / recent notes | ⌘P / ⌘L / ⇧⌘E |
 | Find in note / search vault | ⌘F / ⇧⌘F |
-| Revision history | ⌘H |
+| Revision history | ⇧⌘H |
 | Sidebar / focus mode | ⌘B / ⇧⌘R |
 | Reading or visual editing / Markdown source | ⌘E / ⇧⌘M |
 | Bold / italic / strikethrough | ⌘B / ⌘I / ⇧⌘X |
-| Link / highlight / checklist | ⌘K / ⇧⌘H / ⇧⌘L |
+| Link / highlight / checklist | ⌘K / ⌃⌘H / ⇧⌘L |
 | Heading 1–6 / body | ⌘1–6 / ⌘0 |
 | Settings | ⌘, |
 
-Change shortcuts under Keyboard Shortcuts in Settings. ⌘B makes text bold while text is selected in an editor or cells are selected in a spreadsheet, and toggles the sidebar otherwise. ⌃⌘S also toggles the sidebar. Folio uses ⌘H, which normally hides an app, for the revision history. If you give the history another shortcut, ⌘H hides the app again. The first heading of a new note becomes its file name, and later heading changes do not move the file. Pinned and recent notes are kept per device.
+Hover over a toolbar button to see its name and assigned shortcut. Change shortcuts under Keyboard Shortcuts in Settings. ⌘B makes text bold while text is selected in an editor or cells are selected in a spreadsheet, and toggles the sidebar otherwise. ⌃⌘S also toggles the sidebar. ⌘H hides Folio and ⌥⌘H hides other apps. Both shortcuts are reserved for macOS. The first heading of a new note becomes its file name, and later heading changes do not move the file. Pinned and recent notes are kept per device.
+
+A message appears at the bottom of the window after pinning or unpinning, saving manually or as a copy, restoring a revision, creating a folder, vault or spreadsheet, adding attachments, copying code or paths, renaming or moving an item. Turn off Show success messages in Settings → View and Appearance to hide these messages. Conflicts and errors remain visible.
 
 ## Reading and editing
 
-Existing notes open in reading mode, or in the mode chosen in Settings. Reading and visual editing draw a note the same way. In a long note the title appears in the top bar once the first heading scrolls away. The book, pencil and `</>` buttons at the top switch between reading, visual editing and Markdown source, and the current mode is highlighted. New notes start in visual editing with the cursor in the title. A note without a level 1 heading (`# Title`) shows its file name as the title below the date. This title is not added to the file. A double-click on an empty part of the toolbar or on its title zooms or minimizes the window, as set for title bars in macOS.
+Existing notes open in reading mode, or in the mode chosen in Settings. Reading and visual editing draw a note the same way. In a long note the title appears in the top bar once the first heading scrolls away. The book, pencil and `</>` buttons at the top switch between reading, visual editing and Markdown source, and the current mode is highlighted. A double-click on an empty part of the toolbar or on its title zooms or minimizes the window, as set for title bars in macOS.
+
+New notes open in visual editing with the cursor in the title. Press Return at the end of the title to start an empty paragraph. Press Backspace there to remove it and return to the end of the title. You can also click the title to edit it while working in a table.
+
+If a note has no level 1 heading (`# Title`), its file name appears below the date. Clicking this title or editing the body leaves it out of the file. Editing the title adds a level 1 heading and keeps the file name unchanged.
 
 - Visual editing covers headings, paragraphs, lists, checkboxes, quotes and table cells. Tab and Shift+Tab move between table cells. The paragraph menu adds tables, code blocks, callouts and Mermaid diagrams.
 - Markdown takes effect while you type: `## `, `- `, `1. `, `- [ ] `, `> `, `---`, ```` ``` ```` and inline marks such as `**bold**`, `` `code` `` and `==highlight==`. Tab and Shift+Tab indent list items. Math, footnotes, `%%comments%%` and a note list after `[[` are not supported in visual editing.
 - Drag the edge of an image to resize it, or choose a size in its menu. The width is saved as in Obsidian, for example `![[photo.png|1200]]`. An image can be wider than the text.
-- Settings offer three text widths, one to three preview lines in the note list, line numbers in code blocks and wrapping of long code lines. Line numbers are never selected or copied.
+- Put a direct HTTPS image URL in its own paragraph or use `![Product photo](https://example.org/photo.jpg)`. Folio shows the image, an external image label and the source domain. Resizing a bare URL converts it to Markdown image syntax. Ordinary page links stay as links.
+- Folio requests images up to 12 MiB from their hosts as you view a note. Turn off Load external images in notes under Settings → View and Appearance to prevent automatic requests.
+- When you resize an image or table, guides appear at 50%, 75% and 100% of the text width and at wider sizes where space permits. Nearby tables and images in the same note also provide guides. The active line becomes solid when an edge snaps to it. The current width appears at the top right. Hold Option while dragging to resize freely.
+- Settings offer three text widths, one to three preview lines in the note list, line numbers in code blocks and wrapping of long code lines. Line numbers are never selected or copied. With wrapping off, horizontal scrolling stops at the end of the longest line.
+- Under Settings → View and Appearance → Appearance, choose System, Light or Dark. System follows macOS by default. Your choice applies only to Folio and persists when you reopen the app.
+- Choose Note Link Color under Settings → View and Appearance to change the preview and links in the note. Turn on Match Accent Color to use the app accent again.
 - Images and tables can be placed left, center or right. Pressing the selected button again restores the default. Folio saves the placement as a comment before the block, such as `<!-- folio-align: center -->`. Other apps may align the block differently.
-- Table column alignment is saved in the Markdown separator row as `:---`, `:---:` or `---:`. The plus menu beside a table adds rows and columns.
+- Table column alignment is saved in the Markdown separator row as `:---`, `:---:` or `---:`.
 - [Obsidian callouts](https://help.obsidian.md/callouts) such as `> [!summary]`, `> [!warning]+` and `> [!tip]-` are supported. Typing `> [!notice]` in an empty paragraph and pressing Return moves into the callout body. Folding a callout in reading mode does not change the file.
 - Code blocks are highlighted by language. Without a language, common keywords, strings, comments and numbers are highlighted. `text`, `plain` and unsupported languages use one color.
 - The mode menu at the bottom switches to Markdown source. Use it for nested syntax and plugin-specific blocks.
+
+### Tables in notes
+
+In visual editing, inserting a table in an empty paragraph replaces that paragraph and puts the cursor in the first cell. Click the `+` at the top right of a cell to add a column to the right. Click the `+` at the bottom left to add a row below it.
+
+When a note ends with a table, click the blank space below it or press Tab in its last cell to start a paragraph. Repeated clicks leave the file unchanged until you type. Press Backspace in the empty paragraph to return to the last cell. Clicking below a table in reading mode keeps the note in reading mode.
+
+Drag within the text of one cell to select text. Drag from text or padding into another cell to select a rectangle. Choose Merge Cells above the selection. Click a merged cell to see Unmerge Cells in the same place. You can also click the first cell and Shift-click the last one to select a range. Click a page margin to clear the selection and close the floating menu.
+
+Control-click a cell or its padding to open the table menu. Control-click inside the selection to act on the whole range. Control-clicking outside it targets the new cell.
+
+Click Edit table (…) at the top right of the table to open the four groups of controls. With a range or a merged cell selected, the panel opens to Selected Cells. Table Borders… and Cell Borders… stay at the bottom of the panel in every group.
+
+| Group | Controls |
+| --- | --- |
+| Entire Table | Headers, alternating rows and table position |
+| Selected Cells | Cell color and alignment, merging and unmerging |
+| Rows and Columns | Insert rows above or below, insert columns on either side, align a column, delete rows or columns |
+| Size and Alignment | Table width, row height, equal column widths, table position, column and cell alignment |
+
+- Use the first row as a horizontal header, the first column as a vertical header, both or neither.
+- Hover to the left of a row or above a column to see its handle. Click to select the row or column, or drag and release at the insertion line to move it. Pause at the edge to scroll. Press Escape to cancel or ⌘Z to undo a move.
+- Rows or columns linked by a merged cell move together. Colors, text alignment, cell borders and column widths move with them. Headers stay in the first row or column.
+- Control-click a cell or a range and choose Cell alignment, then Left, Center or Right. The same buttons appear above a range or merged cell. Click the selected button again or choose Default to follow each column's alignment.
+- Drag a divider to change the widths of the two neighboring columns. Drag the lower corner to resize the table and adjust the minimum row height. Rows grow to fit their contents.
+- Color the selection or turn on alternating row backgrounds. Reset Table Style keeps merged regions intact.
+- Control-click a cell and choose Table Borders… to style the entire grid, just the outside border or just the inside lines. Pick a color from the palette or use Custom Color on the right. Choose a width from 0.5 to 6 pt or choose No Border to hide the lines.
+- Control-click a selected cell or range and choose Cell Borders… to style all four sides of each selected cell. Individual colors and widths take precedence over the table defaults. When neighboring cells share an edge, the most recently applied cell style takes precedence. Choose Selected Cells and Reset Borders to use the defaults again.
+- Preview the changes in the table, then choose Apply. Press Esc to cancel the preview or ⌘Z to undo the last set of changes together.
+- Control-click a single cell and choose Merge Right or Merge Down to include the next cell. Values appear in their original order and return to their original cells when you unmerge them.
+- The cell menu adds rows above or below the selection and columns to its left or right. Merged cells that cross the insertion point grow to include the new row or column. The formatting panel also sets the table position and alignment of the selected column.
+- Delete Row and Delete Column remove entire rows or columns, including their contents. For a range, the menu shows how many will be removed. The same actions are available in the formatting panel. A table must retain at least one row and one column. If you delete the first row, the next row becomes the first row and keeps the column alignment. Press ⌘Z to restore the deleted cells and their formatting.
+
+Cell text and column alignment stay in the Markdown table. Folio stores individual cell alignment, dimensions, headers, colors, borders and merged regions in a `<!-- folio-table: … -->` comment above it. Other editors can read the individual cells even if they ignore this formatting. Excel workbooks use separate controls.
 
 ### Slash commands
 
@@ -80,13 +129,33 @@ After `/link` or `/embed`, type a title or path to choose a note. Folio writes `
 ## List and search
 
 - Click an item in the note list and move with ↑↓. After you click into the text or a cell, the arrow keys work there.
+- In ⌘P, type `.` to see every file extension Folio supports and its count in the current vault. You can select an extension even when its count is zero. Use `.pdf` to list PDFs, or `.pdf contract` to narrow the results by title or path.
 - Search vault (⇧⌘F) shows up to three matching lines per note and highlights the query. It lists up to 60 notes.
 - Click an image to browse the images of that note with ←→. Double-click or pinch to zoom, and click the background or press Esc to close.
-- Leave focus mode with the button at the top left, ⇧⌘R or Esc. While you edit, Esc goes to the editor.
+- Leave focus mode with the button at the top left, ⇧⌘R or Esc, including while editing. Esc first cancels any input composition or dismisses an open search or command menu.
+
+## File opening
+
+Markdown notes (`.md`) open in Folio. In Settings → File Opening, choose Folio or your Mac’s default app for each of the other 7 extensions. All start in Folio. The setting applies to all vaults on this Mac and leaves Finder’s file associations unchanged. To use the other app just once, Control-click the file in the list.
+
+- Select a file in the list or search results, or follow a link in a note. Restoring a window or moving through the list with the arrow keys never launches another app.
+- You can edit Markdown (`.md`) and Excel (`.xlsx`). Other formats are read-only. When you follow a link to a PDF, JSON, CSV or XLS file, use the back button at the bottom to return to the note.
+- The list hides HTML, PDF, JSON, CSV and XLS files in Obsidian’s attachment folder and in resource folders created by browsers. You can still open those files from links or with Open File (⌘O).
+
+### PDF and JSON
+
+- In a PDF, use the arrows at the bottom to turn pages, or enter a page number and press Return. Zoom in or out, or fit the page to the available width. Find text with ⌘F and use ⌘G or ⇧⌘G to step through the results. Scanned pages may have no searchable text.
+- A link such as `[[Guide.pdf#page=2]]` opens page 2. You can also add a clickable card with `![[Guide.pdf|Trip guide]]`. If a PDF requires a password, enter it when prompted.
+- The JSON reader uses separate colors for keys, strings, numbers, booleans and `null`. Line numbers appear on the left and the current view’s line count appears at the bottom. Even lines have a subtle background tint. Wrapping a long line keeps its number and tint. Use ⌘F to find text.
+- Single-line JSON opens in the indented view. Switching between Source and Formatted leaves the file untouched. In a narrow window, the document and braces icons switch views. Invalid JSON opens as source. Folio also shows the source when formatting would exceed 4,194,304 UTF-16 input units, 128 nesting levels, 200,000 tokens or 16 MiB of output.
+
+### CSV and XLS
+
+CSV files open in a grid. Formulas appear as text. Folio displays the original text if quotes are malformed or the table exceeds 256 columns or 200,000 cells. CSV and JSON files can be up to 16 MiB. Save them as UTF-8 or as UTF-16 with a byte order mark. Older Excel workbooks (`.xls`) open in the built-in macOS Quick Look viewer.
 
 ## Spreadsheets
 
-Press ⇧⌘N or the table button at the top and enter a name to create an `.xlsx` file in the current folder. The note list and search results mark files with `MD`, `XLSX` and `HTML` badges.
+Press ⇧⌘N or the table button at the top and enter a name to create an `.xlsx` file in the current folder. A badge in the list and search results shows the file type.
 
 - Select a cell and type, or double-click to edit. Enter `C5` or `A1:B4` in the address box to move there. Drag a column header's edge to change its width.
 - Formulas support arithmetic, powers, comparisons and `SUM`, `AVERAGE`, `MIN`, `MAX`, `COUNT`, `COUNTA`, `ROUND` and `IF`. References to other sheets, named ranges and other functions are not supported.
@@ -99,7 +168,6 @@ Press ⇧⌘N or the table button at the top and enter a name to create an `.xls
 Choose an `.html` or `.htm` file in the list to open it as a full page. Pages are view-only and Folio does not change the file. The page reloads when the file changes.
 
 - Link from a note with `[[report.html]]` or add a card with `![[report.html]]`. Clicking the card opens the full page. The slash commands for links and embeds also offer HTML files.
-- HTML files in the attachment folder set in Obsidian, and in the `_files` folders that browsers create for saved pages, are not listed. Links in notes still open them.
 - UTF-8 files that do not declare an encoding are read as UTF-8.
 - Scripts and network access are blocked by default. Allow them per file under Restricted at the bottom, and only for files you trust. Unencrypted `http` addresses may stay blocked even when network access is allowed.
 - Agents with write access can save artifacts and other pages with the MCP tool `save_artifact`. The note list shows an orange `claude` badge beside pages that Claude made. Folio recognizes them by the page's `claude:` metadata or by the source that it records when an agent saves a page, so older artifacts that you copy in yourself may have no badge. Many artifacts need scripts, which you allow per file.
@@ -123,17 +191,28 @@ The [Mermaid 13.0.0](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%
 
 ## Folders and the note list
 
-Folder arrows open and close subfolders. Vertical lines show the depth, and parent folders stay pinned while you scroll. The menu above the note list offers list, gallery and attachment views, sorting by edit date, creation date or title, sort order and date groups. View settings are saved per vault and folder. By default the most recently edited notes come first.
+Click the arrow to the left of a folder to show or hide its subfolders. A line connects the arrow to each immediate subfolder and ends at the last one. Parent folders stay pinned at the top while you scroll.
+
+The menu above the note list offers list, gallery and attachment views, sorting by edit date, creation date or title, sort order and date groups. View settings are saved per vault and folder. By default the most recently edited notes come first.
+
+- Control-click a folder to create a note or subfolder there or to rename it. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent. These choices stay on this Mac.
+- In the list or gallery, Command-click to add or remove individual files, Shift-click or use Shift with ↑ or ↓ to select a range, and press ⌘A to select the entire current list. Esc clears a multiple selection.
+- Drag the selection to a folder in the same vault or Control-click a selected item and choose Move to… or Move to Trash. Control-clicking an unselected item acts on that item alone. With the list focused, ⌘⌫ moves the selected files to the Mac’s Trash.
+- Drag a folder onto another folder in the same vault. Drop it on the vault name or All Notes to return it to the top level. You can also Control-click a file or folder and choose Move to, then search for a destination.
+- Click Undo in the message after a move or deletion to return each file to its original folder. If messages are off or the message has disappeared, press ⌘Z in the list or use the vault menu. While the vault stays open, you can undo up to 20 actions in reverse order, including file and folder moves, renames and file deletions. Folio leaves any new file at the original path untouched.
+- Links to a renamed or moved item may break. Folio leaves links in other notes untouched.
+- Control-click an item in the list or gallery and choose Rename File to edit the name while keeping the extension. For Markdown, Change Title edits the first level 1 heading or adds one if missing. Press Return to apply or Esc to cancel.
+- The second line shows the file format and modification date, or the creation date when sorted by date created. The attachment count and file size appear on the right when space permits.
 
 Press ⌘L to find a folder by name or path. Without a query the panel shows the whole tree, and results name the parent folders so that folders with the same name can be told apart.
 
 ## Tags
 
-Folio collects `#tags` from the text and the `tags` property of every note and lists them below the folders. Choose a tag to see its notes, or All Tags for every note with a tag. ⌘-click more tags to narrow the list to notes that have all of them. A tag includes the tags nested below it, so `#work` also finds `#work/plan`. Case does not matter. Clicking a tag in a note does the same. Start with `#` in `⌘P` to find a tag and show its notes. In a two-column window the tags are in the menu above the note list. Text in code and numbers such as `#123` are not tags.
+Click Tags below the folders to expand or collapse the list of `#tags` from the text and the `tags` property of each note. The list starts collapsed. Folio remembers the last choice per vault. Choose a tag to see its notes, or All Tags for every note with a tag. ⌘-click more tags to narrow the list to notes that have all of them. A tag includes the tags nested below it, so `#work` also finds `#work/plan`. Case does not matter. Clicking a tag in a note does the same. Start with `#` in `⌘P` to find a tag and show its notes. In a two-column window the tags are in the menu above the note list. Text in code and numbers such as `#123` are not tags.
 
 ## Revision history
 
-Press ⌘H or Revision History below a document to see earlier versions. The list shows the time of each save with the number of added and removed lines, such as `+5 −1`. Use ↑↓ to move between revisions.
+Press ⇧⌘H or Revision History below a document to see earlier versions. The list shows the time of each save with the number of added and removed lines, such as `+5 −1`. Use ↑↓ to move between revisions.
 
 - **Markdown** compares the source line by line and marks the characters that changed within a line. **Viewer** draws tables and checklists as in reading mode and colors added and removed blocks. Unchanged parts are folded and open with a click.
 - By default you see what changed up to the next revision. Current Version shows everything that changed since then.
@@ -149,9 +228,11 @@ Press ⌘H or Revision History below a document to see earlier versions. The lis
 - In `~/Library/Application Support/Folio/`, `Index` can contain note text for search, `Recovery` unsaved drafts and `History` earlier versions. These files are not encrypted separately. Close and Erase Local Index in the vault menu removes the index, recent notes and pins.
 - Do not connect one folder to two sync services at the same time. Files that are not downloaded may be missing from search.
 - Folio does not run Obsidian plugins and leaves `.obsidian` and hidden files alone. Plugin-specific syntax and editing of Canvas and Bases files are not supported.
-- Documents that are not valid UTF-8 open read-only. Documents over 200,000 UTF-16 code units are edited without syntax highlighting.
+- Markdown notes that are not valid UTF-8 open read-only. Notes over 200,000 UTF-16 code units are edited without syntax highlighting.
 
 ## Connecting agents
+
+Select the entire vault or one top-level folder. Access includes its subfolders. Existing registrations keep their scope until you confirm the change.
 
 [CLI and MCP guide](Agents.md) (Korean) covers permissions, the 24 tools, commands, installation and removal. Settings connect Claude Code, Codex, Cursor, Antigravity, Grok and OpenCode. A registration uses the path of the executable inside the bundle. After moving the app, choose Apply Changes… under Agent Connections in Settings.
 

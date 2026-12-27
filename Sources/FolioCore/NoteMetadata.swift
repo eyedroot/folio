@@ -9,6 +9,7 @@ public struct NoteSummary: Identifiable, Equatable, Sendable, Codable {
   public let preview: String
   public let modified: Date
   public let created: Date
+  public let fileSize: Int?
   public let attachments: [String]
   public let downloadRequired: Bool
   public let aliases: [String]
@@ -23,13 +24,14 @@ public struct NoteSummary: Identifiable, Equatable, Sendable, Codable {
     path: String, title: String, preview: String, modified: Date,
     created: Date? = nil, downloadRequired: Bool = false, aliases: [String] = [],
     attachments: [String] = [], tags: [String] = [],
-    isClaudeArtifact: Bool = false
+    isClaudeArtifact: Bool = false, fileSize: Int? = nil
   ) {
     self.path = path
     self.title = title
     self.preview = preview
     self.modified = modified
     self.created = created ?? modified
+    self.fileSize = fileSize
     self.attachments = attachments
     self.downloadRequired = downloadRequired
     self.aliases = aliases
@@ -206,7 +208,7 @@ public struct NoteMetadata: Sendable {
       return [
         "jpg", "jpeg", "png", "webp", "gif", "heic", "tiff", "avif", "svg", "bmp", "pdf", "mp3",
         "m4a", "wav", "mp4", "mov", "zip", "csv", "docx", "xlsx", "pptx", "txt",
-        "html", "htm",
+        "html", "htm", "json", "xls",
       ].contains(ext)
     }
 

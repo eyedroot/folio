@@ -138,8 +138,8 @@ extension Workspace {
       }.value
       await connect(url, preferred: created ? ExampleVault.home : nil)
       if created && vault?.root.lastPathComponent == url.lastPathComponent {
-        togglePin(ExampleVault.home)
-        togglePin(ExampleVault.notes[1].0)
+        togglePin(ExampleVault.home, announces: false)
+        togglePin(ExampleVault.notes[1].0, announces: false)
       }
     } catch { notice = message(for: error) }
   }

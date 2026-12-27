@@ -34,6 +34,7 @@ final class VisualEditing {
   var scrollTarget: Int?
   var showLink = false
   @ObservationIgnored private var fieldIDs: [CellID: Int] = [:]
+  @ObservationIgnored private var mediaWidths: [Int: CGFloat] = [:]
   private struct CellID: Hashable {
     let block: Int
     let row: Int
@@ -44,6 +45,7 @@ final class VisualEditing {
     self.session = session
     id = session.documentID
     self.document = document ?? VisualDocument(session.text)
+    if let path = session.path { self.document.showFileTitle(path.noteStem) }
     undo.levelsOfUndo = 80
   }
 
@@ -57,6 +59,38 @@ final class VisualEditing {
 
   func focusBlock(_ block: Int) { activeBlock = block }
 
+  func clearTableFocus(in window: NSWindow?) {
+    guard let activeBlock,
+      document.blocks.contains(where: { $0.id == activeBlock && $0.table != nil }),
+      !controller.isComposing, let window, window.makeFirstResponder(nil)
+    else { return }
+    self.activeBlock = nil
+    controller.clearFocus()
+  }
+
+  func setMediaWidth(_ width: CGFloat?, for block: Int) {
+    mediaWidths[block] = width
+  }
+
+  func nearbyWidths(for block: Int) -> [CGFloat] {
+    let blocks = document.blocks
+    guard let origin = blocks.firstIndex(where: { $0.id == block }) else { return [] }
+    var widths: [CGFloat] = []
+    for distance in 1..<blocks.count {
+      for index in [origin - distance, origin + distance] where blocks.indices.contains(index) {
+        let neighbor = blocks[index]
+        let stored: CGFloat?
+        switch neighbor.kind {
+        case .image: stored = neighbor.imageWidth.map { CGFloat($0) }
+        case .table: stored = neighbor.tableFormat.width.map { CGFloat($0) }
+        default: continue
+        }
+        if let width = mediaWidths[neighbor.id] ?? stored { widths.append(width) }
+      }
+    }
+    return widths
+  }
+
   func move(from block: Int, forward: Bool) {
     guard var index = document.blocks.firstIndex(where: { $0.id == block }) else { return }
     while true {
@@ -69,9 +103,9 @@ final class VisualEditing {
         guard let table = next.table else { continue }
         focusBlock(next.id)
         scrollTarget = next.id
-        let field = fieldID(
-          next.id, row: forward ? 0 : table.rowCount - 1,
-          column: forward ? 0 : table.columnCount - 1)
+        let point = TableCell(forward ? 0 : table.rowCount - 1, forward ? 0 : table.columnCount - 1)
+        let entry = next.tableFormat.span(at: point).origin
+        let field = fieldID(next.id, row: entry.row, column: entry.column)
         controller.focus(id: field, offset: forward ? 0 : nil)
       default: focus(next.id, offset: forward ? 0 : nil)
       }
@@ -80,28 +114,43 @@ final class VisualEditing {
   }
 
   func moveCell(_ block: Int, row: Int, column: Int, forward: Bool) {
-    guard let table = document.blocks.first(where: { $0.id == block })?.table else { return }
-    let index = row * table.columnCount + column + (forward ? 1 : -1)
-    guard index >= 0 && index < table.rowCount * table.columnCount else {
-      move(from: block, forward: forward)
-      return
+    guard let current = document.blocks.first(where: { $0.id == block }), let table = current.table
+    else { return }
+    let step = forward ? 1 : -1
+    let start = current.tableFormat.span(at: TableCell(row, column)).origin
+    var index = start.row * table.columnCount + start.column + step
+    while index >= 0 && index < table.rowCount * table.columnCount {
+      let cell = TableCell(index / table.columnCount, index % table.columnCount)
+      if current.tableFormat.span(at: cell).origin == cell {
+        controller.focus(id: fieldID(block, row: cell.row, column: cell.column))
+        return
+      }
+      index += step
     }
-    let target = fieldID(block, row: index / table.columnCount, column: index % table.columnCount)
-    controller.focus(id: target)
+    if forward && document.blocks.last?.id == block {
+      writeAtEnd()
+    } else {
+      move(from: block, forward: forward)
+    }
   }
 
   func focus(_ block: Int, offset: Int? = nil) {
     focusBlock(block)
     scrollTarget = block
+    let target =
+      document.blocks.first(where: { $0.id == block })?.table != nil
+      ? fieldID(block, row: 0, column: 0) : block
     Task { @MainActor [weak self] in
       await Task.yield()
       guard let self, self.activeBlock == block else { return }
-      self.controller.focus(id: block, offset: offset)
+      self.controller.focus(id: target, offset: offset)
     }
   }
 
   private func install(_ next: VisualDocument, title: String) {
     guard id == session.documentID else { return }
+    var next = next
+    if let path = session.path { next.showFileTitle(path.noteStem) }
     let text = next.markdown
     let previous = document
     document = next
@@ -193,7 +242,34 @@ final class VisualEditing {
     var next = document
     guard let target = next.joinPrevious(id) else { return }
     install(next, title: L("Join Paragraphs"))
+    if target != id, let previous = document.blocks.first(where: { $0.id == target }),
+      let table = previous.table
+    {
+      let end = previous.tableFormat.span(at: TableCell(table.rowCount - 1, table.columnCount - 1))
+        .origin
+      focusBlock(previous.id)
+      controller.focus(id: fieldID(previous.id, row: end.row, column: end.column))
+      return
+    }
     focus(target, offset: target == id ? 0 : RichTextController.displayLength(prior))
+  }
+
+  func writeAtEnd() {
+    guard id == session.documentID, !controller.isComposing else { return }
+    let target = document.paragraphAtEnd()
+    focus(target, offset: 0)
+  }
+
+  func writeBelowTable(_ block: Int) {
+    guard !controller.isComposing, let index = document.blocks.firstIndex(where: { $0.id == block })
+    else { return }
+    if index == document.blocks.count - 1 { return writeAtEnd() }
+    let next = document.blocks[index + 1]
+    if case .paragraph = next.kind, next.content.isEmpty {
+      focus(next.id, offset: 0)
+    } else {
+      insertBlock("", after: block)
+    }
   }
 
   func insertBlock(_ markdown: String, after block: Int? = nil) {
@@ -205,8 +281,8 @@ final class VisualEditing {
   }
 
   func insertCommandBlock(_ markdown: String) {
-    guard let id = activeBlock else { return insertBlock(markdown) }
     let raw = markdown.replacingOccurrences(of: "\n", with: document.newline)
+    guard let id = activeBlock else { return insertBlock(raw) }
     var next = document
     let inserted: Int
     if let block = next.insert(raw, atEmptyParagraph: id) {
@@ -226,7 +302,14 @@ final class VisualEditing {
     } else if next.blocks[index].holdsText {
       focus(inserted, offset: 0)
     } else if next.blocks.indices.contains(index + 1) {
-      focus(next.blocks[index + 1].id, offset: 0)
+      // An embed can retain the active paragraph. Refocusing it later moves the caret
+      // ahead of text the user has already typed.
+      let following = next.blocks[index + 1].id
+      if following == id && controller.currentID == id {
+        scrollTarget = id
+      } else {
+        focus(following, offset: 0)
+      }
     }
   }
 
@@ -267,9 +350,9 @@ final class VisualEditing {
   }
 
   func insertTable() {
-    let nl = document.newline
-    insertBlock(
-      ["| \(L("Item")) | \(L("Details")) |", "| --- | --- |", "|  |  |"].joined(separator: nl))
+    controller.commitComposition()
+    insertCommandBlock(
+      ["| \(L("Item")) | \(L("Details")) |", "| --- | --- |", "|  |  |"].joined(separator: "\n"))
   }
 
   func insertLink(_ address: String) {

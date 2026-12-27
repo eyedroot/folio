@@ -1,23 +1,49 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Icono de Folio"></p>
 <h1 align="center">Folio</h1>
-<p align="center">Notas, hojas de cálculo y páginas web en una sola carpeta de archivos normales.<br>Una app nativa para macOS, con Markdown como base.</p>
+<p align="center">Escribe notas Markdown y edita libros de Excel (<code>.xlsx</code>) en una aplicación nativa para macOS.</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Descargar Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.0">v0.1.0</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · Español · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
 ![Una nota en Folio con una imagen, un destacado y una lista de verificación](../../Docs/Images/notes.png)
 
-Folio abre una carpeta de tu Mac como un baúl. Las notas son archivos Markdown, las hojas de cálculo son archivos Excel y las páginas son archivos HTML, así que cualquier otra app puede seguir leyéndolos. Un baúl de Obsidian o una carpeta de iCloud Drive que ya tengas funciona tal cual.
+Abre una carpeta del Mac como bóveda de Folio. Tus archivos permanecen en su ubicación, incluidas las notas de una bóveda de Obsidian o de iCloud Drive.
+
+## Libros de Excel (`.xlsx`)
+
+Pulsa `⇧⌘N` para crear un libro o abre un archivo `.xlsx` desde la misma lista que tus notas. En este presupuesto trimestral, la celda `E8` suma seis categorías con `=SUM(E2:E7)`. Al cambiar un gasto, se actualizan el total y los porcentajes.
+
+![Q4 Budget.xlsx en Folio con la fórmula de E8 y el total calculado](../../Docs/Images/spreadsheet.png)
+
+[Descargar el libro de ejemplo (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.0/Q4-Budget.xlsx)
+
+En los libros creados en Folio puedes añadir hojas, cambiar el ancho de las columnas, dar formato a las celdas y calcular fórmulas como `SUM`, `AVERAGE` e `IF`. Los archivos también se abren en Excel y Numbers.
+
+En los libros guardados por otras aplicaciones, Folio conserva el formato original en el archivo y solo permite editar los valores de las celdas. Bloquea los guardados que no sean seguros, incluidos los cambios en libros con fórmulas compartidas o matriciales.
+
+## Archivos compatibles
+
+| Formato | Extensiones | En Folio |
+| --- | --- | --- |
+| Markdown | `.md` | Lee y edita notas visualmente o como código Markdown. |
+| Excel | `.xlsx` | Crea y edita libros con fórmulas y formato. |
+| HTML | `.html`, `.htm` | Consulta páginas. Los scripts y el acceso a la red están desactivados por defecto. |
+| PDF | `.pdf` | Lee, busca, amplía y sigue enlaces a páginas como `[[Guide.pdf#page=2]]`. |
+| JSON | `.json` | Lee con resaltado de sintaxis y números de línea. Alterna entre la vista de código y la vista con sangría. |
+| CSV | `.csv` | Consulta filas y columnas. Las fórmulas permanecen como texto. |
+| Excel 97–2003 | `.xls` | Previsualiza el libro con Vista rápida de macOS. |
+
+Las notas Markdown se abren en Folio. En [**Ajustes → Apertura de archivos**](../../Docs/Images/file-opening.png), elige Folio o la app predeterminada del Mac para las otras 7 extensiones. Solo Markdown y XLSX permiten la edición. Haz clic derecho en un archivo para usar la otra app una vez.
 
 ## Aspectos destacados
 
 | | |
 | --- | --- |
-| **Notas en Markdown** | Edita de forma visual o en el código fuente. Ambos modos leen y escriben el mismo archivo `.md`. |
-| **Hojas de cálculo Excel** | Crea y edita libros `.xlsx` reales con fórmulas y formatos. |
-| **Páginas HTML** | Abre archivos `.html` como páginas completas junto a tus notas. |
+| **Varias bóvedas** | Mantén abiertas las carpetas de trabajo y personales y cambia entre ellas en la barra lateral. |
+| **Tablas en notas** | Arrastra filas y columnas para cambiar su orden. Combina celdas, alinea el texto y ajusta los rellenos, los colores de los bordes y el grosor de las líneas. |
 | **Artefactos de Claude** | Guarda artefactos en el baúl. Folio los reconoce y los marca con un distintivo `claude`. |
 | **Servidor MCP** | Permite que Claude Code, Codex, Cursor y otros agentes trabajen con tus notas mediante 24 herramientas. |
-| **Rápida y ligera** | Unos 90 MiB de memoria en reposo, medidos con una compilación Release. |
+| [**Buscar por tipo de archivo**](../../Docs/Images/file-types.png) | Pulsa `⌘P` y escribe `.` para ver todas las extensiones compatibles. Escribe `.xlsx` para buscar libros. |
 
 ## Artefactos de Claude y páginas HTML
 
@@ -26,12 +52,6 @@ Folio abre una carpeta de tu Mac como un baúl. Las notas son archivos Markdown,
 Pide a Claude que guarde un artefacto en Folio y se convertirá en un archivo `.html` de tu baúl. Folio lee los metadatos del archivo, muestra un distintivo naranja `claude` en la lista de notas y abre el artefacto como una página completa. Puedes enlazarlo desde una nota con `[[Sales Dashboard.html]]`.
 
 Los scripts y el acceso a la red están desactivados hasta que los permitas para un archivo. Un artefacto antiguo que copies por tu cuenta puede no tener metadatos y, por lo tanto, tampoco distintivo.
-
-## Hojas de cálculo Excel
-
-![Un libro de presupuesto con fórmulas](../../Docs/Images/spreadsheet.png)
-
-Pulsa `⇧⌘N` para crear un libro. Es un archivo Excel real que también se abre en Numbers. Folio calcula fórmulas habituales como `SUM`, `AVERAGE` e `IF`. Si un libro tiene partes que no se pueden editar de forma segura, Folio conserva el original.
 
 ## Agentes y MCP
 
@@ -54,7 +74,7 @@ Consulta la [guía de agentes](../../Docs/Agents.md) (en coreano).
 - Los destacados, las tablas, los bloques de código y los diagramas Mermaid aparecen en la nota.
 - `⌘P` busca notas, `⌘L` busca carpetas y `⇧⌘F` busca en el texto del baúl.
 - Las `#tags` agrupan las notas. Empieza con `#` en `⌘P` para buscar una etiqueta.
-- `⌘H` compara y restaura versiones anteriores.
+- `⇧⌘H` compara y restaura versiones anteriores.
 
 ![Búsqueda de una etiqueta](../../Docs/Images/tags.png)
 
@@ -63,6 +83,14 @@ Consulta la [guía de agentes](../../Docs/Agents.md) (en coreano).
 - Folio vuelve a comprobar un archivo antes de guardar y no sobrescribe un cambio hecho por otra app.
 - Las notas, el índice de búsqueda y el historial se quedan en tu Mac. Folio no tiene cuentas ni servicio en la nube.
 - La interfaz está disponible en 29 idiomas y sigue el idioma de tu Mac.
+
+## Hoja de ruta
+
+Estamos estudiando estas ideas. Aún no hay fechas de lanzamiento.
+
+- **Agentes de IA en Folio.** Pídele a un agente que busque notas relacionadas o sugiera cambios desde el propio Folio.
+- **Aplicación móvil.** Lee y edita tus notas en el teléfono.
+- **Compatibilidad con Windows.** Abre tu bóveda y edita notas en Folio para Windows.
 
 ## Descarga
 

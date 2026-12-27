@@ -32,16 +32,44 @@ import XCTest
     XCTAssertEqual(diff.workbook?.sheets.first?.rows, [["교통", "42000"]])
   }
 
-  func testHistoryTakesCommandHUntilTheUserMovesIt() {
+  func testHistoryAndHighlightLeaveCommandHForHide() {
     let domain = "FolioHistoryKey." + UUID().uuidString
     let defaults = UserDefaults(suiteName: domain)!
     defer { defaults.removePersistentDomain(forName: domain) }
     let preferences = Preferences(defaults: defaults)
-    XCTAssertEqual(preferences.shortcut(.history).display, "⌘H")
-    preferences.assign(Shortcut("h"), to: .quick)
+    let history = Shortcut("h", [.command, .shift])
+    let highlight = Shortcut("h", [.command, .control])
+    XCTAssertTrue(preferences.help(.history).hasSuffix("⇧⌘H"))
+    XCTAssertTrue(preferences.help(.highlight).hasSuffix("⌃⌘H"))
+    for formatting in [false, true] {
+      XCTAssertNil(preferences.action(for: Shortcut("h"), formatting: formatting))
+      XCTAssertNil(
+        preferences.action(for: Shortcut("h", [.command, .option]), formatting: formatting))
+      XCTAssertEqual(preferences.action(for: history, formatting: formatting), .history)
+      XCTAssertEqual(preferences.action(for: highlight, formatting: formatting), .highlight)
+    }
+    preferences.assign(history, to: .quick)
     XCTAssertNotNil(preferences.shortcutError)
     preferences.assign(Shortcut("y"), to: .history)
     XCTAssertEqual(preferences.shortcut(.history).display, "⌘Y")
+    preferences.assign(Shortcut("h"), to: .quick)
+    XCTAssertNotNil(preferences.shortcutError)
+    XCTAssertNil(preferences.action(for: Shortcut("h")))
+    preferences.resetAll()
+    XCTAssertEqual(preferences.action(for: history), .history)
+  }
+
+  func testLegacyHideKeyOverrideDoesNotStealHideOrResetOtherShortcuts() throws {
+    let domain = "FolioHistoryKey." + UUID().uuidString
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let overrides = ["quick": Shortcut("h"), "history": Shortcut("y")]
+    defaults.set(try JSONEncoder().encode(overrides), forKey: "shortcuts")
+    let preferences = Preferences(defaults: defaults)
+    XCTAssertNil(preferences.action(for: Shortcut("h")))
+    XCTAssertEqual(preferences.shortcut(.quick), Shortcut("p"))
+    XCTAssertEqual(preferences.action(for: Shortcut("y")), .history)
+    XCTAssertNil(preferences.action(for: Shortcut("h", [.command, .shift])))
   }
 
   func testHistoryActionOpensTheComparisonForTheCurrentNote() async throws {

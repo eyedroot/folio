@@ -14,15 +14,18 @@ struct SearchPanel: View {
   @State private var excerpts = [String: NoteExcerpt]()
   /// The query the visible results belong to, which can lag behind the field.
   @State private var matched = ""
+  @State private var matchedQuery = ""
   @State private var contentHeight = 480.0
 
   private enum Result: Identifiable {
     case note(NoteSummary)
     case tag(TagMatch)
+    case type(FileTypeSearch.TypeCount)
     var id: String {
       switch self {
       case .note(let note): note.path
       case .tag(let tag): "#" + tag.name
+      case .type(let type): "." + type.name
       }
     }
   }
@@ -37,22 +40,35 @@ struct SearchPanel: View {
     if let error { return error }
     if pending { return L("Searching…") }
     if tagQuery != nil { return L("No matching tags.") }
+    if mode == .quick, let filter = FileTypeSearch.parse(query) {
+      if filter.term.isEmpty, FileTypeSearch.supportedExtensions.contains(filter.prefix) {
+        let suffix = "." + filter.prefix
+        return L("No \(suffix) files in this vault.")
+      }
+      return L("No matches")
+    }
     return mode == .recent ? L("Other notes you open appear here.") : L("No matching notes.")
   }
 
   private var prompt: String {
     switch mode {
-    case .quick: L("Search note titles or text · #tag")
+    case .quick: L("Search notes, #tags, or .types")
     case .recent: L("Search recently opened notes")
     case .vault: L("Search the entire vault")
     case .folders: ""
     }
   }
 
+  private var visibleRows: Int {
+    if case .type = results.first { return results.count }
+    return min(7, results.count)
+  }
+
   var body: some View {
+    let fileFilter = mode == .quick && FileTypeSearch.parse(query) != nil
     SearchFrame(
       query: $query, prompt: prompt, symbol: mode == .recent ? "clock" : "magnifyingglass",
-      title: (tagQuery != nil ? L("Tags") : mode.title)
+      title: (fileFilter ? L("File Types") : tagQuery != nil ? L("Tags") : mode.title)
         + (model.indexing ? (" " + L("· Indexing")) : ""), pending: pending,
       width: mode == .vault ? 720 : 540, onMove: move, onSubmit: submit, onCancel: cancel
     ) {
@@ -83,7 +99,7 @@ struct SearchPanel: View {
               }
           }.frame(
             maxHeight: mode == .vault
-              ? min(480, max(60, contentHeight)) : CGFloat(min(7, results.count)) * 43
+              ? min(480, max(60, contentHeight)) : CGFloat(visibleRows) * 43
           )
           .onChange(of: selected) { _, value in
             if results.indices.contains(value) { scroll.scrollTo(results[value].id) }
@@ -106,6 +122,24 @@ struct SearchPanel: View {
         Text(L("Notes: \(tag.count)")).font(.system(size: 12)).monospacedDigit()
           .foregroundStyle(.secondary)
       }.lineLimit(1).padding(.horizontal, 12).frame(height: 42)
+    case .type(let type):
+      let rowCount = CGFloat(max(1, results.count))
+      HStack(spacing: 10) {
+        Image(systemName: ("file." + type.name).documentSymbol).font(
+          .system(size: 13, weight: .medium)
+        )
+        .foregroundStyle(model.preferences.tint).frame(width: FormatBadge.width)
+        Text("." + type.name).font(.system(size: 14, weight: .medium))
+        Spacer()
+        Text(L("Files: \(type.count.formatted(.number.locale(Language.locale)))")).font(
+          .system(size: 12)
+        ).monospacedDigit()
+          .foregroundStyle(.secondary)
+      }.lineLimit(1).padding(.horizontal, 12)
+        .containerRelativeFrame(.vertical) { height, _ in
+          let available = (height - (rowCount - 1)) / rowCount
+          return min(42, max(32, available.rounded(.down)))
+        }
     }
   }
 
@@ -161,12 +195,37 @@ struct SearchPanel: View {
   }
 
   private func find() async {
+    let requestedQuery = query
     if let tagQuery {
       matched = tagQuery
       results = TagMatch.find(tagQuery, in: model.rows.tags).map(Result.tag)
       selected = 0
       error = nil
       pending = false
+      matchedQuery = requestedQuery
+      return
+    }
+    if mode == .quick, let filter = FileTypeSearch.parse(requestedQuery) {
+      pending = true
+      let notes = model.snapshot.notes
+      do {
+        let found = try await FileTypeSearch.find(filter, in: notes)
+        try Task.checkCancellation()
+        guard query == requestedQuery else { return }
+        switch found {
+        case .types(let types): results = types.map(Result.type)
+        case .notes(let notes): results = notes.map(Result.note)
+        }
+        matched = filter.term
+        matchedQuery = requestedQuery
+        selected = 0
+        error = nil
+        pending = false
+      } catch is CancellationError { return } catch {
+        self.error = message(for: error)
+        results = []
+        pending = false
+      }
       return
     }
     pending = true
@@ -200,8 +259,10 @@ struct SearchPanel: View {
         found = await Self.excerpts(for: matches, matching: needle, vault: vault)
       }
       try Task.checkCancellation()
+      guard query == requestedQuery else { return }
       excerpts = found
       matched = needle
+      matchedQuery = requestedQuery
       results = matches.map(Result.note)
       selected = 0
       error = nil
@@ -234,12 +295,16 @@ struct SearchPanel: View {
   }
 
   private func submit() {
-    guard !pending, results.indices.contains(selected) else { return }
+    guard !pending, matchedQuery == query, results.indices.contains(selected) else { return }
     let result = results[selected]
-    model.search = nil
     switch result {
-    case .note(let note): Task { await model.select(note.path) }
-    case .tag(let tag): model.selectTag(tag.name)
+    case .note(let note):
+      model.search = nil
+      Task { await model.select(note.path) }
+    case .tag(let tag):
+      model.search = nil
+      model.selectTag(tag.name)
+    case .type(let type): query = "." + type.name + " "
     }
   }
 
@@ -447,7 +512,17 @@ private struct SearchInput: NSViewRepresentable {
     field.delegate = context.coordinator
     return field
   }
-  func updateNSView(_ field: NSTextField, context: Context) { context.coordinator.parent = self }
+  func updateNSView(_ field: NSTextField, context: Context) {
+    context.coordinator.parent = self
+    if let editor = field.currentEditor() as? NSTextView {
+      if editor.string != query, !editor.hasMarkedText() {
+        editor.string = query
+        editor.setSelectedRange(NSRange(location: (query as NSString).length, length: 0))
+      }
+    } else if field.stringValue != query {
+      field.stringValue = query
+    }
+  }
 
   /// Takes the focus once it is in a window. Under load that can be later than the next turn of
   /// the main queue.

@@ -1,23 +1,49 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Icône de Folio"></p>
 <h1 align="center">Folio</h1>
-<p align="center">Notes, feuilles de calcul et pages web dans un seul dossier de fichiers ordinaires.<br>Une app native pour macOS, pensée d’abord pour Markdown.</p>
+<p align="center">Rédigez des notes Markdown et modifiez des classeurs Excel (<code>.xlsx</code>) dans une application native macOS.</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Télécharger Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.0">v0.1.0</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · Français · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
 ![Une note dans Folio avec une image, un encadré et une liste de pointage](../../Docs/Images/notes.png)
 
-Folio ouvre un dossier de votre Mac comme un coffre. Les notes sont des fichiers Markdown, les feuilles de calcul des fichiers Excel et les pages des fichiers HTML : toutes les autres apps peuvent donc continuer à les lire. Un coffre Obsidian existant ou un dossier iCloud Drive fonctionne tel quel.
+Ouvrez un dossier de votre Mac comme coffre Folio. Vos fichiers restent à leur emplacement, y compris les notes d’un coffre Obsidian ou d’iCloud Drive.
+
+## Classeurs Excel (`.xlsx`)
+
+Appuyez sur `⇧⌘N` pour créer un classeur ou ouvrez un fichier `.xlsx` depuis la même liste que vos notes. Dans ce budget trimestriel, la cellule `E8` additionne six catégories avec `=SUM(E2:E7)`. Modifier une dépense actualise le total et les pourcentages.
+
+![Q4 Budget.xlsx dans Folio avec la formule de E8 et le total calculé](../../Docs/Images/spreadsheet.png)
+
+[Télécharger le classeur d’exemple (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.0/Q4-Budget.xlsx)
+
+Dans les classeurs créés avec Folio, vous pouvez ajouter des feuilles, modifier la largeur des colonnes, mettre en forme les cellules et calculer des formules comme `SUM`, `AVERAGE` et `IF`. Les fichiers s’ouvrent aussi dans Excel et Numbers.
+
+Pour les classeurs enregistrés par d’autres applications, Folio conserve la mise en forme d’origine dans le fichier et limite les modifications aux valeurs des cellules. Il bloque les enregistrements risqués, notamment les modifications de classeurs contenant des formules partagées ou matricielles.
+
+## Fichiers pris en charge
+
+| Format | Extensions | Dans Folio |
+| --- | --- | --- |
+| Markdown | `.md` | Lisez et modifiez les notes visuellement ou en source Markdown. |
+| Excel | `.xlsx` | Créez et modifiez des classeurs avec formules et mise en forme. |
+| HTML | `.html`, `.htm` | Affichez les pages. Les scripts et l’accès au réseau sont désactivés par défaut. |
+| PDF | `.pdf` | Lisez, recherchez, zoomez et suivez des liens vers une page comme `[[Guide.pdf#page=2]]`. |
+| JSON | `.json` | Lisez avec coloration syntaxique et numéros de ligne. Alternez entre les vues source et indentée. |
+| CSV | `.csv` | Affichez les lignes et colonnes. Les formules restent du texte. |
+| Excel 97–2003 | `.xls` | Prévisualisez le classeur avec Coup d’œil de macOS. |
+
+Les notes Markdown s’ouvrent dans Folio. Dans [**Réglages → Ouverture des fichiers**](../../Docs/Images/file-opening.png), choisissez Folio ou l’app par défaut du Mac pour les 7 autres extensions. Seuls Markdown et XLSX peuvent être modifiés. Cliquez avec le bouton droit sur un fichier pour utiliser l’autre app une fois.
 
 ## Points forts
 
 | | |
 | --- | --- |
-| **Notes Markdown** | Modifiez en mode visuel ou dans la source. Les deux lisent et écrivent le même fichier `.md`. |
-| **Feuilles de calcul Excel** | Créez et modifiez de vrais classeurs `.xlsx` avec des formules et des formats. |
-| **Pages HTML** | Ouvrez des fichiers `.html` en pleine page à côté de vos notes. |
+| **Plusieurs coffres** | Gardez ouverts vos dossiers professionnels et personnels et passez de l’un à l’autre dans la barre latérale. |
+| **Tableaux dans les notes** | Faites glisser les lignes et les colonnes pour les réordonner. Fusionnez des cellules, alignez le texte et ajustez les remplissages, les couleurs des bordures et l’épaisseur des traits. |
 | **Artefacts Claude** | Enregistrez des artefacts dans le coffre. Folio les reconnaît et les signale par un badge `claude`. |
 | **Serveur MCP** | Laissez Claude Code, Codex, Cursor et d’autres agents travailler avec vos notes grâce à 24 outils. |
-| **Rapide et léger** | Environ 90 Mio de mémoire au repos, mesurés avec une version Release. |
+| [**Rechercher par type de fichier**](../../Docs/Images/file-types.png) | Appuyez sur `⌘P` et saisissez `.` pour voir toutes les extensions prises en charge. Saisissez `.xlsx` pour trouver les classeurs. |
 
 ## Artefacts Claude et pages HTML
 
@@ -26,12 +52,6 @@ Folio ouvre un dossier de votre Mac comme un coffre. Les notes sont des fichiers
 Demandez à Claude d’enregistrer un artefact dans Folio et il devient un fichier `.html` dans votre coffre. Folio lit les métadonnées du fichier, affiche un badge orange `claude` dans la liste des notes et ouvre l’artefact en pleine page. Vous pouvez créer un lien vers lui depuis une note avec `[[Sales Dashboard.html]]`.
 
 Les scripts et l’accès au réseau sont désactivés tant que vous ne les autorisez pas pour un fichier. Un ancien artefact que vous copiez vous-même peut ne pas avoir de métadonnées, et donc pas de badge.
-
-## Feuilles de calcul Excel
-
-![Un classeur de budget avec des formules](../../Docs/Images/spreadsheet.png)
-
-Appuyez sur `⇧⌘N` pour créer un classeur. C’est un vrai fichier Excel, qui s’ouvre aussi dans Numbers. Folio calcule les formules courantes comme `SUM`, `AVERAGE` et `IF`. Si un classeur comporte des parties qui ne peuvent pas être modifiées sans risque, Folio conserve l’original.
 
 ## Agents et MCP
 
@@ -54,7 +74,7 @@ Consultez le [guide des agents](../../Docs/Agents.md) (en coréen).
 - Les encadrés, les tableaux, les blocs de code et les diagrammes Mermaid apparaissent dans la note.
 - `⌘P` trouve les notes, `⌘L` trouve les dossiers et `⇧⌘F` recherche dans le texte du coffre.
 - Les `#tags` regroupent les notes. Commencez par `#` dans `⌘P` pour trouver un tag.
-- `⌘H` compare et restaure les versions précédentes.
+- `⇧⌘H` compare et restaure les versions précédentes.
 
 ![Recherche d’un tag](../../Docs/Images/tags.png)
 
@@ -63,6 +83,14 @@ Consultez le [guide des agents](../../Docs/Agents.md) (en coréen).
 - Folio vérifie de nouveau un fichier avant de l’enregistrer et n’écrase pas une modification faite par une autre app.
 - Les notes, l’index de recherche et l’historique restent sur votre Mac. Folio n’a ni compte ni service cloud.
 - L’interface est disponible en 29 langues et suit la langue de votre Mac.
+
+## Feuille de route
+
+Nous étudions les pistes suivantes. Aucune date de sortie n’est encore fixée.
+
+- **Agents d’IA dans Folio.** Demandez à un agent de retrouver des notes sur le même sujet ou de suggérer des modifications directement dans Folio.
+- **Application mobile.** Lisez et modifiez vos notes sur votre téléphone.
+- **Prise en charge de Windows.** Ouvrez votre coffre et modifiez vos notes dans Folio pour Windows.
 
 ## Téléchargement
 

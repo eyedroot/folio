@@ -52,6 +52,9 @@ struct LinkChoice: Identifiable {
 @MainActor @Observable
 final class Workspace {
   let preferences: Preferences
+  let successToast = SuccessToast()
+  @ObservationIgnored var trashFile: DocumentChanges.Trash = { vault, file in try vault.trash(file)
+  }
   let editor = EditorController()
   let support: URL
   let history: NoteHistory
@@ -59,10 +62,12 @@ final class Workspace {
   let updates: Updates
   @ObservationIgnored var pageOffset: CGFloat = 0
   @ObservationIgnored var carriedOffset: CGFloat?
+  @ObservationIgnored private var sourceFocusID: String?
   private(set) var session: NoteSession?
   private enum OtherDocument {
     case spreadsheet(SpreadsheetSession)
     case page(WebPage)
+    case preview(DocumentPreview)
   }
   /// Shown in place of the note in `session`. Only one can be open.
   private var otherDocument: OtherDocument?
@@ -70,12 +75,23 @@ final class Workspace {
     if case .spreadsheet(let sheet) = otherDocument { sheet } else { nil }
   }
   var page: WebPage? { if case .page(let page) = otherDocument { page } else { nil } }
+  var preview: DocumentPreview? {
+    if case .preview(let preview) = otherDocument { preview } else { nil }
+  }
+  var pdf: PDFReader? { preview?.pdf }
+  @ObservationIgnored var launchFile: (URL) -> Bool = { NSWorkspace.shared.open($0) }
   var showWorkbookName = false
   private(set) var browser: VaultBrowser?
   private(set) var snapshot = LibrarySnapshot()
   private(set) var rows = BrowserRows(snapshot: LibrarySnapshot(), filter: .all, pins: [])
+  var listSelection = NoteListSelection()
   private(set) var filter: FolderScope = .all
-  private(set) var state = VaultSettings()
+  private(set) var openVaults: [OpenVault] = []
+  private(set) var activeVault: OpenVault?
+  private(set) var state: VaultSettings {
+    get { activeVault?.settings ?? VaultSettings() }
+    set { activeVault?.settings = newValue }
+  }
   private(set) var switching = false
   private(set) var indexing = false
   private(set) var progress: String?
@@ -101,22 +117,23 @@ final class Workspace {
     didSet { if gallery == nil, oldValue != nil { releaseWhenIdle() } }
   }
   var newFolder = false
+  var fileAction: FileAction?
   var confirmDiscard = false
   var confirmForget = false
   @ObservationIgnored var openSettings: () -> Void = {}
   @ObservationIgnored weak var mainWindow: NSWindow?
-  @ObservationIgnored private var access: URL?
-  @ObservationIgnored private var watcher: VaultPresenter?
+  @ObservationIgnored private var changingPaths = false
+  @ObservationIgnored private var lastUpdate: Task<Void, Never>?
   @ObservationIgnored private var refreshTask: Task<Void, Never>?
   @ObservationIgnored private var releaseTask: Task<Void, Never>?
   @ObservationIgnored private var changeTask: Task<Void, Never>?
   @ObservationIgnored private var refreshRequested = false
-  @ObservationIgnored private var libraryKey = ""
   @ObservationIgnored private var landing = false
   /// While the user walks through the list, an opened spreadsheet leaves the arrow keys to it.
   @ObservationIgnored var browsingList = false
-  @ObservationIgnored private var listTarget: String?
+  @ObservationIgnored private var listTarget: (path: String, automatic: Bool)?
   @ObservationIgnored private var listTask: Task<Void, Never>?
+  var openingListItem: Bool { listTask != nil }
 
   init(
     preferences: Preferences,
@@ -130,22 +147,53 @@ final class Workspace {
   }
 
   var vault: Vault? { session?.vault }
-  var current: String? { spreadsheet?.path ?? page?.path ?? session?.path }
-  var name: String { vault?.root.lastPathComponent ?? "Folio" }
+  var current: String? { spreadsheet?.path ?? page?.path ?? preview?.path ?? session?.path }
+  var name: String { activeVault?.name ?? "Folio" }
   var recents: [NoteSummary] {
     state.recent.filter { $0 != current }.compactMap { rows.all[$0] }
   }
 
   func restore() async {
-    guard let data = preferences.defaults.data(forKey: "lastBookmark") else { return }
-    var stale = false
-    do {
-      let url = try URL(
-        resolvingBookmarkData: data, options: [.withoutUI, .withSecurityScope],
-        relativeTo: nil, bookmarkDataIsStale: &stale)
-      await connect(url)
-    } catch {
-      notice = L("The previous vault cannot be accessed. Choose the folder again.")
+    guard openVaults.isEmpty else { return }
+    let defaults = preferences.defaults
+    let last = defaults.data(forKey: "lastBookmark")
+    let bookmarks = defaults.array(forKey: "openBookmarks") as? [Data] ?? last.map { [$0] } ?? []
+    var selected: OpenVault?
+    for data in bookmarks {
+      do {
+        var stale = false
+        let url = try URL(
+          resolvingBookmarkData: data, options: [.withoutUI, .withSecurityScope],
+          relativeTo: nil, bookmarkDataIsStale: &stale)
+        let item = try OpenVault(url: url, history: history, defaults: defaults, isolated: isolated)
+        guard !openVaults.contains(where: { $0.id == item.id }) else { continue }
+        register(item)
+        if data == last { selected = item }
+      } catch {
+        notice = L("The previous vault cannot be accessed. Choose the folder again.")
+      }
+    }
+    guard let item = selected ?? openVaults.first else { return }
+    await activate(item)
+    for other in openVaults where other !== activeVault { other.refreshFolders() }
+  }
+
+  private func register(_ item: OpenVault) {
+    openVaults.append(item)
+    item.watch { [weak self, weak item] in
+      guard let self, let item, self.openVaults.contains(where: { $0 === item }) else { return }
+      if self.activeVault === item { self.scheduleRefresh() } else { item.refreshFolders() }
+    }
+  }
+
+  private func rememberOpenVaults() {
+    guard !isolated else { return }
+    let defaults = preferences.defaults
+    let bookmarks = openVaults.compactMap(\.bookmark)
+    defaults.set(activeVault?.bookmark, forKey: "lastBookmark")
+    defaults.set(openVaults.count > 1 ? bookmarks : nil, forKey: "openBookmarks")
+    if let activeVault, activeVault.bookmark == nil {
+      notice = L("The vault is open, but you will have to choose it again next time.")
     }
   }
 
@@ -180,6 +228,7 @@ final class Workspace {
     await connect(url)
     guard vault?.root.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() else { return }
     await newNote()
+    showSuccess(L("Vault created"))
   }
 
   func chooseFile() {
@@ -187,30 +236,46 @@ final class Workspace {
       do {
         guard let url = try await filePicker.choose(.note, directory: vault?.root) else { return }
         let file = url.resolvingSymlinksInPath()
-        if let root = vault?.root.path, file.path.hasPrefix(root + "/") {
-          await select(String(file.path.dropFirst(root.count + 1)))
+        if let item = openVaults.filter({ file.path.hasPrefix($0.vault.root.path + "/") })
+          .max(by: { $0.vault.root.path.count < $1.vault.root.path.count })
+        {
+          await activate(item)
+          guard activeVault === item, !showComparison else { return }
+          await select(String(file.path.dropFirst(item.vault.root.path.count + 1)))
           return
         }
-        let alert = NSAlert()
-        alert.messageText = L("Open the folder with this file as a vault?")
-        alert.informativeText = L(
-          "The list shows the Markdown notes, Excel workbooks and HTML files in this folder.")
-        alert.addButton(withTitle: L("Choose Folder"))
-        alert.addButton(withTitle: L("Cancel"))
-        guard let mainWindow, mainWindow.attachedSheet == nil,
-          await alert.beginSheetModal(for: mainWindow) == .alertFirstButtonReturn,
-          let root = try await filePicker.choose(
-            .parentFolder, directory: file.deletingLastPathComponent())
-        else { return }
-        let prefix = root.resolvingSymlinksInPath().path + "/"
-        guard file.path.hasPrefix(prefix) else {
-          notice = L("Choose a folder that contains the file.")
-          return
-        }
-        await connect(root, preferred: String(file.path.dropFirst(prefix.count)))
+        await chooseContainingVault(for: file)
       } catch {
         notice = L("The note cannot be opened. Choose the file or folder again.")
       }
+    }
+  }
+
+  func chooseContainingVault(for url: URL) async {
+    let file = url.resolvingSymlinksInPath()
+    do {
+      let alert = NSAlert()
+      alert.messageText = L("Open the folder with this file as a vault?")
+      alert.informativeText = L("Folio lists notes and supported documents in this folder.")
+      alert.addButton(withTitle: L("Choose Folder"))
+      alert.addButton(withTitle: L("Cancel"))
+      guard let mainWindow, mainWindow.attachedSheet == nil,
+        await alert.beginSheetModal(for: mainWindow) == .alertFirstButtonReturn,
+        let root = try await filePicker.choose(
+          .parentFolder, directory: file.deletingLastPathComponent())
+      else { return }
+      let prefix = root.resolvingSymlinksInPath().path + "/"
+      guard file.path.hasPrefix(prefix) else {
+        notice = L("Choose a folder that contains the file.")
+        return
+      }
+      await connect(root)
+      guard vault?.root.resolvingSymlinksInPath().path == root.resolvingSymlinksInPath().path,
+        !showComparison
+      else { return }
+      await select(String(file.path.dropFirst(prefix.count)))
+    } catch {
+      notice = L("The note cannot be opened. Choose the file or folder again.")
     }
   }
 
@@ -229,7 +294,7 @@ final class Workspace {
   }
 
   func showHistory() async {
-    guard !switching, page == nil, let session, let path = current else { return }
+    guard !switching, page == nil, preview == nil, let session, let path = current else { return }
     let id = spreadsheet?.id ?? session.documentID
     guard await flush(), self.session === session, current == path,
       (spreadsheet?.id ?? session.documentID) == id, !switching
@@ -246,94 +311,126 @@ final class Workspace {
     defer { switching = false }
     if let spreadsheet {
       try await spreadsheet.restore(entry, from: history)
-      return
+    } else {
+      try await session.restore(entry, from: history)
+      guard self.session === session else { return }
+      readingSnapshot = nil
+      readingHeader = nil
+      setMode(.reading)
     }
-    try await session.restore(entry, from: history)
-    guard self.session === session else { return }
-    readingSnapshot = nil
-    readingHeader = nil
-    setMode(.reading)
+    showSuccess(L("Revision restored"), symbol: "clock.arrow.circlepath")
   }
 
   func connect(_ url: URL, preferred: String? = nil) async {
     guard !switching else { return }
+    do {
+      let item = try OpenVault(
+        url: url, history: history, defaults: preferences.defaults, isolated: isolated)
+      let existing = openVaults.first { $0.id == item.id }
+      await activate(existing ?? item, preferred: preferred)
+    } catch { notice = message(for: error) }
+  }
+
+  func selectVault(_ item: OpenVault, folder: String? = nil) async {
+    guard openVaults.contains(where: { $0 === item }) else { return }
+    await activate(item, folder: folder)
+  }
+
+  private func activate(_ item: OpenVault, preferred: String? = nil, folder: String? = nil) async {
+    guard !switching else { return }
+    if activeVault === item {
+      if let preferred {
+        await select(preferred)
+      } else if let folder {
+        await selectScope(.folder(folder))
+      }
+      return
+    }
     switching = true
     defer { switching = false }
-    guard await flush() else { return }
-    let scoped = url.startAccessingSecurityScopedResource()
+    let root = item.vault
     do {
-      let root = try Vault(root: url, history: history)
-      guard root.root.path != "/", root.root != FileManager.default.homeDirectoryForCurrentUser
-      else {
-        throw VaultError.invalidPath
+      guard FileManager.default.isReadableFile(atPath: root.root.path) else {
+        throw VaultError.notFound
       }
       let next = NoteSession(vault: root, recoveryDirectory: support.appending(path: "Recovery"))
       let recovered = try await next.recoverIfNeeded()
-      tearDown()
-      if scoped { access = url }
+      guard await flush() else { return }
+      if indexing || changeTask != nil { activeVault?.refreshFolders() }
+      await lastUpdate?.value
+      detachEditor()
+      if !openVaults.contains(where: { $0 === item }) {
+        register(item)
+        if openVaults.count == 2 { preferences.showFolders = true }
+      }
+      item.cancelScan()
+      item.isExpanded = true
+      activeVault = item
       let cache =
         isolated
-        ? support.appending(path: "Index/\(root.identifier)") : NoteIndex.directory(for: root)
+        ? support.appending(path: "Index/\(item.id)") : NoteIndex.directory(for: root)
       let index = VaultBrowser(vault: root, cache: cache)
       browser = index
       session = next
-      libraryKey = "vault." + root.identifier
-      state =
-        preferences.defaults.data(forKey: libraryKey).flatMap {
-          try? JSONDecoder().decode(VaultSettings.self, from: $0)
-        } ?? VaultSettings()
       if let preferred {
         state.lastNote = preferred
         state.currentFolder = nil
+      } else if let folder {
+        state.currentFolder = folder
       }
       filter = state.currentFolder.map(FolderScope.folder) ?? .all
       revealAncestors(of: filter.path)
-      next.didSave = { [weak self] doc in self?.saved(doc) }
-      if !isolated {
-        do {
-          let data = try url.bookmarkData(
-            options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil)
-          preferences.defaults.set(data, forKey: "lastBookmark")
-        } catch {
-          preferences.defaults.removeObject(forKey: "lastBookmark")
-          notice = L("The vault is open, but you will have to choose it again next time.")
-        }
+      if folder != nil { persist() }
+      next.didSave = { [weak self, weak next] doc in
+        guard let self, self.session === next else { return }
+        self.saved(doc)
       }
-      let presenter = VaultPresenter(root: root.root) { [weak self] in
-        Task { @MainActor in self?.scheduleRefresh() }
-      }
-      watcher = presenter
-      NSFileCoordinator.addFilePresenter(presenter)
+      rememberOpenVaults()
       landing = !recovered
       if recovered {
         setMode(.source)
         showComparison = true
       }
       if state.lastNote?.isOtherDocumentPath != true, let cached = try? await index.cached(),
-        !cached.isEmpty
+        !cached.isEmpty, browser === index
       {
         apply(
           LibrarySnapshot(
             notes: cached, folders: Array(Set(cached.map(\.folder).filter { !$0.isEmpty })).sorted()
-          ))
+          ), partial: true)
       }
-      refresh()
-    } catch {
-      if scoped { url.stopAccessingSecurityScopedResource() }
-      notice = message(for: error)
+      if browser === index { refresh() }
+    } catch { notice = message(for: error) }
+  }
+
+  func closeVault(_ item: OpenVault) async {
+    guard !switching else { return }
+    if item === activeVault {
+      await disconnect()
+    } else {
+      item.close()
+      openVaults.removeAll { $0 === item }
+      rememberOpenVaults()
     }
   }
 
   func disconnect(forget: Bool = false) async {
-    guard !switching, let browser else { return }
-    switching = true
-    defer { switching = false }
-    guard await flush() else { return }
-    let key = libraryKey
-    tearDown()
-    preferences.defaults.removeObject(forKey: "lastBookmark")
+    guard !switching, let browser, let closing = activeVault else { return }
+    if let next = openVaults.first(where: { $0 !== closing }) {
+      await activate(next)
+      guard activeVault === next else { return }
+    } else {
+      switching = true
+      defer { switching = false }
+      guard await flush() else { return }
+      await lastUpdate?.value
+      detachEditor()
+    }
+    closing.close()
+    openVaults.removeAll { $0 === closing }
+    rememberOpenVaults()
     if forget {
-      preferences.defaults.removeObject(forKey: key)
+      preferences.defaults.removeObject(forKey: closing.settingsKey)
       do { try await browser.removeCache() } catch {
         notice = L("Could not erase the search index.") + " " + message(for: error)
       }
@@ -341,26 +438,47 @@ final class Workspace {
   }
 
   func tearDown() {
+    detachEditor()
+    for item in openVaults { item.close() }
+    openVaults = []
+  }
+
+  private func detachEditor() {
+    listSelection = NoteListSelection()
     filePicker.cancel()
     historyRequest = nil
     otherDocument = nil
     showWorkbookName = false
     MermaidRenderer.shared.clear()
-    if let watcher { NSFileCoordinator.removeFilePresenter(watcher) }
-    watcher = nil
+    listTarget = nil
+    listTask?.cancel()
+    listTask = nil
+    search = nil
+    gallery = nil
+    linkChoice = nil
+    readOnlyPreview = nil
+    showLinks = false
+    showComparison = false
+    confirmForget = false
+    confirmDiscard = false
+    newFolder = false
+    fileAction = nil
+    successToast.clear()
+    carriedOffset = nil
+    pageOffset = 0
     releaseTask?.cancel()
     changeTask?.cancel()
+    changeTask = nil
     refreshTask?.cancel()
+    lastUpdate = nil
     refreshRequested = false
     indexing = false
     progress = nil
     session?.waitForRecovery()
     session = nil
     browser = nil
-    access?.stopAccessingSecurityScopedResource()
-    access = nil
+    activeVault = nil
     filter = .all
-    state = VaultSettings()
     focusMode = false
     mode = .reading
     readingSnapshot = nil
@@ -377,12 +495,13 @@ final class Workspace {
     changeTask?.cancel()
     changeTask = Task { [weak self] in
       do { try await Task.sleep(for: .milliseconds(450)) } catch { return }
+      self?.changeTask = nil
       self?.refresh()
     }
   }
 
   func refresh() {
-    guard let browser else { return }
+    guard !changingPaths, let browser else { return }
     if indexing {
       refreshRequested = true
       return
@@ -404,7 +523,7 @@ final class Workspace {
             if let first, self.snapshot.notes.isEmpty,
               self.state.lastNote?.isOtherDocumentPath != true
             {
-              self.apply(LibrarySnapshot(notes: first))
+              self.apply(LibrarySnapshot(notes: first), partial: true)
             }
           }
         }
@@ -415,6 +534,11 @@ final class Workspace {
           await spreadsheet.reloadIfNeeded(modified: file.modified)
         }
         if let page, let file = rows.all[page.path] { page.update(modified: file.modified) }
+        if let preview, let previous = preview.modified, let file = rows.all[preview.path],
+          previous != file.modified, !file.downloadRequired, !switching
+        {
+          await reloadPreview(preview)
+        }
       } catch is CancellationError { return } catch {
         if self.browser === browser { notice = message(for: error) }
       }
@@ -440,29 +564,60 @@ final class Workspace {
     }
   }
 
-  private func apply(_ library: LibrarySnapshot) {
+  private func apply(_ library: LibrarySnapshot, partial: Bool = false) {
     snapshot = library
     releaseWhenIdle()
     makeRows()
+    if !partial {
+      activeVault?.folders = library.folders
+      activeVault?.folderCounts = rows.folderCounts
+    }
     guard landing, !library.notes.isEmpty, otherDocument == nil, session?.isOpen == false else {
       return
     }
-    let path =
-      state.lastNote.flatMap { rows.all[$0]?.path } ?? rows.sections.first?.notes.first?.path
-    guard let path else { return }
-    landing = false
-    Task { await select(path, auto: true) }
+    let last = state.lastNote.flatMap { shows($0) ? rows.all[$0]?.path : nil }
+    if partial, state.lastNote != nil, last == nil { return }
+    guard let path = last ?? rows.sections.first?.notes.first?.path else { return }
+    Task { [weak self, weak session] in
+      guard let self, let session, self.session === session, self.landing else { return }
+      await self.select(path, auto: true)
+    }
   }
 
   func setLibraryOptions(_ options: LibraryOptions) {
+    if state.options(for: filter).layout != options.layout { listSelection = NoteListSelection() }
     state.setOptions(options, for: filter)
     persist()
     makeRows()
   }
 
-  func toggleFolderExpansion(_ path: String) {
-    if state.expandedFolders.remove(path) == nil { state.expandedFolders.insert(path) }
+  func toggleFolderExpansion(_ path: String, in item: OpenVault? = nil) {
+    guard let target = item ?? activeVault else { return }
+    if target.settings.expandedFolders.remove(path) == nil {
+      target.settings.expandedFolders.insert(path)
+    }
+    target.persist(in: preferences.defaults)
+  }
+
+  func toggleTags() {
+    state.tagsExpanded.toggle()
     persist()
+  }
+
+  var folderTreeRows: [FolderTreeRow] {
+    let multiple = openVaults.count > 1
+    return openVaults.flatMap { item in
+      let folders = item === activeVault ? snapshot.folders : item.folders
+      var result: [FolderTreeRow] = []
+      if multiple {
+        result.append(
+          FolderTreeRow(path: "", depth: 0, hasChildren: !folders.isEmpty, vaultID: item.id))
+        guard item.isExpanded else { return result }
+      }
+      result += visibleFolderRows(
+        folders, expanded: item.settings.expandedFolders, vaultID: item.id, depth: multiple ? 1 : 0)
+      return result
+    }
   }
 
   private func revealAncestors(of path: String) {
@@ -476,16 +631,27 @@ final class Workspace {
   private func makeRows() {
     rows = BrowserRows(
       snapshot: snapshot, filter: filter, pins: state.pins, options: state.options(for: filter))
+    if listSelection.paths != nil {
+      let visible = rows
+      let scope = filter
+      let pins = state.pins
+      listSelection.retainVisible { path in
+        guard let note = visible.all[path] else { return false }
+        return scope.contains(path, note: note, pins: pins)
+      }
+    }
   }
   private func persist() {
-    preferences.defaults.set(try? JSONEncoder().encode(state), forKey: libraryKey)
+    activeVault?.persist(in: preferences.defaults)
   }
 
   private func saved(_ document: VaultDocument) {
     guard let browser else { return }
     state.visit(document.path)
     persist()
-    Task {
+    let previous = lastUpdate
+    lastUpdate = Task {
+      await previous?.value
       do {
         let updated = try await browser.update(document)
         guard self.browser === browser else { return }
@@ -496,16 +662,25 @@ final class Workspace {
 
   /// What `togglePin` does to the file now.
   func pinTitle(_ path: String) -> String {
-    state.pins.contains(path)
-      ? L("Unpin")
-      : path.isWorkbookPath
-        ? L("Pin Spreadsheet") : path.isWebPagePath ? L("Pin Web Page") : L("Pin Note")
+    if state.pins.contains(path) { return L("Unpin") }
+    switch path.vaultFileKind {
+    case .workbook: return L("Pin Spreadsheet")
+    case .webPage: return L("Pin Web Page")
+    case .pdf: return L("Pin PDF")
+    case .markdown: return L("Pin Note")
+    default: return L("Pin File")
+    }
   }
 
-  func togglePin(_ path: String) {
+  func togglePin(_ path: String, announces: Bool = true) {
     if state.pins.remove(path) == nil { state.pins.insert(path) }
     persist()
     makeRows()
+    if announces {
+      let pinned = state.pins.contains(path)
+      showSuccess(
+        pinned ? L("Item pinned") : L("Item unpinned"), symbol: pinned ? "pin.fill" : "pin.slash")
+    }
   }
 
   func selectScope(_ scope: FolderScope) async {
@@ -514,15 +689,17 @@ final class Workspace {
     let ready = await flush()
     switching = false
     guard ready else { return }
+    listSelection = NoteListSelection()
     landing = false
     filter = scope
+    if !scope.path.isEmpty { activeVault?.isExpanded = true }
     revealAncestors(of: scope.path)
     state.currentFolder = scope.path.isEmpty ? nil : scope.path
     persist()
     makeRows()
     if let current, shows(current) { return }
     if let path = rows.sections.first?.notes.first?.path {
-      await select(path)
+      await select(path, auto: true)
     } else {
       otherDocument = nil
       session?.close()
@@ -554,40 +731,65 @@ final class Workspace {
     }
   }
 
-  func selectFromList(_ path: String) {
+  func selectFromList(_ path: String, automatic: Bool = false) {
     mainWindow?.makeFirstResponder(nil)
-    listTarget = path
+    listSelection = NoteListSelection()
+    listTarget = (path, automatic)
     guard listTask == nil else { return }
     // A key held down asks for rows faster than they open, so only the latest one counts.
     listTask = Task {
       while let target = listTarget {
         listTarget = nil
         browsingList = true
-        await select(target)
+        await select(target.path, auto: target.automatic)
         browsingList = false
       }
       listTask = nil
     }
   }
 
-  func moveListSelection(_ delta: Int) {
-    let paths = visibleSections.flatMap { $0.notes.map(\.path) }
+  func moveListSelection(_ delta: Int, extending: Bool = false) {
+    let paths = listOrder
     guard !paths.isEmpty else { return }
-    guard let from = listTarget ?? current, let index = paths.firstIndex(of: from) else {
-      selectFromList(delta > 0 ? paths[0] : paths[paths.count - 1])
+    guard let from = listTarget?.path ?? listCursor, let index = paths.firstIndex(of: from) else {
+      selectFromList(delta > 0 ? paths[0] : paths[paths.count - 1], automatic: true)
       return
     }
     let next = min(paths.count - 1, max(0, index + delta))
-    if next != index { selectFromList(paths[next]) }
+    if extending {
+      clickInList(paths[next], modifiers: .shift)
+    } else if next != index || listSelection.paths != nil {
+      selectFromList(paths[next], automatic: true)
+    }
   }
 
-  func select(_ path: String, fragment: String? = nil, auto: Bool = false) async {
+  func select(
+    _ path: String, fragment: String? = nil, auto: Bool = false,
+    opening: FileOpening = .preference, source: String? = nil
+  ) async {
     guard !switching, let session else { return }
+    listSelection = NoteListSelection()
     landing = false
     search = nil
     switching = true
     defer { switching = false }
     guard await flush() else { return }
+    if opening == .defaultApp || (opening == .preference && preferences.opensExternally(path)) {
+      if auto {
+        showPreview(.external, path: path, source: nil)
+      } else {
+        await openInDefaultApp(path, session: session)
+      }
+      return
+    }
+    if let kind = path.vaultFileKind, [.pdf, .json, .csv, .xls].contains(kind) {
+      if let pdf, current == path, opening == .preference {
+        if let number = PDFReader.page(in: fragment) { pdf.go(to: number) }
+        return
+      }
+      await openPreview(path, fragment: fragment, session: session, source: source, auto: auto)
+      return
+    }
     if path.isWorkbookPath {
       if spreadsheet?.path == path { return }
       do {
@@ -596,13 +798,7 @@ final class Workspace {
         workbook.focusesOnOpen = !browsingList
         showWorkbook(workbook)
       } catch VaultError.downloadRequired {
-        if !auto {
-          do {
-            try session.vault.requestDownload(path)
-            notice = L(
-              "iCloud Drive is downloading the document. Choose it again when that is done.")
-          } catch { notice = message(for: error) }
-        }
+        if !auto { requestDownload(path, in: session.vault) }
       } catch { notice = message(for: error) }
       return
     }
@@ -610,7 +806,7 @@ final class Workspace {
       if page?.path != path { await openPage(path, vault: session.vault, auto: auto) }
       return
     }
-    if current != path || session.issue != nil {
+    if current != path || preview != nil || session.issue != nil {
       let vault = session.vault
       do {
         let mode = fragment == nil ? preferences.defaultMode : .reading
@@ -643,11 +839,7 @@ final class Workspace {
         } catch { notice = message(for: error) }
         return
       } catch VaultError.downloadRequired {
-        if auto { return }
-        do {
-          try vault.requestDownload(path)
-          notice = L("iCloud Drive is downloading the document. Choose it again when that is done.")
-        } catch { notice = message(for: error) }
+        if !auto { requestDownload(path, in: vault) }
         return
       } catch {
         if !auto { notice = message(for: error) }
@@ -657,6 +849,90 @@ final class Workspace {
     if let fragment {
       setMode(.reading)
       self.fragment = fragment
+    }
+  }
+
+  private func openInDefaultApp(_ path: String, session: NoteSession) async {
+    do {
+      let url = try await Task.detached(priority: .userInitiated) { [vault = session.vault] in
+        try vault.documentURL(path)
+      }.value
+      guard self.session === session, !Task.isCancelled else { return }
+      if !launchFile(url) { notice = L("Could not open the file in the default app.") }
+    } catch VaultError.downloadRequired {
+      requestDownload(path, in: session.vault)
+    } catch { notice = message(for: error) }
+  }
+
+  private func requestDownload(_ path: String, in vault: Vault) {
+    do {
+      try vault.requestDownload(path)
+      notice = L("iCloud Drive is downloading the document. Choose it again when that is done.")
+    } catch { notice = message(for: error) }
+  }
+
+  private func openPreview(
+    _ path: String, fragment: String?, session: NoteSession, source: String?, auto: Bool
+  ) async {
+    do {
+      let content = try await DocumentPreview.load(
+        path: path, vault: session.vault, fragment: fragment)
+      guard self.session === session, !Task.isCancelled else { return }
+      showPreview(content, path: path, source: source)
+    } catch VaultError.downloadRequired {
+      if !auto { requestDownload(path, in: session.vault) }
+    } catch is CancellationError {
+      return
+    } catch {
+      if !auto {
+        notice =
+          (error as? CocoaError)?.code == .fileReadCorruptFile && path.isPDFPath
+          ? L("Could not open the PDF.") : message(for: error)
+      }
+    }
+  }
+
+  private func showPreview(_ content: DocumentPreview.Content, path: String, source: String?) {
+    let back = source == path ? nil : source
+    let offset =
+      preview?.path == path
+      ? preview?.sourceOffset
+      : back != nil && back == session?.path && reading ? pageOffset : nil
+    session?.close()
+    setMode(.reading)
+    readingSnapshot = nil
+    readingHeader = nil
+    otherDocument = .preview(
+      DocumentPreview(
+        path: path, content: content, source: back, sourceOffset: offset,
+        modified: rows.all[path]?.modified))
+    if rows.all[path] != nil, !shows(path) {
+      filter = .all
+      state.currentFolder = nil
+      makeRows()
+    }
+    state.visit(path)
+    persist()
+    releaseWhenIdle()
+  }
+
+  func returnFromPreview(_ item: DocumentPreview) async {
+    guard preview?.id == item.id, let path = item.source else { return }
+    await select(path, opening: .folio)
+    if current == path, reading, let offset = item.sourceOffset { carriedOffset = offset }
+  }
+
+  private func reloadPreview(_ item: DocumentPreview) async {
+    guard let vault, preview?.id == item.id, !switching else { return }
+    if case .external = item.content { return }
+    let fragment = item.pdf.map { "page=\($0.pageNumber)" }
+    do {
+      let content = try await DocumentPreview.load(
+        path: item.path, vault: vault, fragment: fragment)
+      guard preview?.id == item.id, !switching, !Task.isCancelled else { return }
+      showPreview(content, path: item.path, source: item.source)
+    } catch {
+      if preview?.id == item.id, !Task.isCancelled { notice = message(for: error) }
     }
   }
 
@@ -679,11 +955,7 @@ final class Workspace {
       persist()
       releaseWhenIdle()
     } catch VaultError.downloadRequired {
-      if auto { return }
-      do {
-        try vault.requestDownload(path)
-        notice = L("iCloud Drive is downloading the document. Choose it again when that is done.")
-      } catch { notice = message(for: error) }
+      if !auto { requestDownload(path, in: vault) }
     } catch { if !auto { notice = message(for: error) } }
   }
 
@@ -703,6 +975,7 @@ final class Workspace {
     switching = true
     defer { switching = false }
     guard await flush() else { return }
+    listSelection = NoteListSelection()
     landing = false
     if filter.path.isEmpty, filter != .all {
       filter = .all
@@ -734,10 +1007,12 @@ final class Workspace {
       guard self.session === session else { return }
       showWorkbook(sheet)
       refresh()
+      showSuccess(L("Spreadsheet created"), symbol: "tablecells")
     } catch { notice = message(for: error) }
   }
 
   private func showWorkbook(_ sheet: SpreadsheetSession) {
+    listSelection = NoteListSelection()
     landing = false
     session?.close()
     setMode(.reading)
@@ -767,7 +1042,311 @@ final class Workspace {
         : SpreadsheetSession.open(vault: spreadsheet.vault, path: spreadsheet.path))
       guard self.spreadsheet === spreadsheet else { return }
       showWorkbook(recovered)
+      if asCopy { showSuccess(L("Copy saved")) }
       refresh()
+    } catch { notice = message(for: error) }
+  }
+
+  func changeTitle(of note: NoteSummary, to title: String, in item: OpenVault) async {
+    let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !switching, activeVault === item, !note.path.isOtherDocumentPath, title != note.title,
+      let session
+    else { return }
+    guard !title.isEmpty else {
+      notice = L("Enter a valid name.")
+      return
+    }
+    switching = true
+    defer { switching = false }
+    guard await flush(), self.session === session else { return }
+    do {
+      let updated = try await Task.detached(priority: .userInitiated) { [vault = item.vault] in
+        let lock = try vault.acquireEditLock(note.path)
+        return try withExtendedLifetime(lock) {
+          let original = try vault.read(note.path)
+          guard NoteMetadata(text: original.text, path: note.path).title == note.title else {
+            throw VaultError.conflict
+          }
+          let body = try NoteTitle.replacing(in: original.text, with: title)
+          return try vault.save(note.path, text: body, expectedVersion: original.version)
+        }
+      }.value
+      guard self.session === session else { return }
+      if current == note.path {
+        session.open(updated)
+        readingHeader = nil
+        readingSnapshot = nil
+        setMode(mode, takesFocus: false)
+      }
+      refresh()
+      showSuccess(L("Title changed"))
+    } catch VaultError.invalidPath {
+      notice = L("The title cannot be changed safely. Edit the heading in the note.")
+    } catch { notice = message(for: error) }
+  }
+
+  private func pauseScanningForFileChange() async {
+    session?.waitForRecovery()
+    changingPaths = true
+    refreshRequested = false
+    refreshTask?.cancel()
+    await refreshTask?.value
+    await lastUpdate?.value
+    indexing = false
+    progress = nil
+  }
+
+  func changeDocuments(
+    _ files: [NoteSummary], in item: OpenVault, movingTo folder: String?
+  ) async {
+    guard item === activeVault, !files.isEmpty, !switching,
+      Set(files.map(\.path)).count == files.count,
+      files.allSatisfy({ rows.all[$0.path] != nil })
+    else { return }
+    if let folder, !folder.isEmpty, !snapshot.folders.contains(folder) { return }
+    for other in openVaults where other !== item {
+      let nested = other.vault.root.path + "/"
+      guard nested.hasPrefix(item.vault.root.path + "/") else { continue }
+      if files.contains(where: { item.vault.root.appending(path: $0.path).path.hasPrefix(nested) })
+        || folder.map({ (item.vault.root.appending(path: $0).path + "/").hasPrefix(nested) })
+          == true
+      {
+        notice = message(for: VaultError.locked)
+        return
+      }
+    }
+    await runDocumentChange(files, in: item, movingTo: folder, undo: nil)
+  }
+
+  func undoMove(in item: OpenVault, id: UUID? = nil) async {
+    guard !switching, let entry = item.latestUndo, id == nil || id == entry.id else { return }
+    switch entry.action {
+    case .relocation(let move):
+      await relocate(in: item, source: move.destination, destination: move.source, undo: move)
+    case .documents(let batch):
+      guard item === activeVault else { return }
+      await runDocumentChange([], in: item, movingTo: nil, undo: batch)
+    }
+  }
+
+  private func runDocumentChange(
+    _ files: [NoteSummary], in item: OpenVault, movingTo folder: String?, undo: DocumentUndo?
+  ) async {
+    guard let browser else { return }
+    switching = true
+    defer {
+      switching = false
+      changingPaths = false
+    }
+    guard await flush() else { return }
+    await pauseScanningForFileChange()
+    let original = current
+    let oldMode = mode
+    let order = listOrder
+    let previous = item.settings
+    let result: DocumentChanges
+    if let undo {
+      result = await DocumentChanges.undo(undo.changes, in: item.vault)
+    } else {
+      let modified = spreadsheet?.modified ?? (session?.isOpen == true ? session?.modified : nil)
+      result = await DocumentChanges.perform(
+        files, in: item.vault, to: folder, current: original, modified: modified, trash: trashFile)
+    }
+    guard activeVault === item else { return }
+    let changed = result.completed
+    let originals = Set(changed.map(\.original))
+    if let error = result.error {
+      let failedCount = (undo?.changes.count ?? files.count) - changed.count
+      notice = [
+        failedCount > 1 ? L("Files not changed: \(failedCount)") : nil,
+        result.failedPath, message(for: error),
+      ].compactMap { $0 }.joined(separator: "\n")
+    }
+    guard !changed.isEmpty else {
+      changingPaths = false
+      refresh()
+      return
+    }
+    landing = false
+    let removedPaths = undo == nil ? originals : Set(changed.compactMap(\.destination))
+    let openedItemChanged = original.map(removedPaths.contains) == true
+    let restorePrevious = undo.flatMap { saved in
+      saved.previous.flatMap { originals.contains($0) && current == saved.after ? $0 : nil }
+    }
+    if openedItemChanged {
+      otherDocument = nil
+      session?.close()
+      setMode(.reading)
+      readingHeader = nil
+      readingSnapshot = nil
+    }
+    if var undo {
+      item.finishUndo()
+      undo.changes.removeAll { originals.contains($0.original) }
+      if !undo.changes.isEmpty { item.recordUndo(.documents(undo)) }
+    }
+    item.settings.applyDocumentChanges(changed, restoring: undo?.settings)
+    item.persist(in: preferences.defaults)
+    let selectedBefore = listSelection.paths
+    do {
+      let next = try await browser.refresh { _, _, _ in }
+      guard self.browser === browser else { return }
+      apply(next)
+    } catch {
+      snapshot.notes.removeAll { removedPaths.contains($0.path) }
+      snapshot.otherFiles.removeAll { removedPaths.contains($0.path) }
+      makeRows()
+      notice = message(for: error)
+    }
+    if openedItemChanged || restorePrevious != nil {
+      let related = changed.first {
+        undo == nil ? $0.original == original : $0.destination == original
+      }
+      let relocated = restorePrevious ?? (undo == nil ? related?.destination : related?.original)
+      let nextOrder = listOrder
+      let visible = Set(nextOrder)
+      let index = original.flatMap { order.firstIndex(of: $0) } ?? 0
+      let neighbor =
+        order.dropFirst(index).first(where: visible.contains) ?? order.prefix(index).last(
+          where: visible.contains) ?? nextOrder.first
+      let target = relocated.flatMap { visible.contains($0) ? $0 : nil } ?? neighbor
+      if let target {
+        switching = false
+        await select(target, auto: true, opening: target == relocated ? .folio : .preference)
+        switching = true
+        if target == relocated, session?.isOpen == true {
+          setMode(undo?.previousMode ?? oldMode, takesFocus: false)
+        }
+      } else {
+        listSelection = NoteListSelection()
+      }
+    }
+    if let undo {
+      if undo.changes.count > 1, restorePrevious != nil || openedItemChanged {
+        listSelection.selectAll(listOrder.filter(originals.contains), current: current)
+      }
+      showSuccess(
+        undo.isTrash ? L("Restored: \(changed.count)") : L("Move undone"),
+        symbol: "arrow.uturn.backward")
+    } else {
+      let batch = DocumentUndo(
+        changes: changed, settings: previous, previous: original,
+        previousMode: oldMode, after: current)
+      let undoID = item.recordUndo(.documents(batch))
+      if let selection = selectedBefore, !selection.isDisjoint(with: originals) {
+        let remaining = selection.subtracting(originals).union(changed.compactMap(\.destination))
+        let visible = listOrder.filter(remaining.contains)
+        if visible.count > 1 {
+          listSelection.selectAll(visible, current: current)
+        } else if visible.isEmpty {
+          listSelection = NoteListSelection()
+        }
+      }
+      let count = changed.count.formatted(.number.locale(Language.locale))
+      let text: String
+      if let folder {
+        let target = folder.isEmpty ? item.name : (folder as NSString).lastPathComponent
+        text = L("Moved \(count) to \(target)")
+      } else {
+        text = L("Moved to Trash: \(count)")
+      }
+      successToast.show(
+        text, symbol: folder == nil ? "trash" : "folder",
+        enabled: preferences.showSuccessMessages, duration: .seconds(8),
+        undo: { [weak self, weak item] in
+          guard let self, let item else { return }
+          Task { await self.undoMove(in: item, id: undoID) }
+        })
+    }
+    changingPaths = false
+    scheduleRefresh()
+  }
+
+  func relocate(in item: OpenVault, source: String, destination: String, undo: VaultMove? = nil)
+    async
+  {
+    guard !switching, openVaults.contains(where: { $0 === item }), source != destination else {
+      return
+    }
+    let root = item.vault.root
+    let sourcePath = root.appending(path: source).path
+    let targetPath = root.appending(path: destination).path
+    for other in openVaults where other !== item {
+      let nested = other.vault.root.path
+      guard nested.hasPrefix(root.path + "/") else { continue }
+      if sourcePath == nested || sourcePath.hasPrefix(nested + "/")
+        || nested.hasPrefix(sourcePath + "/") || targetPath == nested
+        || targetPath.hasPrefix(nested + "/")
+      {
+        notice = message(for: VaultError.locked)
+        return
+      }
+    }
+    let active = item === activeVault
+    switching = true
+    defer {
+      switching = false
+      if active {
+        changingPaths = false
+        refresh()
+      }
+    }
+    if active {
+      guard await flush() else { return }
+      await pauseScanningForFileChange()
+    }
+    do {
+      let move = try await Task.detached(priority: .userInitiated) { [vault = item.vault] in
+        try vault.move(source, to: destination, expecting: undo)
+      }.value
+      guard openVaults.contains(where: { $0 === item }) else { return }
+      item.settings.apply(move)
+      let parent = (destination as NSString).deletingLastPathComponent
+      if move.isDirectory {
+        item.folders = item.folders.map(move.relocated)
+        item.isExpanded = true
+        var folder = parent
+        while !folder.isEmpty {
+          item.settings.expandedFolders.insert(folder)
+          folder = (folder as NSString).deletingLastPathComponent
+        }
+      }
+      item.persist(in: preferences.defaults)
+      if active {
+        if case .folder(let path) = filter { filter = .folder(move.relocated(path)) }
+        if let path = current, move.relocated(path) != path {
+          let previousMode = mode
+          otherDocument = nil
+          session?.close()
+          setMode(.reading)
+          switching = false
+          await select(move.relocated(path), auto: true)
+          if session?.isOpen == true { setMode(previousMode, takesFocus: false) }
+        } else if let session, session.isOpen, session.path == nil,
+          move.relocated(session.folder) != session.folder
+        {
+          session.new(in: move.relocated(session.folder))
+          setMode(.visual)
+        }
+      } else {
+        item.refreshFolders()
+      }
+      if undo != nil {
+        item.finishUndo()
+        showSuccess(L("Move undone"), symbol: "arrow.uturn.backward")
+      } else {
+        let undoID = item.recordUndo(.relocation(move))
+        let renamed = (source as NSString).deletingLastPathComponent == parent
+        let target = parent.isEmpty ? item.name : (parent as NSString).lastPathComponent
+        successToast.show(
+          renamed ? L("Name changed") : L("Moved to \(target)"),
+          symbol: renamed ? "pencil" : "folder", enabled: preferences.showSuccessMessages,
+          duration: .seconds(7),
+          undo: { [weak self, weak item] in
+            guard let self, let item else { return }
+            Task { await self.undoMove(in: item, id: undoID) }
+          })
+      }
     } catch { notice = message(for: error) }
   }
 
@@ -779,12 +1358,24 @@ final class Workspace {
     let path = filter.path.isEmpty ? name : filter.path + "/" + name
     do {
       try await Task.detached { try vault.createFolder(path) }.value
+      guard self.vault?.root == vault.root else { return }
       await selectScope(.folder(path))
       refresh()
+      showSuccess(L("Folder created"), symbol: "folder.badge.plus")
     } catch { notice = message(for: error) }
   }
 
   func follow(_ target: String) {
+    follow(target, from: current ?? "")
+  }
+
+  func chooseLinkedFile(_ path: String) {
+    guard let choice = linkChoice, choice.paths.contains(path) else { return }
+    linkChoice = nil
+    openAttachment(path, fragment: NoteResolver.split(choice.target).fragment, from: current ?? "")
+  }
+
+  func follow(_ target: String, from source: String) {
     guard let vault else { return }
     if target.hasPrefix(NoteOutline.tagScheme) {
       return selectTag(String(target.dropFirst(NoteOutline.tagScheme.count)))
@@ -795,28 +1386,65 @@ final class Workspace {
       NSWorkspace.shared.open(url)
       return
     }
-    let from = current ?? ""
     let (name, fragment) = NoteResolver.split(target)
-    if name.isOtherDocumentPath, let url = attachmentURL(name: name, from: from, vault: vault) {
-      let prefix = vault.root.path + "/"
-      guard url.path.hasPrefix(prefix) else { return }
-      let path = String(url.path.dropFirst(prefix.count)).precomposedStringWithCanonicalMapping
-      Task { await select(path) }
+    if let url = URL(string: target), url.isFileURL,
+      url.host().map({ $0.isEmpty || $0 == "localhost" }) ?? true,
+      let path = vaultPath(url), path.vaultFileKind != nil
+    {
+      openAttachment(path, fragment: fragment, from: source)
       return
     }
-    let options = NoteResolver(snapshot.notes).resolve(target, from: from)
+    if let kind = name.vaultFileKind, kind != .markdown {
+      if let url = attachmentURL(name: name, from: source, vault: vault), let path = vaultPath(url)
+      {
+        openAttachment(path, fragment: fragment, from: source)
+      } else {
+        let matches = snapshot.otherFiles.map(\.path).filter {
+          ($0 as NSString).lastPathComponent.caseInsensitiveCompare(name) == .orderedSame
+        }
+        if matches.count > 1 {
+          linkChoice = LinkChoice(target: target, paths: matches)
+        } else {
+          notice = L("The linked note or attachment was not found.")
+        }
+      }
+      return
+    }
+    let options = NoteResolver(snapshot.notes).resolve(target, from: source)
     if options.count == 1 {
       Task { await select(options[0], fragment: fragment) }
     } else if options.count > 1 {
       linkChoice = LinkChoice(target: target, paths: options)
-    } else if let url = attachmentURL(name: name, from: from, vault: vault) {
+    } else if (name as NSString).pathExtension.isEmpty, !name.isEmpty,
+      let url = attachmentURL(name: name + ".pdf", from: source, vault: vault),
+      let path = vaultPath(url)
+    {
+      openAttachment(path, fragment: fragment, from: source)
+    } else if let url = attachmentURL(name: name, from: source, vault: vault) {
       if Self.imageTypes.contains(url.pathExtension.lowercased()) {
-        showImage(url)
+        showImage(url, in: source)
       } else {
         NSWorkspace.shared.activateFileViewerSelecting([url])
       }
     } else {
       notice = L("The linked note or attachment was not found.")
+    }
+  }
+
+  private func vaultPath(_ url: URL) -> String? {
+    guard let vault, url.isFileURL else { return nil }
+    let prefix = vault.root.path.precomposedStringWithCanonicalMapping + "/"
+    let path = url.path.precomposedStringWithCanonicalMapping
+    guard path.hasPrefix(prefix) else { return nil }
+    return String(path.dropFirst(prefix.count))
+  }
+
+  func openAttachment(_ path: String, fragment: String?, from source: String) {
+    guard let session else { return }
+    let back = current ?? (source.isEmpty ? nil : source)
+    Task {
+      guard self.session === session else { return }
+      await select(path, fragment: fragment, source: back)
     }
   }
 
@@ -895,6 +1523,7 @@ final class Workspace {
     _ next: DocumentMode, at block: Int? = nil, parsed: VisualDocument? = nil,
     takesFocus: Bool = true
   ) {
+    guard next == .reading || preview == nil else { return }
     editor.commitComposition()
     visual?.controller.commitComposition()
     if next != .visual { visual = nil }
@@ -903,6 +1532,8 @@ final class Workspace {
     carriedOffset =
       takesFocus && block == nil && mode != next && mode != .source && next != .source
       ? pageOffset : nil
+    let alreadyInSource = mode == .source
+    sourceFocusID = nil
     if mode != next { releaseWhenIdle() }
     mode = next
     if next != .reading {
@@ -916,14 +1547,32 @@ final class Workspace {
       }
       if let block { visual?.focus(block) }
     } else if next == .source, takesFocus {
-      Task { @MainActor in
-        await Task.yield()
-        if self.mode == .source { self.editor.focus() }
-      }
+      if alreadyInSource { editor.focus() } else { sourceFocusID = session.documentID }
     }
   }
 
+  func focusMountedSource(_ documentID: String) {
+    guard sourceFocusID == documentID, mode == .source, session?.documentID == documentID else {
+      return
+    }
+    sourceFocusID = nil
+    editor.focus()
+  }
+
   func performEditor(_ edit: EditorAction) {
+    if let json = preview?.json {
+      json.perform(edit)
+      return
+    }
+    if preview != nil {
+      switch edit {
+      case .find: pdf?.showFind()
+      case .findNext: pdf?.find()
+      case .findPrevious: pdf?.find(previous: true)
+      default: break
+      }
+      return
+    }
     switch edit {
     case .find, .findNext, .findPrevious:
       if mode != .source {
@@ -960,9 +1609,22 @@ final class Workspace {
     case .newNote: Task { await newNote() }
     case .newWorkbook:
       if vault == nil { chooseVault() } else { showWorkbookName = true }
-    case .save: Task { await flush() }
+    case .save:
+      guard !switching, let session, page == nil, preview == nil else { return }
+      let id = spreadsheet?.id ?? session.documentID
+      Task {
+        guard self.session === session, id == (spreadsheet?.id ?? session.documentID),
+          await flush(), self.session === session, id == (spreadsheet?.id ?? session.documentID),
+          current != nil
+        else { return }
+        showSuccess(L("Saved"))
+      }
     case .history: Task { await showHistory() }
     case .pin: if let current { togglePin(current) }
+    case .trash:
+      guard canTrashSelection, let item = activeVault else { return }
+      let targets = selectedDocuments()
+      Task { await changeDocuments(targets, in: item, movingTo: nil) }
     case .quick: search = .quick
     case .recent: search = .recent
     case .vaultSearch: search = .vault

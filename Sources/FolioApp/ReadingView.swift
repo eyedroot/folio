@@ -79,10 +79,15 @@ struct ReadingView: View {
     ScrollViewReader { proxy in
       NotePage(model: model, session: session) {
         if let document {
-          if let title = FileTitle(
-            path: session.path, blocks: document.records.lazy.map(\.block))
+          if let title = session.path?.noteStem,
+            !document.records.contains(where: {
+              if case .heading(1, _) = $0.block { true } else { false }
+            })
           {
-            title.modifier(HeaderEdge(model: model, session: session, title: title.title))
+            ReadingPiece(model: model, session: session, record: .fileTitle(title))
+              .accessibilityElement(children: .ignore).accessibilityLabel(title)
+              .accessibilityAddTraits(.isHeader).accessibilityIdentifier("file-title")
+              .modifier(HeaderEdge(model: model, session: session, title: title))
               .id("title-\(session.documentID)")
           }
           ForEach(document.records.indices, id: \.self) { index in
@@ -215,7 +220,7 @@ struct ReadingPiece: View {
       .id("callout-\(session.documentID)-\(record.lines.lowerBound)")
     case .code(let code):
       let code = code.hasSuffix("\n") ? String(code.dropLast()) : code
-      CodePanel(language: record.language, code: code, preferences: preferences) {
+      CodePanel(language: record.language, code: code, model: model) {
         CodeText(wraps: preferences.wrapsCode) { width in
           RichTextBlock(
             id: 0, markdown: code, controller: nil, font: CodeStyle.font,
@@ -232,15 +237,10 @@ struct ReadingPiece: View {
     case .table(let rows):
       NoteTable(
         rowCount: rows.count, columnCount: rows.first?.count ?? 0, placement: record.placement,
+        format: record.tableFormat, preferences: preferences,
         align: { record.columns.indices.contains($0) ? record.columns[$0] : nil },
-        cell: { row, column in
-          NoteText(
-            markdown: rows[row].indices.contains(column) ? rows[row][column] : "",
-            preferences: preferences, font: TableStyle.font(row: row),
-            alignment: (record.columns.indices.contains(column)
-              ? record.columns[column] : nil)?.text ?? .left,
-            onLink: follow)
-        })
+        value: { row, column in rows[row].indices.contains(column) ? rows[row][column] : "" },
+        onLink: follow)
     }
   }
 }

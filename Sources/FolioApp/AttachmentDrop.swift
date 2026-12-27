@@ -80,6 +80,7 @@ extension Workspace {
     guard let session, session.isOpen, session.documentID == documentID, !switching else { return }
     let folder = session.folder
     let vault = session.vault
+    var added = 0
     for provider in providers {
       do {
         let item = try await DroppedAttachment.load(provider)
@@ -103,9 +104,13 @@ extension Workspace {
           let nl = session.text.contains("\r\n") ? "\r\n" : "\n"
           session.edit(session.text + nl + nl + link)
         }
+        added += 1
       } catch {
         notice = L("Could not attach the file.") + " " + message(for: error)
       }
+    }
+    if added > 0, added == providers.count {
+      showSuccess(L("Attachments added"), symbol: "paperclip")
     }
   }
 }

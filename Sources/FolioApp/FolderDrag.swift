@@ -1,0 +1,148 @@
+import AppKit
+import FolioCore
+import SwiftUI
+
+@MainActor final class FolderDragSource: NSObject, NSDraggingSource {
+  static let pasteboardType = NSPasteboard.PasteboardType("app.folio.folder-drag")
+  let model: Workspace
+  let item: OpenVault
+  let path: String
+  let files: [NoteSummary]
+  var onEnd: (() -> Void)?
+
+  init(model: Workspace, item: OpenVault, path: String, files: [NoteSummary] = []) {
+    self.files = files
+    self.model = model
+    self.item = item
+    self.path = path
+  }
+
+  func draggingSession(
+    _ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation
+  ) {
+    onEnd?()
+  }
+
+  func draggingSession(
+    _ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext
+  ) -> NSDragOperation {
+    context == .withinApplication ? .move : []
+  }
+}
+
+@MainActor enum FolderDrop {
+  static func accepts(source: String, destination: String) -> Bool {
+    let source = source.precomposedStringWithCanonicalMapping
+    let destination = destination.precomposedStringWithCanonicalMapping
+    guard !source.isEmpty, source != destination, !destination.hasPrefix(source + "/") else {
+      return false
+    }
+    return (source as NSString).deletingLastPathComponent != destination
+  }
+
+  static func source(
+    _ sender: NSDraggingInfo, model: Workspace, item: OpenVault, destination: String
+  ) -> FolderDragSource? {
+    guard !model.switching, let source = sender.draggingSource as? FolderDragSource,
+      source.model === model, source.item === item
+    else { return nil }
+    if source.files.isEmpty {
+      return accepts(source: source.path, destination: destination) ? source : nil
+    }
+    guard item === model.activeVault,
+      source.files.contains(where: { $0.folder != destination })
+    else { return nil }
+    return source
+  }
+
+  static func perform(
+    _ sender: NSDraggingInfo, model: Workspace, item: OpenVault, destination: String
+  ) -> Bool {
+    guard let source = source(sender, model: model, item: item, destination: destination) else {
+      return false
+    }
+    let path = source.path
+    let files = source.files
+    Task {
+      if files.isEmpty {
+        await model.moveItem(in: item, path: path, toFolder: destination)
+      } else {
+        await model.changeDocuments(files, in: item, movingTo: destination)
+      }
+    }
+    return true
+  }
+}
+
+private struct FolderDropTarget<Content: View>: NSViewRepresentable {
+  let content: Content
+  let model: Workspace
+  let item: OpenVault
+  let path: String
+
+  func makeNSView(context: Context) -> FolderDropHostingView<Content> {
+    FolderDropHostingView(rootView: content)
+  }
+
+  func updateNSView(_ view: FolderDropHostingView<Content>, context: Context) {
+    view.rootView = content
+    view.model = model
+    view.item = item
+    view.path = path
+  }
+}
+
+private final class FolderDropHostingView<Content: View>: NSHostingView<Content> {
+  weak var model: Workspace?
+  weak var item: OpenVault?
+  var path = ""
+  private var dropHighlighted = false
+
+  required init(rootView: Content) {
+    super.init(rootView: rootView)
+    registerForDraggedTypes([FolderDragSource.pasteboardType])
+  }
+
+  @available(*, unavailable)
+  required init?(coder: NSCoder) { fatalError() }
+
+  override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    draggingUpdated(sender)
+  }
+
+  override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+    let valid =
+      model.flatMap { model in
+        item.flatMap { FolderDrop.source(sender, model: model, item: $0, destination: path) }
+      } != nil
+    dropHighlighted = valid
+    needsDisplay = true
+    return valid ? .move : []
+  }
+
+  override func draggingExited(_ sender: NSDraggingInfo?) {
+    dropHighlighted = false
+    needsDisplay = true
+  }
+
+  override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    dropHighlighted = false
+    needsDisplay = true
+    guard let model, let item else { return false }
+    return FolderDrop.perform(sender, model: model, item: item, destination: path)
+  }
+
+  override func draw(_ dirtyRect: NSRect) {
+    super.draw(dirtyRect)
+    if dropHighlighted {
+      (model?.preferences.accent ?? .controlAccentColor).setStroke()
+      NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8).stroke()
+    }
+  }
+}
+
+extension View {
+  func folderDropTarget(model: Workspace, item: OpenVault, path: String) -> some View {
+    FolderDropTarget(content: self, model: model, item: item, path: path)
+  }
+}

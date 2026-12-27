@@ -40,9 +40,9 @@ import XCTest
     try await exercise()
   }
 
-  private func wait(_ check: () -> Bool) async throws {
+  private func wait(_ check: () -> Bool, line: UInt = #line) async throws {
     for _ in 0..<150 where !check() { try await Task.sleep(for: .milliseconds(20)) }
-    XCTAssertTrue(check())
+    XCTAssertTrue(check(), line: line)
   }
 
   private func press(_ characters: String, code: UInt16 = 0) async throws {
@@ -85,6 +85,32 @@ import XCTest
         "앞 문단\n\n![[업무/회의.md]]\n\nnext \n\n| 항목 | 내용 |\n| --- | --- |\n|  |  |")
       editor.undo.undo()
       XCTAssertNil(editor.document.blocks.last?.table)
+    }
+  }
+
+  func testTypingBeforeTheEmbedRedrawKeepsTheCaretAfterTheFirstLetter() async throws {
+    try await withEditor("앞 문단") {
+      model.setMode(.visual)
+      let editor = try XCTUnwrap(model.visual)
+      editor.insertBlock("")
+      try await wait {
+        editor.controller.displayText == "" && self.window.firstResponder is NSTextView
+      }
+      editor.insertCommandBlock("![[업무/회의.md]]")
+      editor.controller.insert("n")
+      try await Task.sleep(for: .milliseconds(100))
+      editor.controller.insert("ext")
+      XCTAssertEqual(editor.document.markdown, "앞 문단\n\n![[업무/회의.md]]\n\nnext")
+    }
+  }
+
+  func testSourceFocusSurvivesDelayedMount() async throws {
+    try await withEditor("앞 문단") {
+      window.contentView = nil
+      model.setMode(.source)
+      try await Task.sleep(for: .milliseconds(80))
+      window.contentView = NSHostingView(rootView: LibraryView(model: model))
+      try await wait { self.model.editor.text != nil && self.window.firstResponder is NSTextView }
     }
   }
 

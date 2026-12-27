@@ -46,6 +46,7 @@ final class VaultWorkbookTests: XCTestCase {
       try index.refresh(collectAttachments: true)
       XCTAssertTrue(try index.notes().isEmpty)
       XCTAssertEqual(index.otherFiles.map(\.path), [path])
+      XCTAssertEqual(index.otherFiles.first?.fileSize, third.count)
     }
   }
 

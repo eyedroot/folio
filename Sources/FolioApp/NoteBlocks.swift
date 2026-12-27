@@ -14,12 +14,21 @@ extension EnvironmentValues {
   @Entry var noteMeasure: NoteMeasure?
 }
 
+struct NoteEnd: PreferenceKey {
+  static let defaultValue: Anchor<CGPoint>? = nil
+  static func reduce(value: inout Anchor<CGPoint>?, nextValue: () -> Anchor<CGPoint>?) {
+    if let anchor = nextValue() { value = anchor }
+  }
+}
+
 /// The scrolling page that reading and visual editing share.
 struct NotePage<Content: View>: View {
   /// Both modes end with this much room, so that a note is equally long in either of them.
   static var bottomMargin: CGFloat { 90 }
   let model: Workspace
   let session: NoteSession
+  var writeAtEnd: (() -> Void)? = nil
+  var clickBlank: (() -> Void)? = nil
   @ViewBuilder let content: Content
   @State private var position = ScrollPosition()
 
@@ -45,9 +54,37 @@ struct NotePage<Content: View>: View {
         )
         .padding(.horizontal, inset)
         .frame(width: max(0, width))
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, minHeight: geometry.size.height, alignment: .top)
+        .backgroundPreferenceValue(NoteEnd.self) { end in
+          if let end, let writeAtEnd {
+            GeometryReader { page in
+              let boundary = min(page.size.height, max(0, page[end].y - 10))
+              VStack(spacing: 0) {
+                if let clickBlank {
+                  Button(action: clickBlank) {
+                    Color.clear.contentShape(Rectangle())
+                  }
+                  .buttonStyle(.plain)
+                  .frame(height: boundary)
+                  .accessibilityHidden(true)
+                } else {
+                  Color.clear.frame(height: boundary).allowsHitTesting(false)
+                }
+                Button(action: writeAtEnd) {
+                  Color.clear.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Add a paragraph at the end"))
+                .pointerStyle(.horizontalText)
+              }
+            }
+          }
+        }
       }
       .scrollPosition($position)
+      .overlayPreferenceValue(ResizeGuidePreference.self) { guides in
+        if let guides { ResizeGuideOverlay(guides: guides, tint: model.preferences.tint) }
+      }
       .onScrollGeometryChange(for: CGFloat.self) {
         $0.contentOffset.y + $0.contentInsets.top
       } action: { _, offset in
@@ -59,27 +96,6 @@ struct NotePage<Content: View>: View {
         position.scrollTo(y: offset)
       }
     }
-  }
-}
-
-/// The file name as the title of a note that has no title of its own. It is not part of the text.
-struct FileTitle: View {
-  let title: String
-
-  /// Follows the title in the note list, which is the first level 1 heading or the file name.
-  init?(path: String?, blocks: some Sequence<ReadingBlock>) {
-    guard let path,
-      !blocks.contains(where: { if case .heading(1, _) = $0 { true } else { false } })
-    else { return nil }
-    title = path.noteStem
-  }
-
-  var body: some View {
-    Text(title).font(.system(size: NoteTypography.heading(1), weight: .bold))
-      .foregroundStyle(Color(nsColor: NoteTypography.textColor))
-      .fixedSize(horizontal: false, vertical: true)
-      .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 8).padding(.bottom, 20)
-      .accessibilityAddTraits(.isHeader).accessibilityIdentifier("file-title")
   }
 }
 
@@ -184,7 +200,8 @@ struct NoteText: View {
   var body: some View {
     RichTextBlock(
       id: 0, markdown: markdown, controller: nil, font: font, accent: preferences.accent,
-      highlight: preferences.marker, color: color, isStruck: isStruck, isEditable: false,
+      highlight: preferences.marker, linkColor: preferences.linkColor, color: color,
+      isStruck: isStruck, isEditable: false,
       alignment: alignment, onChange: { _ in }, onLink: onLink)
   }
 }
@@ -200,7 +217,7 @@ struct CodeText<Field: View>: View {
       if wraps {
         field(0).frame(maxWidth: .infinity, alignment: .leading)
       } else {
-        ScrollView(.horizontal) { field(width) }
+        ScrollView(.horizontal) { field(max(1, width)) }
           .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
           .onGeometryChange(for: CGFloat.self) {
             $0.size.width
@@ -209,32 +226,6 @@ struct CodeText<Field: View>: View {
           }
       }
     }
-  }
-}
-
-/// Every row gives all its cells one width and the height of the tallest cell. A stack asks
-/// flexible cells for their size at widths it does not use, and could keep a one line height.
-struct TableRowLayout: Layout {
-  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-    let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 480, height: 0)).width
-    guard width.isFinite, !subviews.isEmpty else { return CGSize(width: 480, height: 37) }
-    return CGSize(width: width, height: height(of: subviews, width: width))
-  }
-
-  func placeSubviews(
-    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
-  ) {
-    let width = bounds.width / CGFloat(max(1, subviews.count))
-    for (index, view) in subviews.enumerated() {
-      view.place(
-        at: CGPoint(x: bounds.minX + CGFloat(index) * width, y: bounds.minY),
-        proposal: ProposedViewSize(width: width, height: bounds.height))
-    }
-  }
-
-  private func height(of subviews: Subviews, width: CGFloat) -> CGFloat {
-    let column = ProposedViewSize(width: width / CGFloat(subviews.count), height: nil)
-    return subviews.map { $0.sizeThatFits(column).height }.max() ?? 0
   }
 }
 
@@ -273,56 +264,52 @@ struct ImageResizeHandles: View {
   let placement: MediaAlignment?
   let width: CGFloat
   let measure: NoteMeasure
+  let hovered: Bool
   @Binding var draft: CGFloat?
+  let peerWidths: () -> [CGFloat]
   let commit: (Int) -> Void
   @State private var start: CGFloat?
-
-  static func width(
-    from start: CGFloat, drag: CGFloat, leading: Bool, placement: MediaAlignment?,
-    measure: NoteMeasure
-  ) -> CGFloat {
-    let growth = (leading ? -drag : drag) * ((placement ?? .center) == .center ? 2 : 1)
-    let width = min(max(60, start + growth), max(60, measure.pane))
-    return abs(width - measure.column) < 10 ? measure.column : width
-  }
+  @State private var guides: ResizeGuides?
 
   var body: some View {
-    HStack {
+    HStack(spacing: 0) {
       if placement != .left { handle(leading: true) }
       Spacer(minLength: 0)
       if placement != .right { handle(leading: false) }
     }
-    .overlay(alignment: .bottom) {
-      if let draft {
-        Text("\(Int(draft))").font(.system(size: 11, weight: .semibold)).monospacedDigit()
-          .padding(.horizontal, 8).padding(.vertical, 3).background(.regularMaterial, in: Capsule())
-          .padding(.bottom, 8)
-      }
-    }
+    .preference(key: ResizeGuidePreference.self, value: guides)
   }
 
   private func handle(leading: Bool) -> some View {
-    Capsule().fill(.white).frame(width: 5, height: 44)
-      .overlay(Capsule().strokeBorder(.black.opacity(0.35), lineWidth: 0.7))
-      .shadow(color: .black.opacity(0.25), radius: 1.5)
-      .frame(width: 22).frame(maxHeight: .infinity).contentShape(Rectangle())
-      .pointerStyle(.columnResize)
-      .highPriorityGesture(
-        DragGesture(minimumDistance: 1, coordinateSpace: .global)
-          .onChanged { value in
-            let from = start ?? width
-            start = from
-            draft = Self.width(
-              from: from, drag: value.translation.width, leading: leading, placement: placement,
-              measure: measure)
-          }
-          .onEnded { _ in
-            if let draft { commit(Int(draft.rounded())) }
-            start = nil
-            draft = nil
-          }
-      )
-      .help(L("Drag to resize")).accessibilityLabel(
-        leading ? L("Resize image from the left") : L("Resize image from the right"))
+    MediaResizeHandle { delta in
+      guard width > 0 else { return }
+      let from = start ?? width
+      start = from
+      var active =
+        guides
+        ?? ResizeGuides(
+          measure: measure, placement: placement, minimum: 60,
+          maximum: min(4000, measure.pane), peers: peerWidths())
+      draft = active.width(
+        from: from, drag: delta.width, leading: leading,
+        bypass: NSEvent.modifierFlags.contains(.option))
+      guides = active
+    } ended: {
+      if let draft { commit(Int(draft.rounded())) }
+      start = nil
+      draft = nil
+      guides = nil
+    }
+    .frame(width: 22).frame(maxHeight: .infinity)
+    .background {
+      if hovered || draft != nil {
+        Capsule().fill(.white).frame(width: 5, height: 44)
+          .overlay(Capsule().strokeBorder(.black.opacity(0.35), lineWidth: 0.7))
+          .shadow(color: .black.opacity(0.25), radius: 1.5)
+      }
+    }
+    .pointerStyle(.columnResize)
+    .help(L("Drag to resize")).accessibilityLabel(
+      leading ? L("Resize image from the left") : L("Resize image from the right"))
   }
 }

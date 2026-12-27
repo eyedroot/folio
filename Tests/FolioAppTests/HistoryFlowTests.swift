@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioStrings
 import XCTest
 
 @testable import FolioApp
@@ -47,6 +48,7 @@ import XCTest
       XCTAssertEqual(try vault.read(path).text, second)
       try await model.restoreRevision(try XCTUnwrap(versions.first), documentID: capturedID)
       XCTAssertEqual(try vault.read(path).version, original.version)
+      XCTAssertEqual(model.successToast.message, L("Revision restored"))
       XCTAssertEqual(session.text, original.text)
       XCTAssertEqual(model.mode, .reading)
       XCTAssertFalse(session.dirty)

@@ -83,6 +83,33 @@ final class TypedMarkdownTests: XCTestCase {
     guard case .paragraph = document.blocks[1].kind else { return XCTFail("문단") }
   }
 
+  func testDirectImageAddressKeepsSourceUntilResizedAndProductPagesStayText() throws {
+    let address = "https://cdn.example/path/item%20(3).PNG?size=200&image=a%2Fb"
+    let original = "# 제품 사진\r\n\r\n" + address + "\r\n"
+    var document = VisualDocument(original)
+    XCTAssertEqual(document.markdown, original)
+    guard case .image(let target) = try XCTUnwrap(ReadingDocument(original).blocks.last) else {
+      return XCTFail("An image address on its own line should display the image.")
+    }
+    XCTAssertEqual(target, address)
+    document.update(1) { $0.setImageWidth(320) }
+    XCTAssertEqual(document.markdown, "# 제품 사진\r\n\r\n![320](<" + address + ">)\r\n")
+    XCTAssertEqual(VisualDocument(document.markdown).blocks.last?.imageWidth, 320)
+    var typed = VisualDocument("입력")
+    typed.update(0) { $0.setContent(address) }
+    XCTAssertNotNil(typed.applyTypedLine(0, address))
+    guard case .image = typed.blocks.first?.kind else {
+      return XCTFail("Return should embed the URL.")
+    }
+    for link in [
+      "https://shop.example/product?image=sample.png", "[주소](\(address))", "설명 \(address)",
+      "http://cdn.example/sample.png", "https://user:password@cdn.example/sample.png",
+      "https://example.org/a.jpg and https://example.org/b.jpg", "`\(address)`",
+    ] {
+      guard case .paragraph = ReadingDocument(link).blocks.first else { return XCTFail(link) }
+    }
+  }
+
   func testImageWidthIsWrittenTheWayObsidianReadsIt() {
     for (source, sized) in [
       ("![[그림.png]]", "![[그림.png|640]]"), ("![[그림.png|300]]", "![[그림.png|640]]"),

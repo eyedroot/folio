@@ -16,6 +16,7 @@ public enum EditorAction: Equatable {
     didSet { textView?.slashProvider = slashProvider }
   }
   public var text: String? { textView?.string }
+  public var isShowingSlashMenu: Bool { textView?.slashMenu?.isShowing == true }
   public var isComposing: Bool { textView?.hasMarkedText() ?? false }
   public func commitComposition() { textView?.unmarkText() }
   public var selectedText: String {
@@ -48,12 +49,14 @@ public struct MarkdownEditor: NSViewRepresentable {
   public let columnWidth: CGFloat
   public let accent: NSColor
   public let highlight: NSColor
+  public let linkColor: NSColor
   public let onChange: (String) -> Void
   public let onLink: (String) -> Void
 
   public init(
     controller: EditorController, documentID: String, text: String, isEditable: Bool,
     columnWidth: CGFloat = NoteTypography.columnWidth, accent: NSColor, highlight: NSColor,
+    linkColor: NSColor? = nil,
     onChange: @escaping (String) -> Void,
     onLink: @escaping (String) -> Void
   ) {
@@ -64,6 +67,7 @@ public struct MarkdownEditor: NSViewRepresentable {
     self.columnWidth = columnWidth
     self.accent = accent
     self.highlight = highlight
+    self.linkColor = linkColor ?? accent
     self.onChange = onChange
     self.onLink = onLink
   }
@@ -111,12 +115,14 @@ public struct MarkdownEditor: NSViewRepresentable {
     view.columnWidth = columnWidth
     view.slashProvider = controller.slashProvider
     view.isEditable = isEditable
-    let colorsChanged = view.accent != accent || view.highlightColor != highlight
+    let colorsChanged =
+      view.accent != accent || view.highlightColor != highlight || view.linkColor != linkColor
     view.accent = accent
     view.highlightColor = highlight
+    view.linkColor = linkColor
     if colorsChanged {
       view.linkTextAttributes = [
-        .foregroundColor: accent, .underlineStyle: NSUnderlineStyle.single.rawValue,
+        .foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue,
       ]
     }
     if coordinator.documentID != documentID {
@@ -288,6 +294,7 @@ public struct MarkdownEditor: NSViewRepresentable {
     if wasMarked { compositionEnded?() }
   }
   var accent = NSColor.controlAccentColor
+  var linkColor = NSColor.controlAccentColor
   var highlightColor = NSColor.systemYellow
   private let maxStyledLength = 200_000
   private static let headingPattern = try! NSRegularExpression(pattern: #"^(#{1,6})[ \t]"#)
@@ -742,7 +749,7 @@ public struct MarkdownEditor: NSViewRepresentable {
       let target = (line as NSString).substring(with: targetRange)
       storage.addAttributes(
         [
-          .foregroundColor: accent, .underlineStyle: NSUnderlineStyle.single.rawValue,
+          .foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue,
           .link: target,
         ],
         range: NSRange(location: range.location + match.range.location, length: match.range.length))

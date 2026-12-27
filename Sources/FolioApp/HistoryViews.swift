@@ -71,6 +71,7 @@ struct NoteHistoryView: View {
     }
     .padding(12)
     .frame(width: size.width, height: size.height)
+    .shortcutTips()
     .background {
       Group {
         Button(L("Previous Revision")) { move(-1) }.keyboardShortcut(.upArrow, modifiers: [])

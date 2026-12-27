@@ -28,6 +28,27 @@ public enum NoteAttachment {
   }
 }
 
+package struct RemoteImageTarget: Equatable, Sendable {
+  package let url: URL
+
+  package init?(_ target: String) {
+    guard target.prefix(8).lowercased() == "https://" else { return nil }
+    let address = String(target.prefix { $0 != "|" })
+    guard let url = URL(string: address), let host = url.host, !host.isEmpty,
+      url.user == nil, url.password == nil
+    else { return nil }
+    self.url = url
+  }
+
+  static func isDirectImage(_ text: String) -> Bool {
+    guard let target = RemoteImageTarget(text),
+      NoteAttachment.imageTypes.contains(target.url.pathExtension.lowercased()),
+      !text.contains(where: { $0.isWhitespace || "|<>".contains($0) })
+    else { return false }
+    return true
+  }
+}
+
 extension Vault {
   public func importAttachment(from source: URL, into folder: String) throws -> String {
     guard source.isFileURL else { throw VaultError.invalidPath }

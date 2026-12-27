@@ -5,11 +5,12 @@ import FolioStrings
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable {
-  case colors, agent, keys, history
+  case colors, files, agent, keys, history
 
   var title: String {
     switch self {
     case .colors: L("View and Appearance")
+    case .files: L("File Opening")
     case .agent: L("Agent Connections")
     case .keys: L("Keyboard Shortcuts")
     case .history: L("Revision History")
@@ -18,6 +19,7 @@ enum SettingsPage: String, CaseIterable {
   var symbol: String {
     switch self {
     case .colors: "paintpalette"
+    case .files: "doc"
     case .agent: "point.3.connected.trianglepath.dotted"
     case .keys: "keyboard"
     case .history: "clock.arrow.circlepath"
@@ -29,6 +31,7 @@ enum SettingsPage: String, CaseIterable {
       L(
         "Choose the language, how notes open, the text width, how lists and code blocks look, and the colors."
       )
+    case .files: L("Choose where to open each file type.")
     case .agent: L("Let coding agents read and write the notes in this vault through MCP.")
     case .keys: L("Click a shortcut, then press the new keys. Esc cancels.")
     case .history: L("Keeps earlier versions of your notes on this Mac.")
@@ -77,7 +80,8 @@ struct SettingsView: View {
         }.padding(.horizontal, 24).padding(.top, 26).padding(.bottom, 4)
         switch page {
         case .colors: ColorSettings(prefs: prefs, updates: model.updates)
-        case .agent: AgentSettings(model: model, installer: installer)
+        case .files: FileOpeningSettings(prefs: prefs)
+        case .agent: AgentSettings(model: model, installer: installer).id(model.activeVault?.id)
         case .keys: ShortcutSettings(prefs: prefs)
         case .history: HistorySettings(model: model)
         }
@@ -89,12 +93,65 @@ struct SettingsView: View {
   }
 }
 
+struct FileOpeningSettings: View {
+  let prefs: Preferences
+
+  var body: some View {
+    Form {
+      Section(L("Edit")) {
+        rows(for: [.workbook])
+      }
+      Section(L("Read only")) {
+        rows(for: Preferences.configurableKinds.filter { $0 != .workbook })
+      }
+      Button(L("Reset to Defaults")) { prefs.resetFileOpening() }
+        .disabled(
+          !Preferences.configurableKinds.flatMap(\.extensions).contains {
+            prefs.opensExternally("file." + $0)
+          })
+    }.formStyle(.grouped).scrollContentBackground(.hidden)
+  }
+
+  private func rows(for kinds: [VaultFileKind]) -> some View {
+    ForEach(kinds.flatMap(\.extensions), id: \.self) { ext in
+      let path = "file." + ext
+      let name: String =
+        switch path.vaultFileKind {
+        case .markdown: "Markdown"
+        case .workbook: "Excel"
+        case .xls: "Excel 97–2003"
+        case .webPage: "HTML"
+        default: ext.uppercased()
+        }
+      Picker(
+        selection: Binding(
+          get: { prefs.opensExternally(path) },
+          set: { prefs.setOpensExternally($0, forExtension: ext) })
+      ) {
+        Text(verbatim: "Folio").tag(false)
+        Text(L("Default App")).tag(true)
+      } label: {
+        HStack(spacing: 9) {
+          Image(systemName: path.documentSymbol).foregroundStyle(prefs.tint)
+            .frame(width: 18).accessibilityHidden(true)
+          Text(verbatim: name)
+          Text(verbatim: "." + ext).foregroundStyle(.secondary)
+        }
+      }
+      .accessibilityLabel(Text(verbatim: name + " ." + ext))
+    }
+  }
+}
+
 private struct ColorSettings: View {
   @Bindable var prefs: Preferences
   @Bindable var updates: Updates
   var body: some View {
     Form {
       Section {
+        Picker(L("Appearance"), selection: $prefs.appearance) {
+          ForEach(AppAppearance.allCases, id: \.self) { Text($0.title).tag($0) }
+        }.pickerStyle(.segmented)
         Picker(L("Language"), selection: $prefs.language) {
           Text(L("Same as this Mac")).tag(String?.none)
           Divider()
@@ -121,6 +178,16 @@ private struct ColorSettings: View {
         )
         .foregroundStyle(.secondary)
       }
+      Section {
+        Toggle(L("Show success messages"), isOn: $prefs.showSuccessMessages)
+        Toggle(L("Load external images in notes"), isOn: $prefs.loadRemoteImages)
+      }
+      Section {
+        Picker(L("Sidebar Position"), selection: $prefs.sidebarOnRight) {
+          Text(L("Left")).tag(false)
+          Text(L("Right")).tag(true)
+        }.pickerStyle(.segmented)
+      }
       Section(L("Note List")) {
         Picker(L("Lines of preview"), selection: $prefs.previewLines) {
           ForEach(Array(Preferences.previewLineRange), id: \.self) { Text(String($0)).tag($0) }
@@ -136,12 +203,23 @@ private struct ColorSettings: View {
       Section(L("Highlight Color")) {
         swatches(Preferences.markers, selected: prefs.markerID) { prefs.markerID = $0 }
       }
+      Section(L("Note Link Color")) {
+        Toggle(
+          L("Match Accent Color"),
+          isOn: Binding(
+            get: { prefs.linkColorID == nil },
+            set: { prefs.linkColorID = $0 ? nil : prefs.accentID }
+          ))
+        swatches(Preferences.accents, selected: prefs.linkColorID ?? prefs.accentID) {
+          prefs.linkColorID = $0
+        }
+      }
       Section(L("Preview")) {
         HStack(spacing: 12) {
           Text(L("Text in a note"))
           Text(L("highlighted text")).padding(.horizontal, 2).background(
             Color(nsColor: prefs.marker).opacity(0.46), in: RoundedRectangle(cornerRadius: 3))
-          Text(L("link to a note")).foregroundStyle(prefs.tint).underline()
+          Text(L("link to a note")).foregroundStyle(Color(nsColor: prefs.linkColor)).underline()
         }.font(.system(size: NoteTypography.body)).padding(.vertical, 8)
       }
       if updates.isActive {
@@ -191,7 +269,7 @@ private struct ShortcutSettings: View {
     (
       L("Files and Vault"),
       [
-        .newNote, .newWorkbook, .openNote, .newVault, .openVault, .save, .history, .pin,
+        .newNote, .newWorkbook, .openNote, .newVault, .openVault, .save, .history, .pin, .trash,
         .preferences,
       ]
     ),

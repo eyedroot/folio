@@ -90,12 +90,6 @@ enum CalloutStyle {
 enum CodeStyle {
   static var font: NSFont { .monospacedSystemFont(ofSize: NoteTypography.code, weight: .regular) }
 }
-enum TableStyle {
-  static func font(row: Int) -> NSFont {
-    .systemFont(ofSize: NoteTypography.body, weight: row == 0 ? .semibold : .regular)
-  }
-}
-
 struct CalloutBox<Title: View, Content: View>: View {
   let callout: ObsidianCallout
   var editing = false
@@ -141,7 +135,8 @@ struct CalloutBox<Title: View, Content: View>: View {
 struct CodePanel<Content: View>: View {
   let language: String?
   let code: String
-  let preferences: Preferences
+  let model: Workspace
+  private var preferences: Preferences { model.preferences }
   /// Shows a diagram's text above the picture while it is being edited.
   var editsDiagram = false
   var changeLanguage: ((String) -> Void)? = nil
@@ -207,7 +202,8 @@ struct CodePanel<Content: View>: View {
         }
         Button {
           NSPasteboard.general.clearContents()
-          NSPasteboard.general.setString(code, forType: .string)
+          guard NSPasteboard.general.setString(code, forType: .string) else { return }
+          model.showSuccess(L("Copied"), symbol: "doc.on.doc")
           copied = true
           Task {
             try? await Task.sleep(for: .seconds(1.2))
@@ -216,7 +212,7 @@ struct CodePanel<Content: View>: View {
         } label: {
           Image(systemName: copied ? "checkmark" : "doc.on.doc").frame(width: 24, height: 22)
             .hitTarget(6)
-        }.buttonStyle(.plain).help(L("Copy code"))
+        }.buttonStyle(.plain).help(L("Copy code")).accessibilityLabel(L("Copy code"))
       }.frame(height: 22).padding(.horizontal, 14).padding(.vertical, 6)
         .foregroundStyle(.secondary)
       Divider()
@@ -245,6 +241,7 @@ struct NoteImage: View {
   let placement: MediaAlignment?
   var sourcePath: String? = nil
   var embeddingDepth = 0
+  var blockID: Int? = nil
   var resize: ((Int?) -> Void)? = nil
   var menu: AnyView? = nil
   @Environment(\.noteMeasure) private var measure
@@ -257,20 +254,40 @@ struct NoteImage: View {
     let source = sourcePath ?? session.path ?? ""
     let ext = (name as NSString).pathExtension.lowercased()
     Group {
-      if ext != "md", let url = model.attachmentURL(name: name, from: source, vault: session.vault)
+      if let remote = RemoteImageTarget(target) {
+        pictureControls {
+          RemoteImageView(
+            url: remote.url, enabled: model.preferences.loadRemoteImages,
+            width: draft ?? explicitWidth,
+            maxWidth: placement == nil ? 720 : 470)
+        }
+      } else if ext != "md",
+        let url = model.attachmentURL(name: name, from: source, vault: session.vault)
       {
         if Workspace.imageTypes.contains(url.pathExtension.lowercased()) {
-          picture(url, source: source)
-        } else if name.isWebPagePath {
-          WebPageCard(
+          pictureControls {
+            let width = draft ?? explicitWidth
+            Button {
+              model.showImage(url, in: source)
+            } label: {
+              AttachmentImage(url: url, maxPixels: 2200)
+                .frame(
+                  maxWidth: width ?? (placement == nil ? 720 : 470),
+                  maxHeight: width == nil ? 320 : nil
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }.buttonStyle(.plain).help(url.lastPathComponent)
+          }
+        } else if name.isWebPagePath || name.isPDFPath || name.vaultFileKind == .json {
+          DocumentLinkCard(
             title: EmbeddedNoteLoader.title(target, fallback: name.noteStem), path: name,
             tint: model.preferences.tint
           ) {
-            model.follow(EmbeddedNoteLoader.link(target, from: source, notes: model.snapshot.notes))
+            model.follow(target, from: source)
           }
         } else {
           Button {
-            model.follow(EmbeddedNoteLoader.link(target, from: source, notes: model.snapshot.notes))
+            model.follow(target, from: source)
           } label: {
             Label(name, systemImage: "doc")
           }.buttonStyle(.plain).foregroundStyle(model.preferences.tint)
@@ -300,26 +317,22 @@ struct NoteImage: View {
     return max(0, (min(width, measure.pane) - measure.column) / 2)
   }
 
-  private func picture(_ url: URL, source: String) -> some View {
-    let width = draft ?? explicitWidth
-    return Button {
-      model.showImage(url, in: source)
-    } label: {
-      AttachmentImage(url: url, maxPixels: 2200)
-        .frame(
-          maxWidth: width ?? (placement == nil ? 720 : 470), maxHeight: width == nil ? 320 : nil
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 8))
-    }.buttonStyle(.plain).help(url.lastPathComponent)
+  private func pictureControls<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+    content()
       .onGeometryChange(for: CGFloat.self) {
         $0.size.width
       } action: {
         shown = $0
+        if let blockID { model.visual?.setMediaWidth($0, for: blockID) }
+      }
+      .onDisappear {
+        if let blockID { model.visual?.setMediaWidth(nil, for: blockID) }
       }
       .overlay {
-        if let resize, let measure, hovered || draft != nil {
+        if let resize, let measure {
           ImageResizeHandles(
-            placement: placement, width: shown, measure: measure, draft: $draft,
+            placement: placement, width: shown, measure: measure, hovered: hovered, draft: $draft,
+            peerWidths: { blockID.flatMap { model.visual?.nearbyWidths(for: $0) } ?? [] },
             commit: { resize($0) })
         }
       }
@@ -332,52 +345,5 @@ struct NoteImage: View {
   private var explicitWidth: CGFloat? {
     let size = target.split(separator: "|").dropFirst().last?.split(separator: "x").first
     return size.flatMap { Int($0) }.flatMap { $0 > 0 ? CGFloat(min($0, 4000)) : nil }
-  }
-}
-
-struct NoteTable<Cell: View>: View {
-  let rowCount: Int
-  let columnCount: Int
-  let placement: MediaAlignment?
-  let align: (Int) -> MediaAlignment?
-  @ViewBuilder let cell: (Int, Int) -> Cell
-
-  var body: some View {
-    Group {
-      if columnCount > 5 {
-        ScrollView(.horizontal) { grid.frame(width: CGFloat(columnCount) * 165) }
-      } else {
-        grid
-      }
-    }
-    .padding(.leading, placement == .right ? 66 : placement == .center ? 33 : 0)
-    .padding(.trailing, placement == .left ? 66 : placement == .center ? 33 : 0)
-    .padding(.vertical, 10)
-  }
-
-  private var grid: some View {
-    VStack(spacing: 0) {
-      ForEach(0..<rowCount, id: \.self) { row in
-        TableRowLayout {
-          ForEach(0..<columnCount, id: \.self) { column in
-            let alignment = align(column) ?? .left
-            cell(row, column)
-              .padding(.horizontal, 11).padding(.vertical, 9)
-              .frame(
-                minWidth: 0, maxWidth: .infinity, minHeight: 37, maxHeight: .infinity,
-                alignment: alignment.alignment
-              )
-              .overlay(alignment: .trailing) {
-                if column + 1 < columnCount {
-                  Rectangle().fill(.primary.opacity(0.14)).frame(width: 1)
-                }
-              }
-          }
-        }
-        .background(.primary.opacity(row == 0 ? 0.052 : 0))
-        if row + 1 < rowCount { Divider() }
-      }
-    }.clipShape(RoundedRectangle(cornerRadius: 7))
-      .overlay(RoundedRectangle(cornerRadius: 7).stroke(.primary.opacity(0.16)))
   }
 }
