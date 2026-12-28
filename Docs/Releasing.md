@@ -23,7 +23,7 @@ Keep a copy of the three private keys in a safe place outside the repository. Wi
 
 ## Each release
 
-1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`. Sparkle compares `CFBundleVersion`.
+1. Raise `CFBundleShortVersionString` and `CFBundleVersion` in `Resources/Info.plist`, and set `MCPServer.version` to the same version. Sparkle compares `CFBundleVersion`. `make smoke` fails when the two versions differ.
 2. Write the changes in `Docs/Releases/<version>.md`. The update window shows them.
 3. Build, notarize and sign:
 

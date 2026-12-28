@@ -525,7 +525,7 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
       throw XCTSkip("Set FOLIO_TEST_CLI to the bundled helper")
     }
     try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-    for (writes, count) in [(false, 13), (true, 24)] {
+    for (writes, count) in [(false, 13), (true, 25)] {
       let result = try ServerCheck.run(
         AgentInstallation(
           agent: .codex, executableURL: URL(fileURLWithPath: helper), vaultURL: base,

@@ -1,5 +1,16 @@
 # Folio 검증 기록
 
+## Folio 0.1.4 빌드 11
+
+2026년 12월 28일 KST · Apple M4 · macOS 27.4 · Xcode 27.3 · Swift 6.4.4 · arm64
+
+- 임시 보관함의 메모에 MCP `set_dates`로 생성일과 수정일을 지정했다. 파일의 날짜와 `list_notes`의 수정일 순서가 지정한 값으로 바뀌었고 본문과 버전은 그대로였다. `create_note`에 날짜를 넣어 만든 메모도 지정한 날짜로 저장됐다. 버전이 다른 요청은 거부됐다.
+- 하위 폴더가 `attachments`뿐인 폴더와 하위 폴더에 메모가 있는 폴더를 렌더링했다. 앞의 폴더에서는 제목 위 빈 줄이 없어졌고 뒤의 폴더에서는 하위 폴더 경로가 표시됐다.
+- XCTest 625건과 Swift Testing 20건이 통과했다. 앱 테스트 전체를 2회 실행했고, 첫 실행에서 `DocumentPreviewTests.testSwitchingAwayFromPDFReleasesTheDocument` 1건이 실패했다. 단독 5회, 묶음 2회, 두 번째 전체 실행에서는 통과해 원인을 확인하지 못했다. `make lint`와 Python 테스트 9건도 통과했다.
+- 배포용 빌드의 CLI, MCP, 수정 기록을 `Scripts/smoke.py`로 검사했다. 앱의 서버 점검에서 도구는 읽기 전용 13개, 쓰기 허용 25개였다.
+- Apple 공증 결과는 `Accepted`였고 문제 항목은 0건이었다. 배포 ZIP을 풀어 앱, CLI, 파일 선택기와 Sparkle 구성 요소의 Developer ID 서명, 팀, 타임스탬프와 강화된 런타임을 확인했다. 공증 티켓 검증과 Gatekeeper 평가를 통과했다. 설치된 0.1.3의 공개 키로 ZIP의 업데이트 서명을 검증했다.
+- 미검증: 0.1.3에서 0.1.4로의 실제 업데이트 설치, 바꾼 파일 날짜의 iCloud Drive 기기 간 전파, 성능과 메모리 재측정.
+
 ## Folio 0.1.3 빌드 10
 
 2026년 12월 27일 KST · Apple M4 Pro · macOS 27.4 · Swift 6.4.4 · arm64
