@@ -106,7 +106,7 @@ struct NoteList: View {
   var body: some View {
     let showsFolderPaths = NoteFolderPath.showsPaths(
       enabled: model.preferences.showFolderPaths, scope: model.filter,
-      folders: model.snapshot.folders)
+      folderCounts: model.rows.folderCounts)
     let layout = NoteListLayout(
       sections, previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths)
     let pageHeight = layout.rowHeight
@@ -187,11 +187,14 @@ struct NoteListPosition: Equatable {
 }
 
 enum NoteFolderPath {
-  static func showsPaths(enabled: Bool, scope: FolderScope, folders: [String]) -> Bool {
+  /// A subfolder without notes, such as one for attachments, would leave an empty line in every row.
+  static func showsPaths(
+    enabled: Bool, scope: FolderScope, folderCounts: [String: Int]
+  ) -> Bool {
     guard enabled else { return false }
     guard case .folder(let path) = scope else { return true }
     let prefix = path + "/"
-    return folders.contains { $0.hasPrefix(prefix) }
+    return folderCounts.contains { $0.value > 0 && $0.key.hasPrefix(prefix) }
   }
 
   static func label(folder: String, scope: FolderScope, vaultName: String) -> String? {

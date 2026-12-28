@@ -198,16 +198,20 @@ import Testing
     #expect(NoteFolderPath.label(folder: "", scope: .all, vaultName: "내 보관함") == "내 보관함")
     #expect(NoteFolderPath.label(folder: deep, scope: .pinned, vaultName: "내 보관함") == deep)
     #expect(NoteFolderPath.label(folder: deep, scope: .tags(["태그"]), vaultName: "내 보관함") == deep)
-    #expect(!NoteFolderPath.showsPaths(enabled: false, scope: .all, folders: [deep]))
-    #expect(NoteFolderPath.showsPaths(enabled: true, scope: .all, folders: []))
-    #expect(!NoteFolderPath.showsPaths(enabled: true, scope: .folder(deep), folders: [deep]))
-    #expect(NoteFolderPath.showsPaths(enabled: true, scope: .folder("엔지니어"), folders: [deep]))
+    #expect(!NoteFolderPath.showsPaths(enabled: false, scope: .all, folderCounts: [deep: 1]))
+    #expect(NoteFolderPath.showsPaths(enabled: true, scope: .all, folderCounts: [:]))
+    #expect(
+      !NoteFolderPath.showsPaths(enabled: true, scope: .folder(deep), folderCounts: [deep: 1]))
+    #expect(
+      NoteFolderPath.showsPaths(enabled: true, scope: .folder("엔지니어"), folderCounts: [deep: 1]))
+    #expect(
+      !NoteFolderPath.showsPaths(
+        enabled: true, scope: .folder("회의록"),
+        folderCounts: ["회의록": 110, "회의록/attachments": 0]))
     #expect(
       !NoteFolderPath.showsPaths(
         enabled: true, scope: .folder("엔지니어"),
-        folders: [
-          "엔지니어링/회의"
-        ]))
+        folderCounts: ["엔지니어링/회의": 1]))
     let nfd = "가/나".decomposedStringWithCanonicalMapping
     #expect(NoteFolderPath.label(folder: nfd, scope: .folder("가"), vaultName: "Vault") == "나")
     #expect(
