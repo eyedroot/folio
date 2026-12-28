@@ -102,6 +102,9 @@ final class NoteSession {
   /// What this session saved last in each note, to tell its own text from someone else’s.
   @ObservationIgnored private var savedVersions: [String: String] = [:]
   @ObservationIgnored private var restoring: Task<Void, Error>?
+  /// The text whose title the file name was last compared with.
+  @ObservationIgnored private var namedText: String?
+  @ObservationIgnored private var renaming = false
   @ObservationIgnored private let journal: DraftJournal
   @ObservationIgnored var didSave: (VaultDocument) -> Void = { _ in }
 
@@ -131,6 +134,7 @@ final class NoteSession {
   private func reset(document: VaultDocument?, folder: String, text: String) {
     pending?.cancel()
     lock = nil
+    namedText = nil
     original = document
     path = document?.path
     modified = document?.modified ?? Date()
@@ -166,6 +170,7 @@ final class NoteSession {
     guard isOpen else { return }
     pending?.cancel()
     revision += 1
+    if namedText == nil { namedText = original?.text }
     text = value
     if path == nil && !saving && issue == nil && (value.isEmpty || value == "# ") {
       dirty = false
@@ -173,7 +178,7 @@ final class NoteSession {
       return
     }
     dirty = true
-    if let path, lock == nil, issue == nil {
+    if let path, lock == nil, issue == nil, !renaming {
       do { lock = try vault.acquireEditLock(path) } catch { issue = message(for: error) }
     }
     writeDraft()
@@ -213,6 +218,50 @@ final class NoteSession {
       if !(await startSave(copy: false).value) { return false }
     }
     return true
+  }
+
+  /// The file name that follows a changed title, once the note is saved.
+  var nameForTitle: String? {
+    guard let path, let namedText, isOpen, !dirty, !saving, issue == nil else { return nil }
+    return Vault.fileStem(path, matching: namedText, changedTo: text)
+  }
+
+  /// Keeps the open editor. Text typed meanwhile is saved under the new name.
+  func rename(toStem stem: String) async -> VaultMove? {
+    guard let base = original, isOpen, !dirty, !saving, issue == nil else { return nil }
+    let snapshot = text
+    let id = documentID
+    var move: VaultMove?
+    saving = true
+    renaming = true
+    let task = Task { @MainActor [self] in
+      defer {
+        saving = false
+        renaming = false
+        inFlight = nil
+      }
+      let result = await Task.detached(priority: .userInitiated) { [vault] in
+        Result { try vault.renameNote(base.path, toStem: stem) }
+      }.value
+      guard id == documentID else { return true }
+      if case .success(let completed) = result {
+        namedText = snapshot
+        if let completed {
+          move = completed
+          original = base.relocated(to: completed.destination)
+          path = completed.destination
+          savedVersions[completed.destination] = savedVersions.removeValue(forKey: base.path)
+        }
+      }
+      if dirty, let path {
+        do { lock = try vault.acquireEditLock(path) } catch { issue = message(for: error) }
+        writeDraft()
+      }
+      return true
+    }
+    inFlight = task
+    _ = await task.value
+    return move
   }
 
   func restore(_ entry: NoteHistory.Entry, from history: NoteHistory) async throws {
@@ -288,6 +337,7 @@ final class NoteSession {
           throw VaultError.exists
         }.value
         original = result
+        if base == nil || copy { namedText = snapshot }
         savedVersions[result.path] = result.version
         path = result.path
         modified = result.modified
@@ -332,9 +382,9 @@ final class NoteSession {
     guard let original, !saving, issue == nil else { return }
     let id = documentID
     let result = await Task.detached { [vault] in Result { try vault.read(original.path) } }.value
-    guard id == documentID, self.original?.version == original.version, !saving, issue == nil else {
-      return
-    }
+    guard id == documentID, self.original?.version == original.version,
+      self.original?.path == original.path, !saving, issue == nil
+    else { return }
     switch result {
     case .success(let disk) where disk.version == original.version: break
     case .success(let disk):

@@ -27,7 +27,7 @@ import WebKit
     guard !terminating else { return .terminateLater }
     terminating = true
     Task {
-      let ready = await workspace.flush()
+      let ready = await workspace.leaveDocument()
       if ready { workspace.tearDown() } else { mainWindow?.makeKeyAndOrderFront(nil) }
       terminating = false
       sender.reply(toApplicationShouldTerminate: ready)

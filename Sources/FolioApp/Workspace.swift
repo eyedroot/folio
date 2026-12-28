@@ -133,6 +133,7 @@ final class Workspace {
   @ObservationIgnored private var refreshTask: Task<Void, Never>?
   @ObservationIgnored private var releaseTask: Task<Void, Never>?
   @ObservationIgnored private var changeTask: Task<Void, Never>?
+  @ObservationIgnored private var nameTask: Task<Void, Never>?
   @ObservationIgnored private var refreshRequested = false
   @ObservationIgnored private var landing = false
   /// While the user walks through the list, an opened spreadsheet leaves the arrow keys to it.
@@ -288,6 +289,57 @@ final class Workspace {
     }
   }
 
+  /// Saves the open document before another one replaces it.
+  func leaveDocument() async -> Bool {
+    guard await flush() else { return false }
+    await matchFileNameToTitle()
+    return true
+  }
+
+  /// Renames a note whose file was named after its previous title. While the user is still in the
+  /// note, `switching` stays off because it would interrupt typing.
+  private func matchFileNameToTitle(typing: Bool = false) async {
+    nameTask?.cancel()
+    guard let session, let item = activeVault, let path = session.path,
+      session.nameForTitle != nil, historyRequest == nil, await canRename(path, in: item),
+      !(typing && switching), self.session === session, session.path == path,
+      let stem = session.nameForTitle, let move = await session.rename(toStem: stem)
+    else { return }
+    renamed(move, in: item)
+  }
+
+  /// A note that others link to by name keeps its file name, because Folio does not edit the links.
+  private func canRename(_ path: String, in item: OpenVault) async -> Bool {
+    let file = item.vault.root.appending(path: path).path
+    guard let browser, !changingPaths,
+      !openVaults.contains(where: { $0 !== item && file.hasPrefix($0.vault.root.path + "/") })
+    else { return false }
+    await lastUpdate?.value
+    return (try? await browser.isLinkTarget(path)) == false && !changingPaths
+  }
+
+  private func renamed(_ move: VaultMove, in item: OpenVault) {
+    item.settings.apply(move)
+    item.persist(in: preferences.defaults)
+    guard activeVault === item else { return }
+    listingRevision += 1
+    snapshot.notes = snapshot.notes.map { $0.relocated(by: move) }
+    listSelection.apply(move)
+    makeRows()
+    refresh()
+  }
+
+  private func scheduleFileName() {
+    nameTask?.cancel()
+    nameTask = Task { [weak self] in
+      do { try await Task.sleep(for: .seconds(1.5)) } catch { return }
+      guard let self, !switching, !editor.isComposing, visual?.controller.isComposing != true
+      else { return }
+      nameTask = nil
+      await matchFileNameToTitle(typing: true)
+    }
+  }
+
   @discardableResult
   func flush() async -> Bool {
     if let spreadsheet {
@@ -364,7 +416,7 @@ final class Workspace {
       }
       let next = NoteSession(vault: root, recoveryDirectory: support.appending(path: "Recovery"))
       let recovered = try await next.recoverIfNeeded()
-      guard await flush() else { return }
+      guard await leaveDocument() else { return }
       if indexing || changeTask != nil { activeVault?.refreshFolders() }
       await lastUpdate?.value
       detachEditor()
@@ -431,7 +483,7 @@ final class Workspace {
     } else {
       switching = true
       defer { switching = false }
-      guard await flush() else { return }
+      guard await leaveDocument() else { return }
       await lastUpdate?.value
       detachEditor()
     }
@@ -479,6 +531,7 @@ final class Workspace {
     releaseTask?.cancel()
     changeTask?.cancel()
     changeTask = nil
+    nameTask?.cancel()
     refreshTask?.cancel()
     lastUpdate = nil
     refreshRequested = false
@@ -666,6 +719,7 @@ final class Workspace {
 
   private func saved(_ document: VaultDocument) {
     guard let browser else { return }
+    scheduleFileName()
     state.visit(document.path)
     persist()
     let previous = lastUpdate
@@ -811,7 +865,7 @@ final class Workspace {
     search = nil
     switching = true
     defer { switching = false }
-    guard await flush() else { return }
+    guard await leaveDocument() else { return }
     if opening == .defaultApp || (opening == .preference && preferences.opensExternally(path)) {
       if auto {
         showPreview(.external, path: path, source: nil)
@@ -1015,7 +1069,7 @@ final class Workspace {
     }
     switching = true
     defer { switching = false }
-    guard await flush() else { return }
+    guard await leaveDocument() else { return }
     listSelection = NoteListSelection()
     landing = false
     if filter.path.isEmpty, filter != .all {
@@ -1042,7 +1096,7 @@ final class Workspace {
     let path = (filter.path.isEmpty ? "" : filter.path + "/") + stem + ".xlsx"
     switching = true
     defer { switching = false }
-    guard await flush() else { return }
+    guard await leaveDocument() else { return }
     do {
       let sheet = try await SpreadsheetSession.create(vault: session.vault, path: path)
       guard self.session === session else { return }
@@ -1103,7 +1157,8 @@ final class Workspace {
     defer { switching = false }
     guard await flush(), self.session === session else { return }
     do {
-      let updated = try await Task.detached(priority: .userInitiated) { [vault = item.vault] in
+      let (updated, stem) = try await Task.detached(priority: .userInitiated) {
+        [vault = item.vault] in
         let lock = try vault.acquireEditLock(note.path)
         return try withExtendedLifetime(lock) {
           let original = try vault.read(note.path)
@@ -1111,7 +1166,10 @@ final class Workspace {
             throw VaultError.conflict
           }
           let body = try NoteTitle.replacing(in: original.text, with: title)
-          return try vault.save(note.path, text: body, expectedVersion: original.version)
+          return (
+            try vault.save(note.path, text: body, expectedVersion: original.version),
+            Vault.fileStem(note.path, matching: original.text, changedTo: body)
+          )
         }
       }.value
       guard self.session === session else { return }
@@ -1120,6 +1178,15 @@ final class Workspace {
         readingHeader = nil
         readingSnapshot = nil
         setMode(mode, takesFocus: false)
+      }
+      if let stem, await canRename(note.path, in: item), self.session === session {
+        let move =
+          current == note.path
+          ? await session.rename(toStem: stem)
+          : try await Task.detached(priority: .userInitiated) { [vault = item.vault] in
+            try vault.renameNote(note.path, toStem: stem)
+          }.value
+        if let move { renamed(move, in: item) }
       }
       refresh()
       showSuccess(L("Title changed"))

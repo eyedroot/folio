@@ -59,7 +59,7 @@ Open Example creates a separate vault under Application Support. The samples are
 | Heading 1–6 / body | ⌘1–6 / ⌘0 |
 | Settings | ⌘, |
 
-Hover over a toolbar button to see its name and assigned shortcut. Change shortcuts under Keyboard Shortcuts in Settings. ⌘B makes text bold while text is selected in an editor or cells are selected in a spreadsheet, and toggles the sidebar otherwise. ⌃⌘S also toggles the sidebar. ⌘H hides Folio and ⌥⌘H hides other apps. Both shortcuts are reserved for macOS. The first heading of a new note becomes its file name, and later heading changes do not move the file. Pinned and recent notes are kept per device.
+Hover over a toolbar button to see its name and assigned shortcut. Change shortcuts under Keyboard Shortcuts in Settings. ⌘B makes text bold while text is selected in an editor or cells are selected in a spreadsheet, and toggles the sidebar otherwise. ⌃⌘S also toggles the sidebar. ⌘H hides Folio and ⌥⌘H hides other apps. Both shortcuts are reserved for macOS. The file name of a new note follows its first heading. Pinned and recent notes are kept per device.
 
 A message appears at the bottom of the window after pinning or unpinning, saving manually or as a copy, restoring a revision, creating a folder, vault or spreadsheet, adding attachments, copying code or paths, renaming or moving an item. Turn off Show success messages in Settings → View and Appearance to hide these messages. Conflicts and errors remain visible.
 
@@ -70,6 +70,8 @@ Existing notes open in reading mode, or in the mode chosen in Settings. Reading 
 New notes open in visual editing with the cursor in the title. Press Return at the end of the title to start an empty paragraph. Press Backspace there to remove it and return to the end of the title. You can also click the title to edit it while working in a table.
 
 If a note has no level 1 heading (`# Title`), its file name appears below the date. Clicking this title or editing the body leaves it out of the file. Editing the title adds a level 1 heading and keeps the file name unchanged.
+
+The file name of a new note follows its title. Folio renames the file when you stop typing or open another note. An existing note is renamed too if its file was named after its title. When the name is taken, Folio adds a number, as in `Meeting 2.md`. The file keeps its name if you gave it one that differs from the title or if another note links to it.
 
 - Visual editing covers headings, paragraphs, lists, checkboxes, quotes and table cells. Tab and Shift+Tab move between table cells. The paragraph menu adds tables, code blocks, callouts and Mermaid diagrams.
 - Markdown takes effect while you type: `## `, `- `, `1. `, `- [ ] `, `> `, `---`, ```` ``` ```` and inline marks such as `**bold**`, `` `code` `` and `==highlight==`. Tab and Shift+Tab indent list items. Math, footnotes, `%%comments%%` and a note list after `[[` are not supported in visual editing.

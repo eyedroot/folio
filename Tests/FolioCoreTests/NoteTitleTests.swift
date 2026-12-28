@@ -37,4 +37,17 @@ final class NoteTitleTests: XCTestCase {
     XCTAssertThrowsError(try NoteTitle.replacing(in: "> # Old\n", with: "New"))
     XCTAssertThrowsError(try NoteTitle.replacing(in: "# Old <!-- keep -->\n", with: "New"))
   }
+
+  func testFileNameFollowsOnlyTheTitleItCameFrom() {
+    func stem(_ path: String, _ old: String, _ new: String) -> String? {
+      Vault.fileStem(path, matching: old, changedTo: new)
+    }
+    XCTAssertEqual(stem("일/Se.md", "# Se", "# Security Key"), "Security Key")
+    XCTAssertEqual(stem("Se 2.md", "# Se", "# 보안: 키/변경"), "보안  키 변경")
+    XCTAssertEqual(stem("회의".decomposedStringWithCanonicalMapping + ".md", "# 회의", "# 일정"), "일정")
+    XCTAssertNil(stem("Se.md", "# Se", "# Se\n\n본문"), "the title stayed the same")
+    XCTAssertNil(stem("Se.md", "# Se", "본문만"), "a deleted title does not rename the file")
+    XCTAssertNil(stem("Set.md", "# Se", "# 새 제목"))
+    XCTAssertNil(stem("Se 초안.md", "# Se", "# 새 제목"))
+  }
 }

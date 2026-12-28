@@ -319,6 +319,21 @@ public final class NoteIndex {
     return (unresolved, all.map(\.path).filter { !linked.contains($0) }.sorted())
   }
 
+  /// Whether a link in any note names this file, so that another file name could break it.
+  public func isLinkTarget(_ path: String) throws -> Bool {
+    let resolver = NoteResolver(try notes())
+    var found = false
+    try db.run("SELECT path, targets FROM notes WHERE targets != ''") { row in
+      guard !found else { return }
+      let origin = row.string(0)
+      found = row.string(1).split(separator: "\n").contains { link in
+        !NoteResolver.split(String(link)).path.isEmpty
+          && resolver.resolve(String(link), from: origin).contains(path)
+      }
+    }
+    return found
+  }
+
   public func links(_ path: String) throws -> NoteLinks {
     let all = try notes()
     guard all.contains(where: { $0.path == path }) else { throw VaultError.notFound }

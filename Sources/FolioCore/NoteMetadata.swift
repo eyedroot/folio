@@ -74,6 +74,7 @@ extension String {
 
 public struct NoteMetadata: Sendable {
   public let title: String
+  let heading: String?
   public let preview: String
   public let aliases: [String]
   public let links: [String]
@@ -86,6 +87,7 @@ public struct NoteMetadata: Sendable {
     var walker = Extractor()
     let markdown = Document(parsing: body, options: [.disableSmartOpts, .disableSourcePosOpts])
     walker.visit(markdown)
+    heading = walker.heading
     title = String((walker.heading ?? path.noteStem).prefix(240))
     preview = walker.preview
     links = walker.links
@@ -126,14 +128,19 @@ public struct NoteMetadata: Sendable {
   }
 
   public static func newFileStem(from text: String) -> String {
-    let title = Self(text: String(text.prefix(4096)), path: L("New Note") + ".md").title
+    fileStem(forTitleOf: text) ?? L("New Note")
+  }
+
+  /// Nil when the text has no first-level heading that can name a file.
+  static func fileStem(forTitleOf text: String) -> String? {
+    guard let title = Self(text: String(text.prefix(4096)), path: "").heading else { return nil }
     let trimmed = title.components(
       separatedBy: CharacterSet(charactersIn: "/\\:#|[]^").union(.controlCharacters)
     )
     .joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: ". "))
     var stem = String(trimmed.prefix(100))
     while stem.utf8.count > 220 { stem.removeLast() }
-    return stem.isEmpty ? L("New Note") : stem
+    return stem.isEmpty ? nil : stem
   }
 
   private struct Extractor: MarkupWalker {

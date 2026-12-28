@@ -92,6 +92,9 @@ actor VaultBrowser {
   }
 
   nonisolated func links(_ path: String) async throws -> NoteLinks { try await reader.links(path) }
+  nonisolated func isLinkTarget(_ path: String) async throws -> Bool {
+    try await reader.isLinkTarget(path)
+  }
 }
 
 // A separate WAL reader can search committed batches while the writer scans the next folder.
@@ -141,6 +144,12 @@ private actor SearchReader {
     let index = try connection()
     defer { closeWhenIdle() }
     return try index.links(path)
+  }
+
+  func isLinkTarget(_ path: String) throws -> Bool {
+    let index = try connection()
+    defer { closeWhenIdle() }
+    return try index.isLinkTarget(path)
   }
 }
 

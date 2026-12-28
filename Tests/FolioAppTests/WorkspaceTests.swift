@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import SwiftUI
 import XCTest
 
 @testable import FolioApp
@@ -188,6 +189,144 @@ import XCTest
       await model.select(initial.path)
       XCTAssertEqual(try vault.read("서울의 봄.md").text, "# 서울의 봄\n\n첫 문장")
       XCTAssertEqual(model.mode, .reading)
+    }
+  }
+
+  /// Types into the title of the open draft and waits until the first save gives it a file.
+  private func startDraft(_ model: Workspace, title: String) async throws -> VisualEditing {
+    await model.newNote()
+    let editor = try XCTUnwrap(model.visual)
+    let heading = try XCTUnwrap(editor.document.blocks.first)
+    editor.edit(heading.id) { $0.setContent(title) }
+    try await eventually { model.session?.path != nil && model.session?.saving == false }
+    return editor
+  }
+  private func retitle(_ editor: VisualEditing, _ title: String) throws {
+    editor.edit(try XCTUnwrap(editor.document.blocks.first).id) { $0.setContent(title) }
+  }
+
+  func testFileNameFollowsTheTitleOfANewNoteWithoutInterruptingEditing() async throws {
+    try await scenario { model, vault in
+      let editor = try await startDraft(model, title: "Se")
+      XCTAssertEqual(model.current, "Se.md")
+      let id = model.session?.documentID
+      model.togglePin("Se.md", announces: false)
+      try retitle(editor, "Security Key 변경 절차")
+      try await eventually(timeout: .seconds(6)) { model.current == "Security Key 변경 절차.md" }
+      XCTAssertThrowsError(try vault.read("Se.md"))
+      XCTAssertTrue(model.visual === editor, "the editor and its undo stay")
+      XCTAssertEqual(model.session?.documentID, id)
+      XCTAssertEqual(model.mode, .visual)
+      XCTAssertTrue(model.state.pins.contains("Security Key 변경 절차.md"))
+      XCTAssertNil(model.rows.all["Se.md"])
+      XCTAssertEqual(model.rows.all["Security Key 변경 절차.md"]?.title, "Security Key 변경 절차")
+      try retitle(editor, "보안 키")
+      XCTAssertNil(model.session?.issue)
+      await model.select(ExampleVault.home)
+      XCTAssertEqual(try vault.read("보안 키.md").text, "# 보안 키")
+      try await eventually { !model.indexing }
+      XCTAssertNotNil(model.rows.all["보안 키.md"])
+      XCTAssertNil(model.rows.all["Security Key 변경 절차.md"])
+      XCTAssertNil(model.notice)
+    }
+  }
+
+  func testRenamingTheFileKeepsTheCursorAndTextTypedMeanwhile() async throws {
+    try await scenario { model, vault in
+      _ = NSApplication.shared
+      let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 1000, height: 600), styleMask: [.titled],
+        backing: .buffered, defer: false)
+      window.contentView = NSHostingView(rootView: LibraryView(model: model))
+      window.orderBackOnBuiltInDisplay()
+      defer {
+        window.orderOut(nil)
+        window.contentView = nil
+      }
+      await model.newNote()
+      try await eventually { window.firstResponder is NSTextView }
+      let field = try XCTUnwrap(window.firstResponder as? NSTextView)
+      field.insertText("Se", replacementRange: NSRange(location: NSNotFound, length: 0))
+      try await eventually { model.current == "Se.md" }
+      field.insertText("curity", replacementRange: NSRange(location: NSNotFound, length: 0))
+      try await eventually { model.session?.dirty == false }
+      field.setMarkedText(
+        "키", selectedRange: NSRange(location: 1, length: 0),
+        replacementRange: NSRange(location: NSNotFound, length: 0))
+      try await Task.sleep(for: .seconds(2.2))
+      XCTAssertTrue(field.hasMarkedText(), "a rename does not end the composition")
+      field.insertText("키", replacementRange: NSRange(location: NSNotFound, length: 0))
+      try await eventually(timeout: .seconds(6)) { model.current == "Security키.md" }
+      XCTAssertTrue(window.firstResponder === field)
+      XCTAssertEqual(field.selectedRange().location, ("Security키" as NSString).length)
+
+      let session = try XCTUnwrap(model.session)
+      session.edit("# 보안")
+      _ = await session.flush()
+      async let move = session.rename(toStem: "보안")
+      await Task.yield()
+      session.edit("# 보안\n\n이어서 쓴 글")
+      _ = await move
+      _ = await session.flush()
+      XCTAssertNil(session.issue)
+      XCTAssertEqual(session.path, "보안.md")
+      XCTAssertEqual(try vault.read("보안.md").text, "# 보안\n\n이어서 쓴 글")
+    }
+  }
+
+  func testFileNameThatIsTakenGetsANumber() async throws {
+    try await scenario { model, vault in
+      _ = try vault.create("회의.md", text: "# 회의\n\n먼저 있던 메모")
+      let editor = try await startDraft(model, title: "회")
+      try retitle(editor, "회의")
+      await model.select(ExampleVault.home)
+      XCTAssertEqual(try vault.read("회의.md").text, "# 회의\n\n먼저 있던 메모")
+      XCTAssertEqual(try vault.read("회의 2.md").text, "# 회의")
+      await model.select("회의 2.md")
+      model.session?.edit("# 회의\n\n본문")
+      await model.select(ExampleVault.home)
+      XCTAssertEqual(try vault.read("회의 2.md").text, "# 회의\n\n본문", "the number stays")
+      await model.select("회의 2.md")
+      model.session?.edit("# 회의록")
+      await model.select(ExampleVault.home)
+      XCTAssertEqual(try vault.read("회의록.md").text, "# 회의록")
+    }
+  }
+
+  func testOwnFileNamesAndLinkedNotesKeepTheirFile() async throws {
+    try await scenario { model, vault in
+      _ = try vault.create("2026-12-28 회의.md", text: "# 회의")
+      _ = try vault.create("대상.md", text: "# 대상")
+      _ = try vault.create("제목 없음.md", text: "본문만 있다")
+      _ = try vault.create("출처.md", text: "# 출처\n\n[[대상]]")
+      model.refresh()
+      try await eventually { model.rows.all["출처.md"] != nil && !model.indexing }
+      for (path, text) in [
+        ("2026-12-28 회의.md", "# 새 회의"), ("대상.md", "# 바뀐 대상"),
+        ("제목 없음.md", "# 제목\n\n본문만 있다"),
+      ] {
+        await model.select(path)
+        model.session?.edit(text)
+        await model.select(ExampleVault.home)
+        XCTAssertEqual(try vault.read(path).text, text)
+      }
+    }
+  }
+
+  func testChangeTitleInTheListRenamesTheFile() async throws {
+    try await scenario { model, vault in
+      _ = try vault.create("초안.md", text: "# 초안\n\n본문")
+      model.refresh()
+      try await eventually { model.rows.all["초안.md"] != nil && !model.indexing }
+      let item = try XCTUnwrap(model.activeVault)
+      await model.changeTitle(of: try XCTUnwrap(model.rows.all["초안.md"]), to: "계획", in: item)
+      XCTAssertEqual(try vault.read("계획.md").text, "# 계획\n\n본문")
+      XCTAssertEqual(model.current, ExampleVault.home)
+      await model.select("계획.md")
+      try await eventually { !model.indexing }
+      await model.changeTitle(of: try XCTUnwrap(model.rows.all["계획.md"]), to: "일정", in: item)
+      XCTAssertEqual(model.current, "일정.md")
+      XCTAssertThrowsError(try vault.read("계획.md"))
     }
   }
 
