@@ -2418,6 +2418,33 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     XCTAssertEqual(editor.document.markdown, source)
   }
 
+  func testTheLinesAboveTheFootersMeetAcrossAllColumns() async throws {
+    model.preferences.showFolders = true
+    try await open(
+      [("메모.md", Data("# 메모\n\n본문".utf8)), ("깨진 글.md", Data([0xB0, 0xA1, 0xFF]))], first: "메모.md")
+    XCTAssertEqual(model.snapshot.unavailable, 1)
+    for (width, folders) in [(230.0, true), (292, true), (410, true), (292, false)] {
+      model.preferences.listWidth = width
+      model.preferences.showFolders = folders
+      try await capture("Footer-\(Int(width))" + (folders ? "" : "-NoFolders"))
+      let image = try bitmap()
+      let scale = CGFloat(image.pixelsWide) / window.frame.width
+      let list = folders ? model.preferences.folderWidth : 0
+      let row = Int((window.frame.height - ToolbarMetrics.footer) * scale) - 1
+      func line(_ x: CGFloat) -> Int? {
+        func brightness(_ y: Int) -> CGFloat {
+          image.colorAt(x: Int(x * scale), y: y)?.usingColorSpace(.sRGB)?.brightnessComponent ?? 0
+        }
+        return (row - 6...row + 6).first { brightness($0) < brightness($0 - 3) - 0.02 }
+      }
+      let expected = try XCTUnwrap(line(list + width + 300))
+      for x in stride(from: list + 30, to: list + width - 10, by: 40) {
+        XCTAssertEqual(line(x), expected, "list \(width), x \(x)")
+      }
+      if folders { XCTAssertEqual(line(40), expected) }
+    }
+  }
+
   func testHeadingsFoldFromTheMarginInBothModesAndOpenForLinksAndTheCursor() async throws {
     let text =
       "# 접속 방법\n\n도입 문장.\n\n## 1번 경로\n\n첫 경로의 본문.\n\n### 세부\n\n깊은 본문.\n\n## 2번 경로\n\n둘째 경로의 본문.\n"

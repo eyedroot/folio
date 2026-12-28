@@ -724,14 +724,16 @@ private struct NotesColumn: View {
           }
         }
       }
-      if model.snapshot.unavailable > 0 {
-        Text(L("Not searchable: \(model.snapshot.unavailable) · Check downloads or permissions"))
-          .font(.caption).foregroundStyle(.secondary).padding(6)
-      }
+      Divider()
       HStack(spacing: 6) {
         if !showsFolders {
-          VaultMenu(model: model).frame(maxWidth: 125)
+          VaultMenu(model: model).frame(maxWidth: 125, alignment: .leading)
           UpdateButton(model: model, showsText: false)
+        }
+        if model.snapshot.unavailable > 0, model.progress == nil,
+          showsFolders || model.listSelectionCount <= 1
+        {
+          unavailableNotes
         }
         Spacer(minLength: 2)
         if !showsFolders, model.listSelectionCount > 1 {
@@ -751,11 +753,26 @@ private struct NotesColumn: View {
             if showsFolders || model.listSelectionCount <= 1 {
               Text(model.preferences.shortcut(.recent).display)
             }
-          }.font(.system(size: 12)).foregroundStyle(.secondary).hitTarget(10)
+          }.font(.system(size: 12)).foregroundStyle(.secondary).fixedSize().hitTarget(10)
         }.buttonStyle(.plain).shortcutTip(model.preferences.help(.recent))
           .accessibilityLabel(model.preferences.help(.recent))
       }.frame(height: ToolbarMetrics.footer).padding(.horizontal, 17)
     }.background(Color(nsColor: .textBackgroundColor))
+  }
+
+  private var unavailableNotes: some View {
+    let count = model.snapshot.unavailable
+    let text = L("Not searchable: \(count) · Check downloads or permissions")
+    return ViewThatFits(in: .horizontal) {
+      Text(text).fixedSize()
+      HStack(spacing: 4) {
+        Image(systemName: "exclamationmark.icloud")
+        Text(count, format: .number.locale(Language.locale)).monospacedDigit()
+      }.fixedSize()
+    }
+    .font(.caption).foregroundStyle(.secondary).help(text)
+    .accessibilityElement(children: .ignore).accessibilityLabel(text)
+    .accessibilityIdentifier("unavailable-notes")
   }
 
   private var libraryMenu: some View {
