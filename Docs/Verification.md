@@ -1,5 +1,13 @@
 # Folio 검증 기록
 
+## Folio 0.1.6 빌드 13
+
+2026년 12월 28일 KST · Apple M4 Pro · macOS 27.4 · Xcode 27.3 · Swift 6.4.4 · arm64
+
+- 임시 보관함에서 파일 변경 알림을 끄고 잠자기 복귀 처리 함수를 호출했다. 빈 폴더가 나타났고, 이후 추가한 메모와 폴더가 3초 뒤와 10초 뒤 재검사에서 각각 반영됐다. 선택한 메모와 스크롤 위치 값은 유지됐다. 다른 보관함으로 전환하지 않아도 해당 보관함의 폴더와 메모 수가 갱신됐다. Mac 2대 사이의 iCloud 동기화와 실제 잠자기 복귀는 확인하지 않았다.
+- `make test`에서 XCTest 637건과 Swift Testing 20건이 통과했다. 별도 환경이 필요한 XCTest 12건 중 번들 CLI 연결 검사는 배포용 빌드로 따로 실행해 통과했다. `make lint`, Python 테스트 13건과 CLI, MCP, 수정 기록 검사도 통과했다.
+- Apple 공증 결과는 `Accepted`였다. 배포 ZIP을 풀어 코드 서명, 공증 티켓과 Gatekeeper 평가를 확인했다. 0.1.5 배포본의 공개 키로 ZIP의 Sparkle 서명을 검증했다.
+
 ## Folio 0.1.5 빌드 12
 
 2026년 12월 28일 KST · Apple M4 · macOS 27.4 · Xcode 27.3 · Swift 6.4.4 · arm64
