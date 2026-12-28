@@ -108,7 +108,9 @@
 "Center" = "बीच में";
 "Right" = "दाएँ";
 "Collapse callout" = "कॉलआउट समेटें";
+"Collapse section" = "सेक्शन समेटें";
 "Expand callout" = "कॉलआउट फैलाएँ";
+"Expand section" = "सेक्शन फैलाएँ";
 "Code" = "कोड";
 "Automatic" = "स्वचालित";
 "Code Language" = "कोड की भाषा";

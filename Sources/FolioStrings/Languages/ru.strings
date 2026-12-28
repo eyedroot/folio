@@ -108,7 +108,9 @@
 "Center" = "По центру";
 "Right" = "Справа";
 "Collapse callout" = "Свернуть выноску";
+"Collapse section" = "Свернуть раздел";
 "Expand callout" = "Развернуть выноску";
+"Expand section" = "Развернуть раздел";
 "Code" = "Код";
 "Automatic" = "Автоматически";
 "Code Language" = "Язык кода";

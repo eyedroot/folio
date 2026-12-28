@@ -108,7 +108,9 @@
 "Center" = "Giữa";
 "Right" = "Phải";
 "Collapse callout" = "Thu gọn khung chú thích";
+"Collapse section" = "Thu gọn phần";
 "Expand callout" = "Mở rộng khung chú thích";
+"Expand section" = "Mở rộng phần";
 "Code" = "Mã";
 "Automatic" = "Tự động";
 "Code Language" = "Ngôn ngữ mã";

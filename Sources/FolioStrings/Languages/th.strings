@@ -108,7 +108,9 @@
 "Center" = "กึ่งกลาง";
 "Right" = "ขวา";
 "Collapse callout" = "ยุบคอลเอาต์";
+"Collapse section" = "ยุบส่วน";
 "Expand callout" = "ขยายคอลเอาต์";
+"Expand section" = "ขยายส่วน";
 "Code" = "โค้ด";
 "Automatic" = "อัตโนมัติ";
 "Code Language" = "ภาษาของโค้ด";

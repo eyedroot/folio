@@ -8,16 +8,26 @@ struct VisualEditorView: View {
   let session: NoteSession
   @Bindable var editor: VisualEditing
   @State private var address = ""
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
+    let blocks = editor.document.blocks
+    let folds = HeadingFolds(editor.document)
+    let hidden = folds.hidden(model.foldedHeadings(in: session.path))
     ScrollViewReader { proxy in
       NotePage(
         model: model, session: session, writeAtEnd: editor.writeAtEnd,
         clickBlank: { editor.clearTableFocus(in: model.mainWindow) }
       ) {
-        ForEach(editor.document.blocks) { block in
-          VisualRow(model: model, session: session, editor: editor, block: block)
-            .id(block.id)
+        ForEach(
+          blocks.indices.filter { !hidden.contains($0) }.map { Row(index: $0, block: blocks[$0]) }
+        ) {
+          row in
+          VisualRow(
+            model: model, session: session, editor: editor, block: row.block,
+            fold: model.fold(row.index, of: folds, in: session.path, reduceMotion: reduceMotion)
+          )
+          .id(row.id)
         }
         Color.clear.frame(height: NotePage<EmptyView>.bottomMargin)
           .allowsHitTesting(false)
@@ -25,9 +35,35 @@ struct VisualEditorView: View {
       }
       .onChange(of: editor.scrollTarget, initial: true) { _, id in
         guard let id else { return }
-        proxy.scrollTo(id)
         editor.scrollTarget = nil
+        let folded = model.foldedHeadings(in: session.path)
+        let above =
+          blocks.firstIndex { $0.id == id }.map(folds.headings(above:)) ?? []
+        guard !folded.isDisjoint(with: above) else {
+          proxy.scrollTo(id)
+          return
+        }
+        model.setFoldedHeadings(folded.subtracting(above), in: session.path)
+        Task {
+          await Task.yield()
+          proxy.scrollTo(id)
+        }
       }
+    }
+    .onChange(of: hidden, initial: true) { _, hidden in
+      editor.hiddenBlocks = Set(hidden.map { blocks[$0].id })
+    }
+    .onChange(
+      of: Dictionary(uniqueKeysWithValues: folds.keys.map { (blocks[$0.key].id, $0.value) })
+    ) { old, new in
+      // A folded heading stays folded while its title changes.
+      var folded = model.foldedHeadings(in: session.path)
+      let present = Set(new.values)
+      for (id, key) in old where folded.contains(key) && !present.contains(key) {
+        folded.remove(key)
+        if let changed = new[id] { folded.insert(changed) }
+      }
+      model.setFoldedHeadings(folded, in: session.path)
     }
     .onAppear { [model, editor] in
       SlashCommands.configure(model: model, editor: editor)
@@ -58,11 +94,18 @@ struct VisualEditorView: View {
   }
 }
 
+private struct Row: Identifiable {
+  let index: Int
+  let block: VisualBlock
+  var id: Int { block.id }
+}
+
 private struct VisualRow: View {
   let model: Workspace
   let session: NoteSession
   let editor: VisualEditing
   let block: VisualBlock
+  let fold: HeadingFold?
 
   private var preferences: Preferences { model.preferences }
   private var active: Bool { editor.activeBlock == block.id }
@@ -71,7 +114,7 @@ private struct VisualRow: View {
     switch block.kind {
     case .heading, .paragraph, .list, .quote:
       let toggle = { editor.edit(block.id, title: L("Change Checklist")) { $0.toggleTask() } }
-      TextBlockRow(block: block.kind, tint: preferences.tint, toggle: toggle) {
+      TextBlockRow(block: block.kind, tint: preferences.tint, toggle: toggle, fold: fold) {
         input(
           font: block.kind.font, color: block.kind.textColor, isStruck: block.kind.isDone
         ).overlay(alignment: .leading) {

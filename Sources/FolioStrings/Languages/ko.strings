@@ -108,7 +108,9 @@
 "Center" = "가운데";
 "Right" = "오른쪽";
 "Collapse callout" = "콜아웃 접기";
+"Collapse section" = "섹션 접기";
 "Expand callout" = "콜아웃 펼치기";
+"Expand section" = "섹션 펼치기";
 "Code" = "코드";
 "Automatic" = "자동";
 "Code Language" = "코드 언어";

@@ -158,13 +158,20 @@ extension VaultSettings {
       uniqueKeysWithValues: pageAccess.compactMap { path, access in
         remapped(path).map { ($0, access) }
       })
+    foldedHeadings = Dictionary(
+      uniqueKeysWithValues: foldedHeadings.compactMap { path, keys in
+        remapped(path).map { ($0, keys) }
+      })
     if let previous, destinations.isEmpty {
       pins.formUnion(previous.pins.intersection(sources))
       for (offset, path) in previous.recent.enumerated() where sources.contains(path) {
         recent.insert(path, at: min(offset, recent.count))
       }
       recent = Array(recent.prefix(50))
-      for path in sources { pageAccess[path] = previous.pageAccess[path] }
+      for path in sources {
+        pageAccess[path] = previous.pageAccess[path]
+        foldedHeadings[path] = previous.foldedHeadings[path]
+      }
     }
   }
 }

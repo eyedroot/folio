@@ -108,7 +108,9 @@
 "Center" = "Orta";
 "Right" = "Sağ";
 "Collapse callout" = "Bilgi kutusunu daralt";
+"Collapse section" = "Bölümü daralt";
 "Expand callout" = "Bilgi kutusunu genişlet";
+"Expand section" = "Bölümü genişlet";
 "Code" = "Kod";
 "Automatic" = "Otomatik";
 "Code Language" = "Kod Dili";

@@ -108,7 +108,9 @@
 "Center" = "Tengah";
 "Right" = "Kanan";
 "Collapse callout" = "Ciutkan callout";
+"Collapse section" = "Ciutkan bagian";
 "Expand callout" = "Perluas callout";
+"Expand section" = "Perluas bagian";
 "Code" = "Kode";
 "Automatic" = "Otomatis";
 "Code Language" = "Bahasa Kode";

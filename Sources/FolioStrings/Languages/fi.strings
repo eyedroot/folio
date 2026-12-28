@@ -108,7 +108,9 @@
 "Center" = "Keskitä";
 "Right" = "Oikea";
 "Collapse callout" = "Pienennä huomiolaatikko";
+"Collapse section" = "Pienennä osio";
 "Expand callout" = "Laajenna huomiolaatikko";
+"Expand section" = "Laajenna osio";
 "Code" = "Koodi";
 "Automatic" = "Automaattinen";
 "Code Language" = "Koodin kieli";

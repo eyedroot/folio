@@ -73,6 +73,8 @@ If a note has no level 1 heading (`# Title`), its file name appears below the da
 
 The file name of a new note follows its title. Folio renames the file when you stop typing or open another note. An existing note is renamed too if its file was named after its title. When the name is taken, Folio adds a number, as in `Meeting 2.md`. The file keeps its name if you gave it one that differs from the title or if another note links to it.
 
+In reading and visual editing, point to a heading to see an arrow on its left. Click it to fold the text up to the next heading of the same or a higher level, and click again to unfold it. Folio remembers folded headings per note on this Mac and never changes the Markdown file. Following a link into a folded part or moving the cursor there unfolds it. The first level 1 heading of a note does not fold.
+
 - Visual editing covers headings, paragraphs, lists, checkboxes, quotes and table cells. Tab and Shift+Tab move between table cells. The paragraph menu adds tables, code blocks, callouts and Mermaid diagrams.
 - Markdown takes effect while you type: `## `, `- `, `1. `, `- [ ] `, `> `, `---`, ```` ``` ```` and inline marks such as `**bold**`, `` `code` `` and `==highlight==`. Tab and Shift+Tab indent list items. Math, footnotes, `%%comments%%` and a note list after `[[` are not supported in visual editing.
 - Press ⌘V to paste images or files in visual editing or Markdown source. Visual editing displays images in the note and inserts links for files such as PDFs and ZIP archives. Press ⌘Z once to undo a batch of pasted links. The copied files stay in the vault.

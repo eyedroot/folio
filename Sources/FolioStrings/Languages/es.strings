@@ -108,7 +108,9 @@
 "Center" = "Centro";
 "Right" = "Derecha";
 "Collapse callout" = "Contraer destacado";
+"Collapse section" = "Contraer sección";
 "Expand callout" = "Expandir destacado";
+"Expand section" = "Expandir sección";
 "Code" = "Código";
 "Automatic" = "Automático";
 "Code Language" = "Lenguaje del código";

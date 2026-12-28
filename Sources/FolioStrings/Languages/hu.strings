@@ -108,7 +108,9 @@
 "Center" = "Középre";
 "Right" = "Jobbra";
 "Collapse callout" = "Kiemelt blokk összecsukása";
+"Collapse section" = "Szakasz összecsukása";
 "Expand callout" = "Kiemelt blokk kinyitása";
+"Expand section" = "Szakasz kinyitása";
 "Code" = "Kód";
 "Automatic" = "Automatikus";
 "Code Language" = "Kód nyelve";

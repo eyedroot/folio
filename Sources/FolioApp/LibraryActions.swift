@@ -44,6 +44,7 @@ extension VaultSettings {
     currentFolder = currentFolder.map(move.relocated)
     expandedFolders = Set(expandedFolders.map(move.relocated))
     appearances = remap(appearances)
+    foldedHeadings = remap(foldedHeadings)
     for (key, options) in folderOptions where key.hasPrefix("folder:") {
       let folder = String(key.dropFirst("folder:".count))
       let next = move.relocated(folder)

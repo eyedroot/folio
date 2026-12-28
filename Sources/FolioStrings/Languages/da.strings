@@ -108,7 +108,9 @@
 "Center" = "Centrer";
 "Right" = "Højre";
 "Collapse callout" = "Fold callout sammen";
+"Collapse section" = "Fold afsnit sammen";
 "Expand callout" = "Fold callout ud";
+"Expand section" = "Fold afsnit ud";
 "Code" = "Kode";
 "Automatic" = "Automatisk";
 "Code Language" = "Kodesprog";

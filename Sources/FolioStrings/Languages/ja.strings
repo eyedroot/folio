@@ -108,7 +108,9 @@
 "Center" = "中央揃え";
 "Right" = "右揃え";
 "Collapse callout" = "コールアウトを折りたたむ";
+"Collapse section" = "セクションを折りたたむ";
 "Expand callout" = "コールアウトを展開";
+"Expand section" = "セクションを展開";
 "Code" = "コード";
 "Automatic" = "自動";
 "Code Language" = "コードの言語";

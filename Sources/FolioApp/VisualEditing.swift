@@ -33,6 +33,8 @@ final class VisualEditing {
   private(set) var activeBlock: Int?
   var scrollTarget: Int?
   var showLink = false
+  /// Blocks below a folded heading. The arrow keys pass over them.
+  @ObservationIgnored var hiddenBlocks: Set<Int> = []
   @ObservationIgnored private var fieldIDs: [CellID: Int] = [:]
   @ObservationIgnored private var mediaWidths: [Int: CGFloat] = [:]
   private struct CellID: Hashable {
@@ -97,6 +99,7 @@ final class VisualEditing {
       index += forward ? 1 : -1
       guard document.blocks.indices.contains(index) else { return }
       let next = document.blocks[index]
+      if hiddenBlocks.contains(next.id) { continue }
       switch next.kind {
       case .image, .separator: continue
       case .table:

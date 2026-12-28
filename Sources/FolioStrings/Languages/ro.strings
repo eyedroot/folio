@@ -108,7 +108,9 @@
 "Center" = "Centru";
 "Right" = "Dreapta";
 "Collapse callout" = "Restrângeți caseta";
+"Collapse section" = "Restrângeți secțiunea";
 "Expand callout" = "Extindeți caseta";
+"Expand section" = "Extindeți secțiunea";
 "Code" = "Cod";
 "Automatic" = "Automat";
 "Code Language" = "Limbajul codului";

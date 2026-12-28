@@ -74,11 +74,14 @@ struct ReadingView: View {
     return header.edge
   }
   @State private var passedTitle = false
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     ScrollViewReader { proxy in
       NotePage(model: model, session: session) {
         if let document {
+          let folds = HeadingFolds(document)
+          let hidden = folds.hidden(model.foldedHeadings(in: session.path))
           if let title = session.path?.noteStem,
             !document.records.contains(where: {
               if case .heading(1, _) = $0.block { true } else { false }
@@ -90,7 +93,7 @@ struct ReadingView: View {
               .modifier(HeaderEdge(model: model, session: session, title: title))
               .id("title-\(session.documentID)")
           }
-          ForEach(document.records.indices, id: \.self) { index in
+          ForEach(document.records.indices.filter { !hidden.contains($0) }, id: \.self) { index in
             let record = document.records[index]
             if index == 0, case .heading(1, let title) = record.block {
               ReadingPiece(model: model, session: session, record: record)
@@ -98,7 +101,11 @@ struct ReadingView: View {
                 .modifier(HeaderEdge(model: model, session: session, title: title))
                 .id("heading-\(session.documentID)")
             } else {
-              ReadingPiece(model: model, session: session, record: record).id(index)
+              ReadingPiece(
+                model: model, session: session, record: record,
+                fold: model.fold(
+                  index, of: folds, in: session.path, reduceMotion: reduceMotion)
+              ).id(index)
             }
           }
           Color.clear.frame(height: NotePage<EmptyView>.bottomMargin)
@@ -166,7 +173,17 @@ struct ReadingView: View {
       default: return false
       }
     }) {
-      proxy.scrollTo(i, anchor: .top)
+      let folded = model.foldedHeadings(in: session.path)
+      let above = HeadingFolds(document).headings(above: i)
+      if folded.isDisjoint(with: above) {
+        proxy.scrollTo(i, anchor: .top)
+      } else {
+        model.setFoldedHeadings(folded.subtracting(above), in: session.path)
+        Task {
+          await Task.yield()
+          proxy.scrollTo(i, anchor: .top)
+        }
+      }
     }
     model.fragment = nil
   }
@@ -178,6 +195,7 @@ struct ReadingPiece: View {
   let record: ReadingRecord
   var depth = 0
   var embeddedPath: String? = nil
+  var fold: HeadingFold? = nil
 
   private var preferences: Preferences { model.preferences }
 
@@ -196,7 +214,9 @@ struct ReadingPiece: View {
   @ViewBuilder var body: some View {
     switch record.block {
     case .heading(_, let title):
-      TextBlockRow(block: record.block, tint: preferences.tint) { text(record.heading ?? title) }
+      TextBlockRow(block: record.block, tint: preferences.tint, fold: fold) {
+        text(record.heading ?? title)
+      }
     case .paragraph(let source), .quote(let source):
       TextBlockRow(block: record.block, tint: preferences.tint) { text(source) }
     case .list(_, _, let line, _, let source):

@@ -108,7 +108,9 @@
 "Center" = "Na střed";
 "Right" = "Vpravo";
 "Collapse callout" = "Sbalit zvýrazněný blok";
+"Collapse section" = "Sbalit oddíl";
 "Expand callout" = "Rozbalit zvýrazněný blok";
+"Expand section" = "Rozbalit oddíl";
 "Code" = "Kód";
 "Automatic" = "Automaticky";
 "Code Language" = "Jazyk kódu";

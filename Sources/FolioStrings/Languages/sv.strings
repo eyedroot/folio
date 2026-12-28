@@ -108,7 +108,9 @@
 "Center" = "Centrera";
 "Right" = "Höger";
 "Collapse callout" = "Fäll ihop faktaruta";
+"Collapse section" = "Fäll ihop avsnitt";
 "Expand callout" = "Fäll ut faktaruta";
+"Expand section" = "Fäll ut avsnitt";
 "Code" = "Kod";
 "Automatic" = "Automatiskt";
 "Code Language" = "Kodspråk";

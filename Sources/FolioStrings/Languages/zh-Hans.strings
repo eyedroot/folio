@@ -108,7 +108,9 @@
 "Center" = "居中";
 "Right" = "右对齐";
 "Collapse callout" = "折叠标注";
+"Collapse section" = "折叠章节";
 "Expand callout" = "展开标注";
+"Expand section" = "展开章节";
 "Code" = "代码";
 "Automatic" = "自动";
 "Code Language" = "代码语言";

@@ -108,7 +108,9 @@
 "Center" = "Midtstilt";
 "Right" = "Høyre";
 "Collapse callout" = "Skjul infoboks";
+"Collapse section" = "Skjul seksjon";
 "Expand callout" = "Vis infoboks";
+"Expand section" = "Vis seksjon";
 "Code" = "Kode";
 "Automatic" = "Automatisk";
 "Code Language" = "Kodespråk";

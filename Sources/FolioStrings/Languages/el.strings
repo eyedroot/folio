@@ -108,7 +108,9 @@
 "Center" = "Κέντρο";
 "Right" = "Δεξιά";
 "Collapse callout" = "Σύμπτυξη πλαισίου επισήμανσης";
+"Collapse section" = "Σύμπτυξη ενότητας";
 "Expand callout" = "Ανάπτυξη πλαισίου επισήμανσης";
+"Expand section" = "Ανάπτυξη ενότητας";
 "Code" = "Κώδικας";
 "Automatic" = "Αυτόματα";
 "Code Language" = "Γλώσσα κώδικα";

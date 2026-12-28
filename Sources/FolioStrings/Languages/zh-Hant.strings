@@ -108,7 +108,9 @@
 "Center" = "置中";
 "Right" = "靠右";
 "Collapse callout" = "收合標註框";
+"Collapse section" = "收合章節";
 "Expand callout" = "展開標註框";
+"Expand section" = "展開章節";
 "Code" = "程式碼";
 "Automatic" = "自動";
 "Code Language" = "程式語言";

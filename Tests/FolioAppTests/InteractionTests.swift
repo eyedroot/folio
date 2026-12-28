@@ -2418,6 +2418,118 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     XCTAssertEqual(editor.document.markdown, source)
   }
 
+  func testHeadingsFoldFromTheMarginInBothModesAndOpenForLinksAndTheCursor() async throws {
+    let text =
+      "# 접속 방법\n\n도입 문장.\n\n## 1번 경로\n\n첫 경로의 본문.\n\n### 세부\n\n깊은 본문.\n\n## 2번 경로\n\n둘째 경로의 본문.\n"
+    model.preferences.showFolders = true
+    try await open(
+      [("경로.md", Data(text.utf8)), ("다른.md", Data("# 다른".utf8))], first: "경로.md")
+    func rows() throws -> Int { try inkRows().count }
+    func folded() -> Set<String> { model.foldedHeadings(in: "경로.md") }
+
+    let open = try inkRows()
+    XCTAssertEqual(open.count, 8)
+    let left = Double(try pageLeft())
+    let heading = Double(open[2])
+    let margin = CGPoint(x: left - 13, y: heading)
+    let plain = try ink(around: margin)
+    let host = try XCTUnwrap(window.contentView)
+    let hover = try XCTUnwrap(
+      NSEvent.mouseEvent(
+        with: .mouseMoved, location: NSPoint(x: left + 60, y: window.frame.height - heading),
+        modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+        windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)
+    )
+    // Moving the real pointer meanwhile ends the hover, so point again until the arrow is drawn.
+    for _ in 0..<20 {
+      host.mouseEntered(with: hover)
+      host.mouseMoved(with: hover)
+      try await Task.sleep(for: .milliseconds(60))
+      if try ink(around: margin) > 5 { break }
+    }
+    XCTAssertEqual(plain, 0)
+    XCTAssertGreaterThan(try ink(around: margin), 5, "the arrow appears beside the heading")
+    try await click(left - 13, heading)
+    try await capture("Fold-Reading")
+    XCTAssertEqual(folded(), ["1 2 1번 경로"])
+    XCTAssertEqual(try rows(), 5, "the section and its subsection are hidden")
+
+    model.setMode(.visual)
+    try await capture("Fold-Visual")
+    XCTAssertEqual(try rows(), 5)
+    let editor = try XCTUnwrap(model.visual)
+    func block(_ content: String) throws -> Int {
+      try XCTUnwrap(editor.document.blocks.first { $0.content == content }).id
+    }
+    editor.move(from: try block("1번 경로"), forward: true)
+    XCTAssertEqual(editor.activeBlock, try block("2번 경로"), "arrow keys pass over the section")
+    editor.edit(try block("1번 경로")) { $0.setContent("첫 경로") }
+    try await Task.sleep(for: .milliseconds(200))
+    XCTAssertEqual(folded(), ["1 2 첫 경로"], "a new title keeps the section folded")
+    await model.select("다른.md")
+    await model.select("경로.md")
+    XCTAssertEqual(folded(), ["1 2 첫 경로"])
+    XCTAssertEqual(
+      try model.vault?.read("경로.md").text, text.replacing("1번 경로", with: "첫 경로"),
+      "folding never reaches the file")
+
+    await model.select("경로.md", fragment: "세부")
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(folded(), [], "a link opens the section it leads to")
+    model.setFoldedHeadings(["1 2 첫 경로"], in: "경로.md")
+    model.setMode(.visual)
+    try await Task.sleep(for: .milliseconds(300))
+    let visual = try XCTUnwrap(model.visual)
+    visual.focus(try XCTUnwrap(visual.document.blocks.first { $0.content == "깊은 본문." }).id)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(folded(), [])
+    XCTAssertEqual((window.firstResponder as? NSTextView)?.string, "깊은 본문.")
+  }
+
+  private func pageLeft() throws -> CGFloat {
+    let columns = model.preferences.folderWidth + model.preferences.listWidth
+    let page = window.frame.width - columns
+    let width = min(page, model.preferences.contentWidth.points)
+    return columns + (page - width) / 2 + NoteTypography.horizontalInset
+  }
+
+  private func ink(around point: CGPoint) throws -> Int {
+    let image = try bitmap()
+    let scale = CGFloat(image.pixelsWide) / window.frame.width
+    return (-8...8).reduce(0) { total, dx in
+      total
+        + (-8...8).count { dy in
+          let color = image.colorAt(
+            x: Int((point.x + CGFloat(dx)) * scale), y: Int((point.y + CGFloat(dy)) * scale))
+          return (color?.usingColorSpace(.sRGB)?.brightnessComponent ?? 1) < 0.75
+        }
+    }
+  }
+
+  /// The middle of every line of text on the page, below the date.
+  private func inkRows() throws -> [Int] {
+    let image = try bitmap()
+    let scale = CGFloat(image.pixelsWide) / window.frame.width
+    let left = try pageLeft()
+    var rows = [Int]()
+    var start: Int?
+    for y in 100..<Int(window.frame.height - 60) {
+      let isInk = stride(from: left, to: left + 60, by: 1).contains { x in
+        guard
+          let color = image.colorAt(x: Int(x * scale), y: Int(CGFloat(y) * scale))?
+            .usingColorSpace(.sRGB)
+        else { return false }
+        return color.brightnessComponent < 0.6
+      }
+      if isInk, start == nil { start = y }
+      if !isInk, let first = start {
+        if y - first > 4 { rows.append((first + y) / 2) }
+        start = nil
+      }
+    }
+    return rows
+  }
+
   func testImageResizeGuidesSnapToTableWidth() async throws {
     let source =
       "# 이미지 맞추기\n\n<!-- folio-table: {\"width\":640} -->\n| 항목 | 담당 |\n| --- | --- |\n| 검토 | 디자인 |\n\n![[예시.png|480]]"

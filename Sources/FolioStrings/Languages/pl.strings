@@ -108,7 +108,9 @@
 "Center" = "Do środka";
 "Right" = "Do prawej";
 "Collapse callout" = "Zwiń ramkę";
+"Collapse section" = "Zwiń sekcję";
 "Expand callout" = "Rozwiń ramkę";
+"Expand section" = "Rozwiń sekcję";
 "Code" = "Kod";
 "Automatic" = "Automatycznie";
 "Code Language" = "Język kodu";

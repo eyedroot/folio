@@ -182,7 +182,9 @@ struct TextBlockRow<Content: View>: View {
   let block: ReadingBlock
   let tint: Color
   var toggle: (() -> Void)?
+  var fold: HeadingFold? = nil
   @ViewBuilder let content: Content
+  @State private var hovered = false
 
   var body: some View {
     let metrics = metrics
@@ -197,6 +199,13 @@ struct TextBlockRow<Content: View>: View {
     .overlay(alignment: .leading) {
       if case .quote = block { tint.frame(width: 3) }
     }
+    .overlay(alignment: .topLeading) {
+      if let fold, case .heading(let level, _) = block {
+        FoldButton(fold: fold, level: level, isShown: hovered)
+          .onHover { hovered = $0 }.offset(x: -FoldButton.width)
+      }
+    }
+    .onHover { hovered = $0 && fold != nil }
     .padding(.top, metrics.top).padding(.bottom, metrics.bottom)
   }
 

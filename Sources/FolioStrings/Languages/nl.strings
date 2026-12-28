@@ -108,7 +108,9 @@
 "Center" = "Midden";
 "Right" = "Rechts";
 "Collapse callout" = "Vouw callout samen";
+"Collapse section" = "Vouw sectie samen";
 "Expand callout" = "Vouw callout uit";
+"Expand section" = "Vouw sectie uit";
 "Code" = "Code";
 "Automatic" = "Automatisch";
 "Code Language" = "Programmeertaal";

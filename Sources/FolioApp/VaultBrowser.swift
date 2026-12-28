@@ -189,11 +189,12 @@ struct VaultSettings: Codable {
   var displayName: String?
   var appearances: [String: FolderAppearance] = [:]
   var pageAccess: [String: PageAccess] = [:]
+  var foldedHeadings: [String: Set<String>] = [:]
 
   private enum CodingKeys: String, CodingKey {
     case displayName, appearances
     case pins, recent, currentFolder, lastNote, folderOptions, expandedFolders, tagsExpanded,
-      pageAccess
+      pageAccess, foldedHeadings
   }
   init() {}
   init(from decoder: Decoder) throws {
@@ -210,6 +211,8 @@ struct VaultSettings: Codable {
     expandedFolders = try values.decodeIfPresent(Set<String>.self, forKey: .expandedFolders) ?? []
     tagsExpanded = try values.decodeIfPresent(Bool.self, forKey: .tagsExpanded) ?? false
     pageAccess = try values.decodeIfPresent([String: PageAccess].self, forKey: .pageAccess) ?? [:]
+    foldedHeadings =
+      try values.decodeIfPresent([String: Set<String>].self, forKey: .foldedHeadings) ?? [:]
   }
   func options(for scope: FolderScope) -> LibraryOptions {
     folderOptions[scope.settingsKey] ?? LibraryOptions()
