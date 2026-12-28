@@ -149,8 +149,8 @@ final class OpenVault: Identifiable {
         try await Task.sleep(for: .milliseconds(450))
         let (folders, counts) = try await FolderScanner.shared.read(vault)
         try Task.checkCancellation()
-        self?.folders = folders
-        self?.folderCounts = counts
+        if self?.folders != folders { self?.folders = folders }
+        if self?.folderCounts != counts { self?.folderCounts = counts }
       } catch {
         // Keep the last known tree if a volume goes offline. Opening it reports the error.
       }

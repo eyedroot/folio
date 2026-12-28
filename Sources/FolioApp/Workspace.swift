@@ -132,6 +132,7 @@ final class Workspace {
   @ObservationIgnored private var listingRevision = 0
   @ObservationIgnored private var refreshTask: Task<Void, Never>?
   @ObservationIgnored private var releaseTask: Task<Void, Never>?
+  @ObservationIgnored private var wakeTask: Task<Void, Never>?
   @ObservationIgnored private var changeTask: Task<Void, Never>?
   @ObservationIgnored private var nameTask: Task<Void, Never>?
   @ObservationIgnored private var refreshRequested = false
@@ -487,6 +488,7 @@ final class Workspace {
       await lastUpdate?.value
       detachEditor()
     }
+    if openVaults.count == 1 { wakeTask?.cancel() }
     closing.close()
     openVaults.removeAll { $0 === closing }
     rememberOpenVaults()
@@ -499,6 +501,7 @@ final class Workspace {
   }
 
   func tearDown() {
+    wakeTask?.cancel()
     detachEditor()
     for item in openVaults { item.close() }
     openVaults = []
@@ -553,6 +556,32 @@ final class Workspace {
     makeRows()
   }
 
+  func refreshOnActivation() {
+    scheduleRefresh()
+    for item in openVaults where item !== activeVault { item.refreshFolders() }
+  }
+
+  func refreshAfterWake() {
+    guard !openVaults.isEmpty else { return }
+    wakeTask?.cancel()
+    refreshOpenVaults()
+    // iCloud may deliver changes in batches after the Mac wakes.
+    wakeTask = Task { [weak self] in
+      for delay in [3, 7] {
+        do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+        guard !Task.isCancelled else { return }
+        self?.refreshOpenVaults(rechecking: true)
+      }
+    }
+  }
+
+  private func refreshOpenVaults(rechecking: Bool = false) {
+    changeTask?.cancel()
+    changeTask = nil
+    refresh(rechecking: rechecking)
+    for item in openVaults where item !== activeVault { item.refreshFolders() }
+  }
+
   func scheduleRefresh() {
     guard browser != nil else { return }
     changeTask?.cancel()
@@ -563,7 +592,7 @@ final class Workspace {
     }
   }
 
-  func refresh() {
+  func refresh(rechecking: Bool = false) {
     guard !changingPaths, let browser else { return }
     if indexing {
       refreshRequested = true
@@ -596,7 +625,14 @@ final class Workspace {
         guard self.browser === browser else { return }
         if listingRevision == previousListing {
           if case .folder(let path) = filter, !library.folders.contains(path) { filter = .all }
-          apply(library)
+          if rechecking, !landing, snapshot.notes == library.notes,
+            snapshot.folders == library.folders, snapshot.unavailable == library.unavailable
+          {
+            snapshot.attachments = library.attachments
+            releaseWhenIdle()
+          } else {
+            apply(library)
+          }
         } else {
           refreshRequested = true
         }

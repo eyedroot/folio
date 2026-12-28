@@ -35,11 +35,17 @@ import WebKit
     return .terminateLater
   }
 
-  func applicationDidBecomeActive(_ notification: Notification) { workspace.scheduleRefresh() }
+  func applicationDidBecomeActive(_ notification: Notification) { workspace.refreshOnActivation() }
+
+  @objc private func didWake(_ notification: Notification) {
+    workspace.refreshAfterWake()
+  }
 }
 
 extension AppDelegate: NSMenuItemValidation {
   func applicationDidFinishLaunching(_ notification: Notification) {
+    NSWorkspace.shared.notificationCenter.addObserver(
+      self, selector: #selector(didWake(_:)), name: NSWorkspace.didWakeNotification, object: nil)
     preferences.observeAppearance { NSApp.appearance = $0 }
     let size = NSSize(width: 1260, height: 820)
     let window = NSWindow(

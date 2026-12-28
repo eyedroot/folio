@@ -39,6 +39,7 @@ Choose Open Vault or drag a folder onto the start screen. If you drop a single s
 - To keep work and personal notes open together, press ⇧⌘O and open a second folder. With two or more vaults, a stack of layers marks each vault in the sidebar. Its folders appear below it. Click a vault or a folder to switch. In a two-column window use the vault menu below the note list.
 - Choose Settings > View and Appearance > Sidebar Position to move the folders and note list to either side of the document. The default is Left. The note list stays next to the document, even when the window is too narrow to show folders.
 - The list, search, tags and pins apply to the active vault. Control-click a vault to change its display name in Folio. Its Finder name and path stay the same.
+- When you return to Folio, it checks the active vault’s note list and the folders in all open vaults. When your Mac wakes, Folio checks immediately and again after 3 and 10 seconds. If iCloud takes longer, choose Refresh from the vault menu once the files appear in Finder.
 - Folio reopens the vaults that were open when you quit. Closing the last vault returns you to the start screen. If a folder is unavailable or Folio loses access, choose it again.
 
 Open Example creates a separate vault under Application Support. The samples are saved on disk and are not overwritten when reopened. Before connecting real notes, make a backup and try a copy first.

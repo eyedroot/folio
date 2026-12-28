@@ -99,6 +99,53 @@ import XCTest
     }
   }
 
+  func testWakeFindsFoldersAndDelayedNotesWithoutPresenterNotifications() async throws {
+    try await scenario { model, vault in
+      let active = try XCTUnwrap(model.activeVault)
+      active.close()
+      let current = model.current
+      model.pageOffset = 140
+      try vault.createFolder("첫 폴더")
+      try vault.createFolder("빈 폴더")
+      model.refreshAfterWake()
+      XCTAssertTrue(model.indexing)
+      try await eventually { !model.indexing && active.folders.contains("빈 폴더") }
+
+      _ = try vault.create("첫 폴더/도착.md", text: "# 도착")
+      try await eventually(timeout: .seconds(5)) {
+        model.rows.sections.contains { $0.notes.contains { $0.path == "첫 폴더/도착.md" } }
+      }
+      try vault.createFolder("마지막 폴더")
+      try await eventually(timeout: .seconds(9)) { active.folders.contains("마지막 폴더") }
+      XCTAssertEqual(active.folderCounts["첫 폴더"], 1)
+      XCTAssertEqual(model.current, current)
+      XCTAssertEqual(model.pageOffset, 140)
+    }
+  }
+
+  func testActivationAndWakeRefreshInactiveVaultWithoutSwitching() async throws {
+    try await scenario { model, vault in
+      let inactive = try XCTUnwrap(model.activeVault)
+      let second = model.support.appending(path: "Second")
+      try FileManager.default.createDirectory(at: second, withIntermediateDirectories: true)
+      await model.connect(second)
+      try await eventually { !model.indexing && model.activeVault !== inactive }
+      let active = try XCTUnwrap(model.activeVault)
+      inactive.close()
+      active.close()
+      try vault.createFolder("추가")
+      try active.vault.createFolder("현재")
+      model.refreshOnActivation()
+      try await eventually {
+        inactive.folders.contains("추가") && active.folders.contains("현재")
+      }
+      _ = try vault.create("추가/메모.md", text: "# 메모")
+      model.refreshAfterWake()
+      try await eventually { inactive.folderCounts["추가"] == 1 }
+      XCTAssertTrue(model.activeVault === active)
+    }
+  }
+
   func testRawExternalReplacementWhileWindowStaysActive() async throws {
     try await scenario { model, vault in
       try Data("# 다른 앱에서 수정".utf8).write(
