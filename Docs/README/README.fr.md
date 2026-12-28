@@ -42,7 +42,7 @@ Les notes Markdown s’ouvrent dans Folio. Dans [**Réglages → Ouverture des f
 | **Plusieurs coffres** | Gardez ouverts vos dossiers professionnels et personnels et passez de l’un à l’autre dans la barre latérale. |
 | **Tableaux dans les notes** | Faites glisser les lignes et les colonnes pour les réordonner. Fusionnez des cellules, alignez le texte et ajustez les remplissages, les couleurs des bordures et l’épaisseur des traits. |
 | **Artefacts Claude** | Enregistrez des artefacts dans le coffre. Folio les reconnaît et les signale par un badge `claude`. |
-| **Serveur MCP** | Laissez Claude Code, Codex, Cursor et d’autres agents travailler avec vos notes grâce à 24 outils. |
+| **Serveur MCP** | Laissez Claude Code, Codex, Cursor et d’autres agents travailler avec vos notes grâce à 25 outils. |
 | [**Rechercher par type de fichier**](../../Docs/Images/file-types.png) | Appuyez sur `⌘P` et saisissez `.` pour voir toutes les extensions prises en charge. Saisissez `.xlsx` pour trouver les classeurs. |
 
 ## Artefacts Claude et pages HTML

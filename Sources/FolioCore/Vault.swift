@@ -303,11 +303,13 @@ public struct Vault: Sendable {
     }
   }
 
-  public func create(_ path: String, text: String) throws -> VaultDocument {
+  public func create(
+    _ path: String, text: String, dates: (created: Date, modified: Date)? = nil
+  ) throws -> VaultDocument {
     let url = try checkedURL(path, note: true, allowMissingLeaf: true)
     return try coordinated(url, writing: true) { _ in
       _ = try checkedURL(path, note: true, allowMissingLeaf: true)
-      try write(Data(text.utf8), to: url, exclusive: true)
+      try write(Data(text.utf8), to: url, exclusive: true, dates: dates)
       return try document(path, at: url).0
     }
   }
@@ -340,6 +342,41 @@ public struct Vault: Sendable {
       var replaced = url
       replaced.removeAllCachedResourceValues()
       return try document(path, at: replaced).0
+    }
+  }
+  /// Leaves the content alone, so the revision history records nothing.
+  public func setDates(
+    _ path: String, created: Date, modified: Date, expectedVersion: String
+  ) throws -> VaultDocument {
+    let url = try checkedURL(path, note: true)
+    return try coordinated(url, writing: true) { _ in
+      _ = try checkedURL(path, note: true)
+      guard try document(path, at: url).0.version == expectedVersion,
+        (NSFileVersion.unresolvedConflictVersionsOfItem(at: url) ?? []).isEmpty
+      else { throw VaultError.conflict }
+      let fd = open(url.path, O_WRONLY | O_NOFOLLOW | O_CLOEXEC)
+      guard fd >= 0 else { throw posixError() }
+      defer { close(fd) }
+      try setDates(fd, created: created, modified: modified)
+      var updated = url
+      updated.removeAllCachedResourceValues()
+      return try document(path, at: updated).0
+    }
+  }
+  private func setDates(_ fd: Int32, created: Date, modified: Date) throws {
+    func time(_ date: Date) -> timespec {
+      let seconds = date.timeIntervalSince1970.rounded(.down)
+      return timespec(
+        tv_sec: Int(seconds), tv_nsec: Int((date.timeIntervalSince1970 - seconds) * 1e9))
+    }
+    // Values follow the order of the attribute bits. Setting both at once also keeps the system
+    // from moving the creation date when the modification date is earlier.
+    var times = [time(created), time(modified)]
+    var attributes = attrlist()
+    attributes.bitmapcount = UInt16(ATTR_BIT_MAP_COUNT)
+    attributes.commonattr = attrgroup_t(ATTR_CMN_CRTIME) | attrgroup_t(ATTR_CMN_MODTIME)
+    guard fsetattrlist(fd, &attributes, &times, MemoryLayout<timespec>.stride * 2, 0) == 0 else {
+      throw posixError()
     }
   }
   private static let workbookSizeLimit = 32 * 1024 * 1024
@@ -461,7 +498,9 @@ public struct Vault: Sendable {
       + url.lastPathComponent.precomposedStringWithCanonicalMapping
   }
 
-  private func write(_ bytes: Data, to url: URL, exclusive: Bool) throws {
+  private func write(
+    _ bytes: Data, to url: URL, exclusive: Bool, dates: (created: Date, modified: Date)? = nil
+  ) throws {
     let temp = url.deletingLastPathComponent().appendingPathComponent(
       ".folio-\(UUID().uuidString).tmp")
     let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, S_IRUSR | S_IWUSR)
@@ -507,6 +546,7 @@ public struct Vault: Sendable {
         offset += count
       }
     }
+    if let dates { try setDates(fd, created: dates.created, modified: dates.modified) }
     guard fsync(fd) == 0 else { throw posixError() }
     if exclusive {
       if renamex_np(temp.path, composedPath(url), UInt32(RENAME_EXCL)) != 0 {

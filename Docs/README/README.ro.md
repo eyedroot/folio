@@ -42,7 +42,7 @@ Notițele Markdown se deschid în Folio. În [**Configurări → Deschiderea fi�
 | **Mai multe seifuri** | Păstrează deschise dosarele de lucru și personale și comută între ele în bara laterală. |
 | **Tabele în notițe** | Trage pentru a reordona rândurile și coloanele. Unește celule, aliniază textul și ajustează umplerea, culorile bordurilor și grosimea liniilor. |
 | **Artefacte Claude** | Salvați artefacte în seif. Folio le recunoaște și le marchează cu o insignă `claude`. |
-| **Server MCP** | Permiteți ca Claude Code, Codex, Cursor și alți agenți să lucreze cu notițele dvs. prin 24 de instrumente. |
+| **Server MCP** | Permiteți ca Claude Code, Codex, Cursor și alți agenți să lucreze cu notițele dvs. prin 25 de instrumente. |
 | [**Caută după tipul fișierului**](../../Docs/Images/file-types.png) | Apasă `⌘P` și scrie `.` pentru a vedea toate extensiile acceptate. Introdu `.xlsx` pentru a găsi registre. |
 
 ## Artefacte Claude și pagini HTML

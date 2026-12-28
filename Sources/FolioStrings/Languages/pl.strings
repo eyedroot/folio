@@ -24,6 +24,7 @@
 "Add text to a note" = "Dodawanie tekstu do notatki";
 "Replace one part, unless the note has changed" = "Zastąpienie fragmentu, o ile notatka się nie zmieniła";
 "Replace the text under a heading" = "Zastąpienie tekstu pod nagłówkiem";
+"Change the dates of a note" = "Zmiana dat notatki";
 "Change the properties of a note" = "Zmiana właściwości notatki";
 "Check or uncheck a task" = "Oznaczanie zadania";
 "Restore an earlier version" = "Przywrócenie wcześniejszej wersji";

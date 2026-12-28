@@ -24,6 +24,7 @@
 "Add text to a note" = "向笔记添加文本";
 "Replace one part, unless the note has changed" = "替换一处内容；笔记已变动则不执行";
 "Replace the text under a heading" = "替换标题下的文本";
+"Change the dates of a note" = "更改笔记日期";
 "Change the properties of a note" = "更改笔记属性";
 "Check or uncheck a task" = "勾选或取消勾选任务";
 "Restore an earlier version" = "恢复早期版本";

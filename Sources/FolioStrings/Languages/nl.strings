@@ -24,6 +24,7 @@
 "Add text to a note" = "Tekst aan een notitie toevoegen";
 "Replace one part, unless the note has changed" = "Eén deel vervangen, tenzij de notitie is gewijzigd";
 "Replace the text under a heading" = "De tekst onder een kop vervangen";
+"Change the dates of a note" = "De datums van een notitie wijzigen";
 "Change the properties of a note" = "De eigenschappen van een notitie wijzigen";
 "Check or uncheck a task" = "Een taak aan- of uitvinken";
 "Restore an earlier version" = "Een eerdere versie herstellen";

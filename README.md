@@ -42,7 +42,7 @@ Markdown notes open in Folio. In [**Settings → File Opening**](Docs/Images/fil
 | **Multiple vaults** | Keep work and personal folders open together and switch between them in the sidebar. |
 | **Tables in notes** | Drag to reorder rows and columns. Merge cells, align text and adjust fills, border colors and line widths. |
 | **Claude artifacts** | Save artifacts to the vault. Folio recognizes them and marks them with a `claude` badge. |
-| **MCP server** | Let Claude Code, Codex, Cursor and other agents work with your notes through 24 tools. |
+| **MCP server** | Let Claude Code, Codex, Cursor and other agents work with your notes through 25 tools. |
 | [**Search by file type**](Docs/Images/file-types.png) | Press `⌘P` and type `.` to see all supported extensions. Enter `.xlsx` to find workbooks. |
 
 ## Claude artifacts and HTML pages

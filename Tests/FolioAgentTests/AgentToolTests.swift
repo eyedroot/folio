@@ -204,6 +204,80 @@ final class AgentToolTests: XCTestCase {
         "---\ncount: 2\ndone: true\n별칭:\n  - 가\n  - 나\n---\n# 배포"))
   }
 
+  func testSettingDatesMovesANoteInTheListAndKeepsItsText() throws {
+    let before = try vault.read("회의.md")
+    func modifiedOrder() throws -> [String] {
+      try XCTUnwrap(call("list_notes", ["sort": "modified"])["files"] as? [[String: Any]])
+        .compactMap { $0["path"] as? String }
+    }
+    _ = try call("get_overview")
+    let result = try call(
+      "set_dates",
+      [
+        "path": "회의.md", "version": before.version, "createdAt": "2025-12-22T10:00:00+09:00",
+        "modifiedAt": "2025-12-23T04:13:40Z",
+      ])
+    XCTAssertEqual(result["created"] as? String, "2025-12-22T01:00:00Z")
+    XCTAssertEqual(result["modified"] as? String, "2025-12-23T04:13:40Z")
+    XCTAssertEqual(
+      (result["previous"] as? [String: String])?["modified"],
+      ISO8601DateFormatter().string(from: before.modified))
+    let after = try vault.read("회의.md")
+    XCTAssertEqual(after.text, before.text)
+    XCTAssertEqual(after.version, before.version)
+    XCTAssertEqual(after.created, Date(timeIntervalSince1970: 1_766_365_200))
+    XCTAssertEqual(after.modified, Date(timeIntervalSince1970: 1_766_463_220))
+    XCTAssertEqual(try modifiedOrder().last, "회의.md")
+    let recent = try XCTUnwrap(call("get_overview")["recent"] as? [[String: Any]])
+    XCTAssertEqual(recent.last?["path"] as? String, "회의.md", "the index follows the new date")
+    XCTAssertEqual(
+      (try call("list_revisions", ["path": "회의.md"])["revisions"] as? [Any])?.count, 0)
+
+    try call(
+      "set_dates",
+      ["path": "회의.md", "version": before.version, "modifiedAt": "2024-02-01T00:00:00Z"])
+    let earlier = try vault.read("회의.md")
+    XCTAssertEqual(earlier.created, earlier.modified, "a note is not older than its creation")
+  }
+
+  func testDatesAreCheckedBeforeTheyAreSet() throws {
+    let before = try vault.read("일기.md")
+    func refuses(_ code: String, _ dates: [String: Any], line: UInt = #line) {
+      fails(
+        code, "set_dates",
+        ["path": "일기.md", "version": before.version].merging(dates) { $1 }, line: line)
+    }
+    refuses("invalid_arguments", [:])
+    refuses("invalid_arguments", ["createdAt": "어제"])
+    refuses("invalid_arguments", ["createdAt": "2025-12-22"])
+    refuses("invalid_arguments", ["modifiedAt": "2999-01-01T00:00:00Z"])
+    refuses(
+      "invalid_arguments",
+      ["createdAt": "2025-12-23T00:00:00Z", "modifiedAt": "2025-12-22T00:00:00Z"])
+    refuses("version_conflict", ["version": "x", "createdAt": "2025-12-22T00:00:00Z"])
+    let lock = try vault.acquireEditLock("일기.md")
+    withExtendedLifetime(lock) { refuses("locked", ["createdAt": "2025-12-22T00:00:00Z"]) }
+    let after = try vault.read("일기.md")
+    XCTAssertEqual(after.created, before.created)
+    XCTAssertEqual(after.modified, before.modified)
+  }
+
+  func testImportedNoteKeepsItsDates() throws {
+    try call(
+      "create_note",
+      [
+        "path": "가져온 메모.md", "text": "본문", "createdAt": "2025-12-22T01:00:00Z",
+        "modifiedAt": "2025-12-23T04:13:40Z",
+      ])
+    let note = try vault.read("가져온 메모.md")
+    XCTAssertEqual(note.created, Date(timeIntervalSince1970: 1_766_365_200))
+    XCTAssertEqual(note.modified, Date(timeIntervalSince1970: 1_766_463_220))
+    fails(
+      "invalid_arguments", "create_note",
+      ["path": "잘못된 날짜.md", "text": "본문", "modifiedAt": "2999-01-01T00:00:00Z"])
+    XCTAssertThrowsError(try vault.read("잘못된 날짜.md"))
+  }
+
   func testLockedNoteIsNotChanged() throws {
     let lock = try vault.acquireEditLock("일기.md")
     withExtendedLifetime(lock) {

@@ -42,7 +42,7 @@ As notas Markdown abrem no Folio. Em [**Definições → Abertura de ficheiros**
 | **Vários cofres** | Mantenha pastas pessoais e de trabalho abertas e alterne entre elas na barra lateral. |
 | **Tabelas em notas** | Arraste linhas e colunas para alterar a ordem. Una células, alinhe o texto e ajuste preenchimentos, cores dos limites e espessuras das linhas. |
 | **Artefactos do Claude** | Guarde artefactos no cofre. O Folio reconhece-os e assinala-os com um emblema `claude`. |
-| **Servidor MCP** | Permita que o Claude Code, o Codex, o Cursor e outros agentes trabalhem com as suas notas através de 24 ferramentas. |
+| **Servidor MCP** | Permita que o Claude Code, o Codex, o Cursor e outros agentes trabalhem com as suas notas através de 25 ferramentas. |
 | [**Pesquisar por tipo de ficheiro**](../../Docs/Images/file-types.png) | Prima `⌘P` e escreva `.` para ver todas as extensões suportadas. Escreva `.xlsx` para encontrar livros. |
 
 ## Artefactos do Claude e páginas HTML

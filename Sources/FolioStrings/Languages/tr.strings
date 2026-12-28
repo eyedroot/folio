@@ -24,6 +24,7 @@
 "Add text to a note" = "Nota metin ekle";
 "Replace one part, unless the note has changed" = "Not değişmediyse bir bölümü değiştir";
 "Replace the text under a heading" = "Başlık altındaki metni değiştir";
+"Change the dates of a note" = "Notun tarihlerini değiştir";
 "Change the properties of a note" = "Notun özelliklerini değiştir";
 "Check or uncheck a task" = "Görevin işaretini koy veya kaldır";
 "Restore an earlier version" = "Önceki bir sürümü geri yükle";

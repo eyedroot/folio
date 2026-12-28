@@ -24,6 +24,7 @@
 "Add text to a note" = "Přidání textu do poznámky";
 "Replace one part, unless the note has changed" = "Nahrazení části, pokud se poznámka nezměnila";
 "Replace the text under a heading" = "Nahrazení textu pod nadpisem";
+"Change the dates of a note" = "Změna dat poznámky";
 "Change the properties of a note" = "Změna vlastností poznámky";
 "Check or uncheck a task" = "Zaškrtnutí nebo zrušení zaškrtnutí úkolu";
 "Restore an earlier version" = "Obnovení starší verze";

@@ -42,7 +42,7 @@ Markdown-muistiinpanot avautuvat Foliossa. Valitse [**Asetukset → Tiedostojen 
 | **Useita holveja** | Pidä työ- ja henkilökohtaiset kansiot auki yhdessä ja vaihda niiden välillä sivupalkissa. |
 | **Muistiinpanojen taulukot** | Muuta rivien ja sarakkeiden järjestystä vetämällä. Yhdistä soluja, tasaa tekstiä ja säädä täyttöjä, reunojen värejä ja viivojen leveyksiä. |
 | **Claude-artefaktit** | Tallenna artefakteja holviin. Folio tunnistaa ne ja merkitsee ne `claude`-merkillä. |
-| **MCP-palvelin** | Anna Claude Coden, Codexin, Cursorin ja muiden agenttien työskennellä muistiinpanojesi parissa 24 työkalun avulla. |
+| **MCP-palvelin** | Anna Claude Coden, Codexin, Cursorin ja muiden agenttien työskennellä muistiinpanojesi parissa 25 työkalun avulla. |
 | [**Hae tiedostotyypin mukaan**](../../Docs/Images/file-types.png) | Näytä kaikki tuetut tiedostopäätteet painamalla `⌘P` ja kirjoittamalla `.`. Etsi työkirjoja kirjoittamalla `.xlsx`. |
 
 ## Claude-artefaktit ja HTML-sivut

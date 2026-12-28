@@ -24,6 +24,7 @@
 "Add text to a note" = "Text zu einer Notiz hinzufügen";
 "Replace one part, unless the note has changed" = "Einen Teil ersetzen, sofern die Notiz unverändert ist";
 "Replace the text under a heading" = "Text unter einer Überschrift ersetzen";
+"Change the dates of a note" = "Datumsangaben einer Notiz ändern";
 "Change the properties of a note" = "Eigenschaften einer Notiz ändern";
 "Check or uncheck a task" = "Aufgabe abhaken oder Haken entfernen";
 "Restore an earlier version" = "Frühere Version wiederherstellen";

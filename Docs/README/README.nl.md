@@ -42,7 +42,7 @@ Markdown-notities worden geopend in Folio. Kies in [**Instellingen → Bestanden
 | **Meerdere vaults** | Houd werk- en privémappen samen open en wissel ertussen in de navigatiekolom. |
 | **Tabellen in notities** | Sleep rijen en kolommen om de volgorde te wijzigen. Voeg cellen samen, lijn tekst uit en pas opvulling, randkleuren en lijndiktes aan. |
 | **Claude-artefacten** | Bewaar artefacten in de kluis. Folio herkent ze en markeert ze met een `claude`-badge. |
-| **MCP-server** | Laat Claude Code, Codex, Cursor en andere agents via 24 tools met je notities werken. |
+| **MCP-server** | Laat Claude Code, Codex, Cursor en andere agents via 25 tools met je notities werken. |
 | [**Zoeken op bestandstype**](../../Docs/Images/file-types.png) | Druk op `⌘P` en typ `.` om alle ondersteunde extensies te zien. Typ `.xlsx` om werkmappen te vinden. |
 
 ## Claude-artefacten en HTML-pagina’s

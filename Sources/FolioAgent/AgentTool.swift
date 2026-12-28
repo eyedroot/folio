@@ -144,6 +144,12 @@ public struct AgentTool: Sendable {
   private static let dryRun = optional(
     "dryRun", .boolean, "true (default) returns the changes only. false saves them.")
 
+  private static let createdAt = optional(
+    "createdAt", .string,
+    "ISO 8601 date with time and time zone, such as 2026-05-04T09:30:00+09:00")
+  private static let modifiedAt = optional(
+    "modifiedAt", .string, "Same format as createdAt, and not earlier than it")
+
   public static let all: [AgentTool] = [
     AgentTool(
       "get_overview", "Vault overview",
@@ -220,8 +226,8 @@ public struct AgentTool: Sendable {
       ]),
     AgentTool(
       "create_note", "Create a note",
-      "Create a Markdown note. Fails if the file exists. Create its folder first if needed.",
-      writes: true, [path, required("text", .string, "Markdown text")]),
+      "Create a Markdown note. Fails if the file exists. Create its folder first if needed. Pass createdAt and modifiedAt to keep the dates of a note imported from another app.",
+      writes: true, [path, required("text", .string, "Markdown text"), createdAt, modifiedAt]),
     AgentTool(
       "create_folder", "Create a folder", "Create a folder in an existing folder.", writes: true,
       [required("path", .string, "Path relative to the vault")]),
@@ -261,6 +267,10 @@ public struct AgentTool: Sendable {
           "Names with a text, number, boolean or list of texts. null removes the property."),
         dryRun,
       ]),
+    AgentTool(
+      "set_dates", "Set the dates of a note",
+      "Change when the note file was created and last modified, which decides its place in lists sorted by date. The text and its properties stay as they are. Saves at once and returns the previous dates. Any later edit sets the modification date to the current time, so call this last.",
+      writes: true, replaces: true, [path, version, createdAt, modifiedAt]),
     AgentTool(
       "set_task", "Check off a task", "Mark one checklist item as done or open. Saves at once.",
       writes: true,

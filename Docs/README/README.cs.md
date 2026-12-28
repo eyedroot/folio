@@ -42,7 +42,7 @@ Poznámky Markdown se otevírají ve Folio. V [**Nastavení → Otevírání sou
 | **Více úložišť** | Mějte pracovní i osobní složky otevřené současně a přepínejte mezi nimi v bočním panelu. |
 | **Tabulky v poznámkách** | Přetažením změňte pořadí řádků a sloupců. Slučujte buňky, zarovnávejte text a upravujte výplně, barvy ohraničení a šířky čar. |
 | **Artefakty Claude** | Ukládejte artefakty do trezoru. Folio je rozpozná a označí odznakem `claude`. |
-| **Server MCP** | Nechte Claude Code, Codex, Cursor a další agenty pracovat s vašimi poznámkami prostřednictvím 24 nástrojů. |
+| **Server MCP** | Nechte Claude Code, Codex, Cursor a další agenty pracovat s vašimi poznámkami prostřednictvím 25 nástrojů. |
 | [**Hledání podle typu souboru**](../../Docs/Images/file-types.png) | Stiskněte `⌘P` a napište `.`, abyste viděli všechny podporované přípony. Zadáním `.xlsx` najdete sešity. |
 
 ## Artefakty Claude a stránky HTML

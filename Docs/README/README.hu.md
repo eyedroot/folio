@@ -42,7 +42,7 @@ A Markdown-jegyzetek a Folióban nyílnak meg. A [**Beállítások → Fájlok m
 | **Több tároló** | Munkahelyi és személyes mappák együttes megnyitása és váltás közöttük az oldalsávon. |
 | **Táblázatok a jegyzetekben** | Húzással rendezze át a sorokat és oszlopokat. Egyesítsen cellákat, igazítsa a szöveget, és állítsa a kitöltést, a szegélyek színét és a vonalvastagságot. |
 | **Claude artefaktumok** | Mentse az artefaktumokat a tárolóba. A Folio felismeri és `claude` jelvénnyel jelöli meg őket. |
-| **MCP-szerver** | Engedje, hogy a Claude Code, a Codex, a Cursor és más ügynökök 24 eszközön keresztül dolgozzanak a jegyzeteivel. |
+| **MCP-szerver** | Engedje, hogy a Claude Code, a Codex, a Cursor és más ügynökök 25 eszközön keresztül dolgozzanak a jegyzeteivel. |
 | [**Keresés fájltípus szerint**](../../Docs/Images/file-types.png) | Nyomja meg a `⌘P` billentyűket, majd írjon `.` karaktert a támogatott kiterjesztések megjelenítéséhez. A `.xlsx` megadásával munkafüzeteket kereshet. |
 
 ## Claude artefaktumok és HTML-oldalak

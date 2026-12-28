@@ -24,6 +24,7 @@
 "Add text to a note" = "Додавання тексту в нотатку";
 "Replace one part, unless the note has changed" = "Заміна фрагмента, якщо нотатку не змінено";
 "Replace the text under a heading" = "Заміна тексту під заголовком";
+"Change the dates of a note" = "Зміна дат нотатки";
 "Change the properties of a note" = "Зміна властивостей нотатки";
 "Check or uncheck a task" = "Позначення завдання виконаним чи ні";
 "Restore an earlier version" = "Відновлення попередньої версії";

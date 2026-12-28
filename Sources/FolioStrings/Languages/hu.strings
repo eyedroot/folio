@@ -24,6 +24,7 @@
 "Add text to a note" = "Szöveg hozzáadása jegyzethez";
 "Replace one part, unless the note has changed" = "Egy rész cseréje, ha a jegyzet nem változott";
 "Replace the text under a heading" = "Címsor alatti szöveg cseréje";
+"Change the dates of a note" = "Jegyzet dátumainak módosítása";
 "Change the properties of a note" = "Jegyzet tulajdonságainak módosítása";
 "Check or uncheck a task" = "Feladat késznek jelölése vagy visszaállítása";
 "Restore an earlier version" = "Korábbi verzió visszaállítása";

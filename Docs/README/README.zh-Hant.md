@@ -42,7 +42,7 @@ Markdown 筆記會在 Folio 中開啟。在[**設定 → 檔案開啟方式**](.
 | **多個保管庫** | 同時開啟工作與個人資料夾，並在側邊欄切換。 |
 | **筆記中的表格** | 拖移以調整列與欄的順序。合併儲存格、對齊文字，並調整填滿顏色、框線顏色與線條寬度。 |
 | **Claude Artifact** | 將 Artifact 儲存到儲存庫。Folio 會辨識它們，並以 `claude` 標章標示。 |
-| **MCP 伺服器** | 讓 Claude Code、Codex、Cursor 和其他代理程式透過 24 個工具處理你的筆記。 |
+| **MCP 伺服器** | 讓 Claude Code、Codex、Cursor 和其他代理程式透過 25 個工具處理你的筆記。 |
 | [**依檔案類型搜尋**](../../Docs/Images/file-types.png) | 按 `⌘P` 並輸入 `.` 可查看所有支援的副檔名。輸入 `.xlsx` 可尋找活頁簿。 |
 
 ## Claude Artifact 和 HTML 頁面

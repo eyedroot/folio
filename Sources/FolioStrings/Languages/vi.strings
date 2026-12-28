@@ -24,6 +24,7 @@
 "Add text to a note" = "Thêm văn bản vào ghi chú";
 "Replace one part, unless the note has changed" = "Thay một phần, trừ khi ghi chú đã thay đổi";
 "Replace the text under a heading" = "Thay văn bản dưới đề mục";
+"Change the dates of a note" = "Thay đổi ngày của ghi chú";
 "Change the properties of a note" = "Thay đổi thuộc tính ghi chú";
 "Check or uncheck a task" = "Đánh dấu hoặc bỏ đánh dấu việc cần làm";
 "Restore an earlier version" = "Khôi phục phiên bản cũ hơn";

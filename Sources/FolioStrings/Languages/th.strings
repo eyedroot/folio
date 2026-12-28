@@ -24,6 +24,7 @@
 "Add text to a note" = "เพิ่มข้อความลงในโน้ต";
 "Replace one part, unless the note has changed" = "แทนที่หนึ่งส่วน เว้นแต่โน้ตถูกเปลี่ยนแปลงแล้ว";
 "Replace the text under a heading" = "แทนที่ข้อความใต้หัวเรื่อง";
+"Change the dates of a note" = "เปลี่ยนวันที่ของโน้ต";
 "Change the properties of a note" = "เปลี่ยนคุณสมบัติของโน้ต";
 "Check or uncheck a task" = "ทำหรือยกเลิกเครื่องหมายงาน";
 "Restore an earlier version" = "กู้คืนเวอร์ชันก่อนหน้า";
