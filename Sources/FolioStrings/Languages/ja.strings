@@ -24,6 +24,7 @@
 "Add text to a note" = "メモにテキストを追加";
 "Replace one part, unless the note has changed" = "一部を置換（メモが変更されていたら中止）";
 "Replace the text under a heading" = "見出しの下のテキストを置換";
+"Change the dates of a note" = "メモの日付を変更";
 "Change the properties of a note" = "メモのプロパティを変更";
 "Check or uncheck a task" = "タスクの完了状態を変更";
 "Restore an earlier version" = "以前のバージョンを復元";

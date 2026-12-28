@@ -24,6 +24,7 @@
 "Add text to a note" = "在筆記中加入文字";
 "Replace one part, unless the note has changed" = "取代一處內容；筆記已變更則不執行";
 "Replace the text under a heading" = "取代標題下的文字";
+"Change the dates of a note" = "更改筆記日期";
 "Change the properties of a note" = "更改筆記屬性";
 "Check or uncheck a task" = "勾選或取消勾選待辦事項";
 "Restore an earlier version" = "回復較早的版本";

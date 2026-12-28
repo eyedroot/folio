@@ -63,9 +63,10 @@ MCP 클라이언트에는 `command`로 실행 파일의 절대 경로, `args`로
 
 | 쓰기 도구 | 역할 |
 | --- | --- |
-| create_note, create_folder | 새 메모와 폴더. 기존 파일은 덮어쓰지 않는다 |
+| create_note, create_folder | 새 메모와 폴더. 기존 파일은 덮어쓰지 않는다. 메모를 만들 때 생성일과 수정일을 지정할 수 있다 |
 | append_to_note, patch_note, replace_section | 내용 추가, 한 부분 바꾸기, 제목 아래 바꾸기 |
 | set_properties, set_task | 메모 속성과 할 일 완료 표시 |
+| set_dates | 메모 파일의 생성일과 수정일. 내용과 속성은 바꾸지 않는다 |
 | restore_revision | 이전 버전으로 복원 |
 | save_artifact | 아티팩트나 HTML 페이지를 보관함에 저장 |
 | create_workbook, update_cells | 스프레드시트 만들기와 셀 바꾸기 |
@@ -76,7 +77,7 @@ MCP 클라이언트에는 `command`로 실행 파일의 절대 경로, `args`로
 printf '{"query":"기차표"}' | "$FOLIO" --vault "$VAULT" call search_notes --stdin
 ```
 
-쓰기 권한이 없으면 쓰기 도구를 노출하지 않는다. 읽기 전용이어도 이 Mac에 보관된 수정 기록은 읽을 수 있다. patch_note의 dryRun은 기본 true이고 false를 명시해야 저장한다. 버전을 받는 도구는 그사이 바뀐 메모를 고치지 않는다. 고치기 전 내용은 항상 수정 기록에 남는다. 삭제, 파일 이동, 셸 실행 기능은 제공하지 않는다.
+쓰기 권한이 없으면 쓰기 도구를 노출하지 않는다. 읽기 전용이어도 이 Mac에 보관된 수정 기록은 읽을 수 있다. patch_note의 dryRun은 기본 true이고 false를 명시해야 저장한다. 버전을 받는 도구는 그사이 바뀐 메모를 고치지 않는다. 고치기 전 내용은 항상 수정 기록에 남는다. 날짜만 바꾸는 set_dates는 수정 기록을 남기지 않고 이전 날짜를 결과로 돌려준다. 이후에 메모를 고치면 수정일이 현재 시각으로 바뀌므로 마지막에 호출한다. 삭제, 파일 이동, 셸 실행 기능은 제공하지 않는다.
 
 ### 아티팩트 저장
 

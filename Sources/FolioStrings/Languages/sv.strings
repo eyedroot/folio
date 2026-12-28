@@ -24,6 +24,7 @@
 "Add text to a note" = "Lägg till text i en anteckning";
 "Replace one part, unless the note has changed" = "Ersätta en del, om anteckningen inte har ändrats";
 "Replace the text under a heading" = "Ersätta texten under en rubrik";
+"Change the dates of a note" = "Ändra datumen för en anteckning";
 "Change the properties of a note" = "Ändra egenskaperna för en anteckning";
 "Check or uncheck a task" = "Bocka av eller avmarkera en uppgift";
 "Restore an earlier version" = "Återställ en tidigare version";

@@ -42,7 +42,7 @@ Ghi chú Markdown mở trong Folio. Trong [**Cài đặt → Mở tệp**](../..
 | **Nhiều kho** | Mở cùng lúc thư mục công việc và cá nhân, rồi chuyển giữa chúng trong thanh bên. |
 | **Bảng trong ghi chú** | Kéo để sắp xếp lại hàng và cột. Gộp ô, căn chỉnh văn bản và điều chỉnh màu nền, màu và độ rộng đường viền. |
 | **Artifact của Claude** | Lưu artifact vào kho. Folio nhận ra chúng và đánh dấu bằng huy hiệu `claude`. |
-| **Máy chủ MCP** | Cho phép Claude Code, Codex, Cursor và các tác nhân khác làm việc với ghi chú của bạn qua 24 công cụ. |
+| **Máy chủ MCP** | Cho phép Claude Code, Codex, Cursor và các tác nhân khác làm việc với ghi chú của bạn qua 25 công cụ. |
 | [**Tìm theo loại tệp**](../../Docs/Images/file-types.png) | Nhấn `⌘P` và nhập `.` để xem tất cả phần mở rộng được hỗ trợ. Nhập `.xlsx` để tìm sổ làm việc. |
 
 ## Artifact của Claude và trang HTML

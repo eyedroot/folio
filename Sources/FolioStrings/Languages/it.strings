@@ -24,6 +24,7 @@
 "Add text to a note" = "Aggiungi testo a una nota";
 "Replace one part, unless the note has changed" = "Sostituisci una parte, se la nota non è cambiata";
 "Replace the text under a heading" = "Sostituisci il testo sotto un’intestazione";
+"Change the dates of a note" = "Modifica le date di una nota";
 "Change the properties of a note" = "Modifica le proprietà di una nota";
 "Check or uncheck a task" = "Spunta o deseleziona un’attività";
 "Restore an earlier version" = "Ripristina una versione precedente";

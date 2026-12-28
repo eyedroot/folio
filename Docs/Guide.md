@@ -274,7 +274,7 @@ Press ⇧⌘H or Revision History below a document to see earlier versions. The 
 
 Select the entire vault or one top-level folder. Access includes its subfolders. Existing registrations keep their scope until you confirm the change.
 
-[CLI and MCP guide](Agents.md) (Korean) covers permissions, the 24 tools, commands, installation and removal. Settings connect Claude Code, Codex, Cursor, Antigravity, Grok and OpenCode. A registration uses the path of the executable inside the bundle. After moving the app, choose Apply Changes… under Agent Connections in Settings.
+[CLI and MCP guide](Agents.md) (Korean) covers permissions, the 25 tools, commands, installation and removal. Settings connect Claude Code, Codex, Cursor, Antigravity, Grok and OpenCode. A registration uses the path of the executable inside the bundle. After moving the app, choose Apply Changes… under Agent Connections in Settings.
 
 ## Contributing
 

@@ -42,7 +42,7 @@ Las notas Markdown se abren en Folio. En [**Ajustes → Apertura de archivos**](
 | **Varias bóvedas** | Mantén abiertas las carpetas de trabajo y personales y cambia entre ellas en la barra lateral. |
 | **Tablas en notas** | Arrastra filas y columnas para cambiar su orden. Combina celdas, alinea el texto y ajusta los rellenos, los colores de los bordes y el grosor de las líneas. |
 | **Artefactos de Claude** | Guarda artefactos en el baúl. Folio los reconoce y los marca con un distintivo `claude`. |
-| **Servidor MCP** | Permite que Claude Code, Codex, Cursor y otros agentes trabajen con tus notas mediante 24 herramientas. |
+| **Servidor MCP** | Permite que Claude Code, Codex, Cursor y otros agentes trabajen con tus notas mediante 25 herramientas. |
 | [**Buscar por tipo de archivo**](../../Docs/Images/file-types.png) | Pulsa `⌘P` y escribe `.` para ver todas las extensiones compatibles. Escribe `.xlsx` para buscar libros. |
 
 ## Artefactos de Claude y páginas HTML

@@ -42,7 +42,7 @@ Markdown notları Folio’da açılır. [**Ayarlar → Dosya Açma**](../../Docs
 | **Birden fazla kasa** | İş ve kişisel klasörleri birlikte açık tutun ve kenar çubuğunda aralarında geçin. |
 | **Notlardaki tablolar** | Satır ve sütunların sırasını değiştirmek için sürükleyin. Hücreleri birleştirin, metni hizalayın, dolgu ve kenarlık renkleriyle çizgi genişliklerini ayarlayın. |
 | **Claude artifact’leri** | Artifact’leri kasaya kaydedin. Folio onları tanır ve `claude` rozetiyle işaretler. |
-| **MCP sunucusu** | Claude Code, Codex, Cursor ve diğer aracıların 24 araçla notlarınız üzerinde çalışmasını sağlayın. |
+| **MCP sunucusu** | Claude Code, Codex, Cursor ve diğer aracıların 25 araçla notlarınız üzerinde çalışmasını sağlayın. |
 | [**Dosya türüne göre ara**](../../Docs/Images/file-types.png) | Desteklenen tüm uzantıları görmek için `⌘P` tuşlarına basıp `.` yazın. Çalışma kitaplarını bulmak için `.xlsx` girin. |
 
 ## Claude artifact’leri ve HTML sayfaları

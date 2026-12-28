@@ -24,6 +24,7 @@
 "Add text to a note" = "Legg til tekst i et notat";
 "Replace one part, unless the note has changed" = "Erstatt én del, med mindre notatet er endret";
 "Replace the text under a heading" = "Erstatt teksten under en overskrift";
+"Change the dates of a note" = "Endre datoene til et notat";
 "Change the properties of a note" = "Endre egenskapene til et notat";
 "Check or uncheck a task" = "Huk av eller fjern haken for en oppgave";
 "Restore an earlier version" = "Gjenopprett en tidligere versjon";

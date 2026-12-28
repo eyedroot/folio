@@ -42,7 +42,7 @@ Nota Markdown dibuka dalam Folio. Dalam [**Seting → Pembukaan Fail**](../../Do
 | **Pelbagai vault** | Buka folder kerja dan peribadi bersama dan tukar antaranya di bar sisi. |
 | **Jadual dalam nota** | Seret untuk menyusun semula baris dan lajur. Gabungkan sel, jajarkan teks dan laraskan warna isian, warna sempadan serta lebar garisan. |
 | **Artifak Claude** | Simpan artifak ke peti besi. Folio mengenalinya dan menandakannya dengan lencana `claude`. |
-| **Pelayan MCP** | Benarkan Claude Code, Codex, Cursor dan ejen lain bekerja dengan nota anda melalui 24 alat. |
+| **Pelayan MCP** | Benarkan Claude Code, Codex, Cursor dan ejen lain bekerja dengan nota anda melalui 25 alat. |
 | [**Cari mengikut jenis fail**](../../Docs/Images/file-types.png) | Tekan `⌘P` dan taip `.` untuk melihat semua sambungan yang disokong. Masukkan `.xlsx` untuk mencari buku kerja. |
 
 ## Artifak Claude dan halaman HTML

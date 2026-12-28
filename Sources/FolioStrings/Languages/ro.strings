@@ -24,6 +24,7 @@
 "Add text to a note" = "Adăugați text într-o notiță";
 "Replace one part, unless the note has changed" = "Înlocuiți o parte, dacă notița nu s-a schimbat";
 "Replace the text under a heading" = "Înlocuiți textul de sub un titlu";
+"Change the dates of a note" = "Modificați datele calendaristice ale unei notițe";
 "Change the properties of a note" = "Modificați proprietățile unei notițe";
 "Check or uncheck a task" = "Bifați sau debifați o sarcină";
 "Restore an earlier version" = "Restaurați o versiune anterioară";

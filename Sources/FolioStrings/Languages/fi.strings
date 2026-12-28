@@ -24,6 +24,7 @@
 "Add text to a note" = "Lisää tekstiä muistiinpanoon";
 "Replace one part, unless the note has changed" = "Korvaa yksi kohta, jos muistiinpano ei ole muuttunut";
 "Replace the text under a heading" = "Korvaa väliotsikon alla oleva teksti";
+"Change the dates of a note" = "Muuta muistiinpanon päivämääriä";
 "Change the properties of a note" = "Muuta muistiinpanon ominaisuuksia";
 "Check or uncheck a task" = "Merkitse tehtävä tehdyksi tai tekemättömäksi";
 "Restore an earlier version" = "Palauta aiempi versio";

@@ -24,6 +24,7 @@
 "Add text to a note" = "메모 끝에 내용 추가";
 "Replace one part, unless the note has changed" = "한 부분만 바꾸기. 그사이 바뀐 메모는 거부";
 "Replace the text under a heading" = "제목 아래 내용 바꾸기";
+"Change the dates of a note" = "메모 날짜 바꾸기";
 "Change the properties of a note" = "메모 속성 바꾸기";
 "Check or uncheck a task" = "할 일 완료 표시 바꾸기";
 "Restore an earlier version" = "이전 버전으로 복원";

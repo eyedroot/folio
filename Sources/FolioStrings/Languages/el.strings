@@ -24,6 +24,7 @@
 "Add text to a note" = "Προσθήκη κειμένου σε σημείωση";
 "Replace one part, unless the note has changed" = "Αντικατάσταση τμήματος, εκτός αν η σημείωση έχει αλλάξει";
 "Replace the text under a heading" = "Αντικατάσταση του κειμένου κάτω από επικεφαλίδα";
+"Change the dates of a note" = "Αλλαγή των ημερομηνιών μιας σημείωσης";
 "Change the properties of a note" = "Αλλαγή των ιδιοτήτων μιας σημείωσης";
 "Check or uncheck a task" = "Επιλογή ή αποεπιλογή εργασίας";
 "Restore an earlier version" = "Επαναφορά παλαιότερης έκδοσης";

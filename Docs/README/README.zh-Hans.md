@@ -42,7 +42,7 @@ Markdown 笔记在 Folio 中打开。在[**设置 → 文件打开方式**](../.
 | **多个保管库** | 同时打开工作和个人文件夹，并在边栏中切换。 |
 | **笔记中的表格** | 拖动以调整行和列的顺序。合并单元格、对齐文本，并调整填充色、边框颜色和线宽。 |
 | **Claude Artifact** | 将 Artifact 保存到仓库。Folio 会识别它们，并用 `claude` 徽标标记。 |
-| **MCP 服务器** | 让 Claude Code、Codex、Cursor 和其他智能体通过 24 个工具处理你的笔记。 |
+| **MCP 服务器** | 让 Claude Code、Codex、Cursor 和其他智能体通过 25 个工具处理你的笔记。 |
 | [**按文件类型搜索**](../../Docs/Images/file-types.png) | 按 `⌘P` 并输入 `.` 查看所有支持的扩展名。输入 `.xlsx` 可查找工作簿。 |
 
 ## Claude Artifact 和 HTML 页面

@@ -127,6 +127,13 @@ with TemporaryDirectory(prefix="folio-smoke-") as workspace:
                         "path": "여행.md", "text": "# 준비물\n[[일정]]"}})
                     assert draft["structuredContent"]["text"] == "# 준비물\n[[일정]]"
                     assert versions() == Counter([initial.encode()])
+                    dated = send("tools/call", {"name": "set_dates", "arguments": {
+                        "path": "여행.md", "version": draft["structuredContent"]["version"],
+                        "createdAt": "2025-12-22T10:00:00+09:00",
+                        "modifiedAt": "2025-12-23T04:13:40Z"}})["structuredContent"]
+                    assert dated["created"] == "2025-12-22T01:00:00Z"
+                    file = (vault / "여행.md").stat()
+                    assert (file.st_birthtime, file.st_mtime) == (1766365200, 1766463220)
                     saved = send("tools/call", {"name": "save_artifact", "arguments": {
                         "path": "보고서.html", "html": "<!DOCTYPE html><title>보고서</title>"}})
                     assert saved["structuredContent"]["link"] == "[[보고서.html]]"

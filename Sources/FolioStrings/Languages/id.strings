@@ -24,6 +24,7 @@
 "Add text to a note" = "Tambahkan teks ke catatan";
 "Replace one part, unless the note has changed" = "Ganti satu bagian, kecuali catatan sudah berubah";
 "Replace the text under a heading" = "Ganti teks di bawah judul bagian";
+"Change the dates of a note" = "Ubah tanggal catatan";
 "Change the properties of a note" = "Ubah properti catatan";
 "Check or uncheck a task" = "Centang atau hapus centang tugas";
 "Restore an earlier version" = "Pulihkan versi sebelumnya";

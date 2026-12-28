@@ -85,7 +85,7 @@ public final class AgentService {
         "diff": TextDiff(old: text, new: current.text).unified(),
       ]
     case "read_workbook": return try readWorkbook(input)
-    case "create_note": return Self.document(try vault.create(input.path, text: input.text))
+    case "create_note": return try create(input)
     case "create_folder":
       try vault.createFolder(input.path)
       return ["path": input.path]
@@ -103,6 +103,7 @@ public final class AgentService {
         return head + body + lines.text(section.endLine + 1, lines.count)
       }
     case "set_properties": return try setProperties(input)
+    case "set_dates": return try setDates(input)
     case "set_task":
       return try edit(input, preview: false) { text in
         guard
@@ -150,8 +151,8 @@ public final class AgentService {
 
   private static func document(_ doc: VaultDocument) -> [String: Any] {
     [
-      "path": doc.path, "text": doc.text, "version": doc.version, "modified": date(doc.modified),
-      "size": doc.size,
+      "path": doc.path, "text": doc.text, "version": doc.version, "created": date(doc.created),
+      "modified": date(doc.modified), "size": doc.size,
     ]
   }
 
@@ -425,6 +426,69 @@ public final class AgentService {
   }
 
   // MARK: Writing notes
+
+  private func create(_ input: Input) throws -> [String: Any] {
+    let created = try fileDate("createdAt", input)
+    let modified = try fileDate("modifiedAt", input)
+    var dates: (created: Date, modified: Date)?
+    if let first = created ?? modified {
+      dates = try Self.ordered(created: first, modified: modified ?? Date())
+    }
+    return Self.document(try vault.create(input.path, text: input.text, dates: dates))
+  }
+
+  private func setDates(_ input: Input) throws -> [String: Any] {
+    let created = try fileDate("createdAt", input)
+    let modified = try fileDate("modifiedAt", input)
+    guard created != nil || modified != nil else {
+      throw AgentFailure("invalid_arguments", "Pass createdAt, modifiedAt or both")
+    }
+    let lock = try vault.acquireEditLock(input.path)
+    return try withExtendedLifetime(lock) {
+      let current = try vault.read(input.path)
+      guard current.version == input["version"] else {
+        throw AgentFailure("version_conflict", "The note changed. Read it again")
+      }
+      let newModified = modified ?? current.modified
+      let dates = try Self.ordered(
+        created: created ?? min(current.created, newModified), modified: newModified)
+      let updated = try vault.setDates(
+        input.path, created: dates.created, modified: dates.modified,
+        expectedVersion: current.version)
+      return [
+        "path": updated.path, "version": updated.version, "created": Self.date(updated.created),
+        "modified": Self.date(updated.modified),
+        "previous": [
+          "created": Self.date(current.created), "modified": Self.date(current.modified),
+        ],
+      ]
+    }
+  }
+
+  private func fileDate(_ name: String, _ input: Input) throws -> Date? {
+    guard let raw: String = input[name] else { return nil }
+    guard let date = try? Date(raw, strategy: .iso8601) else {
+      throw AgentFailure(
+        "invalid_arguments",
+        "\(name) must be an ISO 8601 date with time and time zone, such as 2026-05-04T09:30:00+09:00"
+      )
+    }
+    // A note dated in the future would stay above every note edited since.
+    guard date.timeIntervalSince1970 >= 0, date <= Date() else {
+      throw AgentFailure("invalid_arguments", "\(name) must be between 1970 and now")
+    }
+    return date
+  }
+
+  private static func ordered(created: Date, modified: Date) throws -> (
+    created: Date, modified: Date
+  ) {
+    guard created <= modified else {
+      throw AgentFailure(
+        "invalid_arguments", "The creation date must not be later than the modification date")
+    }
+    return (created, modified)
+  }
 
   /// Reads, changes and saves a note under one lock. A preview returns the difference only.
   private func edit(

@@ -42,7 +42,7 @@ Markdown-notater åpnes i Folio. I [**Innstillinger → Åpning av filer**](../.
 | **Flere hvelv** | Hold jobbmapper og personlige mapper åpne samtidig og bytt mellom dem i sidepanelet. |
 | **Tabeller i notater** | Dra rader og kolonner for å endre rekkefølgen. Slå sammen celler, juster tekst og tilpass fyll, kantfarger og linjebredder. |
 | **Claude-artefakter** | Lagre artefakter i hvelvet. Folio gjenkjenner dem og markerer dem med et `claude`-merke. |
-| **MCP-server** | La Claude Code, Codex, Cursor og andre agenter arbeide med notatene dine gjennom 24 verktøy. |
+| **MCP-server** | La Claude Code, Codex, Cursor og andre agenter arbeide med notatene dine gjennom 25 verktøy. |
 | [**Søk etter filtype**](../../Docs/Images/file-types.png) | Trykk `⌘P` og skriv `.` for å se alle støttede filendelser. Skriv `.xlsx` for å finne arbeidsbøker. |
 
 ## Claude-artefakter og HTML-sider

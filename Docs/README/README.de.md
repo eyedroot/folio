@@ -42,7 +42,7 @@ Markdown-Notizen werden in Folio geöffnet. Unter [**Einstellungen → Dateien �
 | **Mehrere Vaults** | Arbeits- und private Ordner gemeinsam öffnen und in der Seitenleiste wechseln. |
 | **Tabellen in Notizen** | Ziehe Zeilen und Spalten an die gewünschte Position. Verbinde Zellen, richte Text aus und passe Füllungen, Rahmenfarben und Linienstärken an. |
 | **Claude-Artefakte** | Artefakte im Vault sichern. Folio erkennt sie und kennzeichnet sie mit dem Abzeichen `claude`. |
-| **MCP-Server** | Claude Code, Codex, Cursor und andere Agenten über 24 Werkzeuge mit deinen Notizen arbeiten lassen. |
+| **MCP-Server** | Claude Code, Codex, Cursor und andere Agenten über 25 Werkzeuge mit deinen Notizen arbeiten lassen. |
 | [**Nach Dateityp suchen**](../../Docs/Images/file-types.png) | Drücke `⌘P` und gib `.` ein, um alle unterstützten Erweiterungen zu sehen. Mit `.xlsx` findest du Arbeitsmappen. |
 
 ## Claude-Artefakte und HTML-Seiten

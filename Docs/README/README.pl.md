@@ -42,7 +42,7 @@ Notatki Markdown otwierają się w Folio. W [**Ustawienia → Otwieranie plików
 | **Wiele sejfów** | Miej otwarte foldery służbowe i osobiste oraz przełączaj się między nimi na pasku bocznym. |
 | **Tabele w notatkach** | Przeciągaj wiersze i kolumny, aby zmienić ich kolejność. Scalaj komórki, wyrównuj tekst oraz zmieniaj wypełnienie, kolory obramowania i szerokość linii. |
 | **Artefakty Claude** | Zapisuj artefakty w sejfie. Folio je rozpoznaje i oznacza plakietką `claude`. |
-| **Serwer MCP** | Pozwól Claude Code, Codex, Cursor i innym agentom pracować z Twoimi notatkami za pomocą 24 narzędzi. |
+| **Serwer MCP** | Pozwól Claude Code, Codex, Cursor i innym agentom pracować z Twoimi notatkami za pomocą 25 narzędzi. |
 | [**Szukaj według typu pliku**](../../Docs/Images/file-types.png) | Naciśnij `⌘P` i wpisz `.`, aby zobaczyć wszystkie obsługiwane rozszerzenia. Wpisz `.xlsx`, aby znaleźć skoroszyty. |
 
 ## Artefakty Claude i strony HTML

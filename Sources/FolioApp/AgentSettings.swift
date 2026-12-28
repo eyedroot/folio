@@ -138,6 +138,7 @@ func toolSummary(_ name: String) -> String? {
   case "patch_note": L("Replace one part, unless the note has changed")
   case "replace_section": L("Replace the text under a heading")
   case "set_properties": L("Change the properties of a note")
+  case "set_dates": L("Change the dates of a note")
   case "set_task": L("Check or uncheck a task")
   case "restore_revision": L("Restore an earlier version")
   case "save_artifact": L("Save an artifact or web page")

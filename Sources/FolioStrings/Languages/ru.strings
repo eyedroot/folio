@@ -24,6 +24,7 @@
 "Add text to a note" = "Добавление текста в заметку";
 "Replace one part, unless the note has changed" = "Замена фрагмента, если заметка не изменилась";
 "Replace the text under a heading" = "Замена текста под заголовком";
+"Change the dates of a note" = "Изменение дат заметки";
 "Change the properties of a note" = "Изменение свойств заметки";
 "Check or uncheck a task" = "Отметка о выполнении задачи или ее снятие";
 "Restore an earlier version" = "Восстановление прежней версии";

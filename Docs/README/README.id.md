@@ -42,7 +42,7 @@ Catatan Markdown dibuka di Folio. Di [**Pengaturan → Pembukaan File**](../../D
 | **Beberapa vault** | Buka folder kerja dan pribadi bersama-sama dan beralih melalui bar samping. |
 | **Tabel dalam catatan** | Seret untuk mengubah urutan baris dan kolom. Gabungkan sel, ratakan teks, dan atur warna isian, warna serta ketebalan garis batas. |
 | **Artefak Claude** | Simpan artefak ke brankas. Folio mengenalinya dan menandainya dengan lencana `claude`. |
-| **Server MCP** | Biarkan Claude Code, Codex, Cursor, dan agen lain bekerja dengan catatan Anda melalui 24 alat. |
+| **Server MCP** | Biarkan Claude Code, Codex, Cursor, dan agen lain bekerja dengan catatan Anda melalui 25 alat. |
 | [**Cari berdasarkan jenis file**](../../Docs/Images/file-types.png) | Tekan `⌘P` dan ketik `.` untuk melihat semua ekstensi yang didukung. Masukkan `.xlsx` untuk mencari buku kerja. |
 
 ## Artefak Claude dan halaman HTML

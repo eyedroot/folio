@@ -42,7 +42,7 @@ Markdown-anteckningar öppnas i Folio. I [**Inställningar → Öppna filer**](.
 | **Flera valv** | Ha arbetsmappar och privata mappar öppna samtidigt och växla mellan dem i sidofältet. |
 | **Tabeller i anteckningar** | Dra för att ändra ordningen på rader och kolumner. Slå ihop celler, justera text och ändra fyllning, kantfärger och linjebredd. |
 | **Claude-artefakter** | Spara artefakter i valvet. Folio känner igen dem och märker dem med en `claude`-märkning. |
-| **MCP-server** | Låt Claude Code, Codex, Cursor och andra agenter arbeta med dina anteckningar genom 24 verktyg. |
+| **MCP-server** | Låt Claude Code, Codex, Cursor och andra agenter arbeta med dina anteckningar genom 25 verktyg. |
 | [**Sök efter filtyp**](../../Docs/Images/file-types.png) | Tryck på `⌘P` och skriv `.` för att se alla filändelser som stöds. Ange `.xlsx` för att hitta arbetsböcker. |
 
 ## Claude-artefakter och HTML-sidor

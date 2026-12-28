@@ -24,6 +24,7 @@
 "Add text to a note" = "नोट में टेक्स्ट जोड़ें";
 "Replace one part, unless the note has changed" = "एक हिस्सा बदलें, बशर्ते नोट बदला न हो";
 "Replace the text under a heading" = "हेडिंग के नीचे का टेक्स्ट बदलें";
+"Change the dates of a note" = "नोट की तारीख़ें बदलें";
 "Change the properties of a note" = "नोट की प्रॉपर्टी बदलें";
 "Check or uncheck a task" = "कार्य पर निशान लगाएँ या हटाएँ";
 "Restore an earlier version" = "पुराना संस्करण रीस्टोर करें";
