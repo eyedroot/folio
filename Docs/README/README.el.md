@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Εικονίδιο του Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Γράψτε σημειώσεις Markdown και επεξεργαστείτε βιβλία εργασίας Excel (<code>.xlsx</code>) σε μία εγγενή εφαρμογή macOS.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Λήψη Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.4">v0.1.4</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Λήψη Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.5">v0.1.5</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · Ελληνικά · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@
 
 ![Το Q4 Budget.xlsx στο Folio με τον τύπο του E8 και το υπολογισμένο σύνολο](../../Docs/Images/spreadsheet.png)
 
-[Λήψη δείγματος βιβλίου εργασίας (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.4/Q4-Budget.xlsx)
+[Λήψη δείγματος βιβλίου εργασίας (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.5/Q4-Budget.xlsx)
 
 Στα βιβλία εργασίας που δημιουργείτε στο Folio μπορείτε να προσθέτετε φύλλα, να αλλάζετε το πλάτος στηλών, να μορφοποιείτε κελιά και να υπολογίζετε τύπους όπως `SUM`, `AVERAGE` και `IF`. Τα αρχεία ανοίγουν και στο Excel και στο Numbers. Επιλέξτε μια περιοχή και πατήστε `⌘1` για μορφοποίηση ή επιλέξτε Εισαγωγή → Διάγραμμα για να δημιουργήσετε ένα γράφημα.
 
