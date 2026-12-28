@@ -21,6 +21,7 @@ Folio는 일상에서 Obsidian을 대신할 macOS 네이티브 노트 앱이다.
 | --- | --- |
 | Debug 빌드와 전체 테스트 | `make test` |
 | 테스트 묶음 1개 실행 | `swift test --filter SheetGridTests` |
+| 빠른 테스트와 이 브랜치에서 바뀐 느린 테스트 | `make check` |
 | 서식(strict), 스크립트와 plist 검사 | `make lint` |
 | 서식 적용 | `xcrun swift-format format -i <파일>` |
 | 스크립트 테스트 | `python3 -B -m unittest discover -s Tests/Scripts` |
@@ -128,7 +129,10 @@ Folio는 일상에서 Obsidian을 대신할 macOS 네이티브 노트 앱이다.
 
 ## 변경 마무리
 
-1. 영향을 받은 모듈의 테스트를 실행한 뒤 `make test`와 `make lint`를 실행한다.
+1. 작업 중에는 변경과 관련된 테스트만 실행하고, 끝나면 `make lint`를 실행한다. 고칠 때마다 전체 테스트를 반복하지 않는다.
+   - 같은 브랜치에서 다음 기능을 시작하기 전에 `make check`를 실행한다. 기능이 하나뿐이면 건너뛴다. 고치지는 않았지만 변경과 관련된 느린 테스트는 이름을 지정한다. 예: `make check TESTS='Toolbar|Sidebar'`
+   - `make test`는 PR을 올리기 전과 릴리스 전에 1회 실행한다. 실패하면 고친 뒤 실패한 테스트와 고친 부분의 테스트를 다시 실행한다. 고친 범위가 그보다 넓을 때만 전체를 반복한다.
+   - 테스트가 도는 동안 같은 폴더의 소스를 고치지 않는다. 어느 단계를 어떤 코드 상태에서 실행했는지 밝힌다.
 2. CLI, MCP 서버, 번들, 파일 처리를 바꿨다면 `make smoke`를 실행한다.
 3. 사용자에게 보이는 동작이 바뀌면 `Docs/Guide.md`와 `Docs/Guide.ko.md`를 함께 고친다. `README.md`는 `Docs/README`에 있는 번역 28개의 원문이므로, 바꾸면 번역도 모두 고친다. README의 그림은 `ReadmeScreenshotTests`와 `Scripts/readme_images.py`로 만든다. 측정값은 `Docs/Verification.md`에 남긴다.
 4. 빌드한 것, 통과한 테스트, 실행 중인 앱에서 확인한 것, 확인하지 못한 것을 나눠 보고한다.

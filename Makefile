@@ -1,5 +1,5 @@
 JOBS ?= 2
-.PHONY: build debug run test benchmark smoke lint
+.PHONY: build debug run check test benchmark smoke lint
 build:
 	FOLIO_JOBS=$(JOBS) Scripts/bundle.sh release
 
@@ -8,6 +8,9 @@ debug:
 
 run: build
 	open dist/release/Folio.app
+
+check:
+	python3 -B Scripts/check.py --jobs $(JOBS) --tests '$(TESTS)'
 
 test:
 	FOLIO_LANGUAGE=ko swift test -j $(JOBS)

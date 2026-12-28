@@ -21,6 +21,7 @@ Out of scope unless the user asks: a Folio cloud service, syncing with the Apple
 | --- | --- |
 | Debug build and all tests | `make test` |
 | One suite | `swift test --filter SheetGridTests` |
+| Quick tests and the slow tests changed on this branch | `make check` |
 | Format check (strict), script, plist and translation check | `make lint` |
 | Apply formatting | `xcrun swift-format format -i <files>` |
 | Script tests | `python3 -B -m unittest discover -s Tests/Scripts` |
@@ -128,7 +129,10 @@ When growth appears, compare `heap -s <pid>` at two points and follow `leaks --t
 
 ## Finishing a change
 
-1. Run the tests for the affected modules, then `make test` and `make lint`.
+1. Run the tests that cover the change while you work on it, and `make lint` at the end. Do not repeat the whole suite for each edit.
+   - Run `make check` before you start the next feature on the same branch. Skip it when the branch has only one. Name slow tests that cover the change but were not edited: `make check TESTS='Toolbar|Sidebar'`.
+   - Run `make test` once before a pull request and before a release. After a failure, fix it and run the failed tests and those for the fix. Repeat the whole suite only when the fix reaches beyond them.
+   - Do not edit the sources while tests run in the same folder. Say which of these steps ran, and on which state of the code.
 2. Run `make smoke` if the CLI, MCP server, bundle or file handling changed.
 3. Update `Docs/Guide.md` and `Docs/Guide.ko.md` together when user-visible behavior changes. `README.md` is the source of the 28 translations in `Docs/README`, so change all of them with it. `ReadmeScreenshotTests` and `Scripts/readme_images.py` make its pictures. Record measurements in `Docs/Verification.md`.
 4. State separately what was built, what tests passed, what was observed in a running app and what remains unverified.
