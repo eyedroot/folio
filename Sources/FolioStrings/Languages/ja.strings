@@ -830,3 +830,8 @@
 "Drop to Split Right" = "ドロップして右側に分割";
 "Select a note from the list." = "リストからメモを選択してください。";
 "Close the note in the other window or pane first." = "先に別のウインドウまたはペインでメモを閉じてください。";
+"Show Page Thumbnails" = "ページのサムネールを表示";
+"Hide Page Thumbnails" = "ページのサムネールを非表示";
+"Move Tab to New Window" = "タブを新規ウインドウに移動";
+"Move Tab to Left Pane" = "タブを左のペインに移動";
+"Move Tab to Right Pane" = "タブを右のペインに移動";

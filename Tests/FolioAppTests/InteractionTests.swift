@@ -2704,6 +2704,151 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     XCTAssertEqual(try model.vault?.scan().files.count, 3)
   }
 
+  private func tabInput(_ id: UUID) throws -> TabInput.TabView {
+    func find(in view: NSView) -> TabInput.TabView? {
+      if let tab = view as? TabInput.TabView, tab.id == id { return tab }
+      for child in view.subviews {
+        if let found = find(in: child) { return found }
+      }
+      return nil
+    }
+    return try XCTUnwrap(find(in: XCTUnwrap(window.contentView)))
+  }
+
+  private func dragTab(_ id: UUID, to point: CGPoint, preview: String? = nil, cancel: Bool = false)
+    async throws
+  {
+    let tab = try tabInput(id)
+    let frame = tab.convert(tab.bounds, to: nil)
+    let y = window.frame.height - frame.midY
+    try mouse(.leftMouseDown, frame.midX, y)
+    for step in 1...5 {
+      let fraction = Double(step) / 5
+      try mouse(
+        .leftMouseDragged, frame.midX + fraction * (point.x - frame.midX),
+        y + fraction * (point.y - y))
+      try await Task.sleep(for: .milliseconds(30))
+    }
+    if let preview { try await capture(preview) }
+    if cancel {
+      let delegate = AppDelegate(preferences: model.preferences)
+      delegate.mainWindow = window
+      delegate.workspace = model
+      let event = try XCTUnwrap(
+        NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+          context: nil,
+          characters: "\u{1b}", charactersIgnoringModifiers: "\u{1b}", isARepeat: false, keyCode: 53
+        ))
+      XCTAssertNil(delegate.monitor(event))
+    }
+    try mouse(.leftMouseUp, point.x, point.y)
+    try await Task.sleep(for: .milliseconds(350))
+    XCTAssertNil(model.draggingTab)
+  }
+
+  func testTabDragsSplitCancelAndDetachWithoutDuplicatingFiles() async throws {
+    try await openTabSamples()
+    let first = model.currentTab.id
+    await model.newTab(opening: "교통.md")
+    let second = model.currentTab.id
+    try await Task.sleep(for: .milliseconds(250))
+    let edge = CGPoint(x: window.frame.width - 60, y: 290)
+    try await dragTab(second, to: edge, cancel: true)
+    XCTAssertEqual(model.tabs.count, 2)
+    XCTAssertNil(model.rightPane)
+    XCTAssertTrue(model.noteWindows.isEmpty)
+    try await dragTab(second, to: edge, preview: "Tab-Drag-Split")
+    let right = try XCTUnwrap(model.rightPane)
+    XCTAssertEqual(right.current, "교통.md")
+    XCTAssertEqual(model.currentTab.id, first)
+    XCTAssertEqual(model.current, "계획.md")
+    try await dragTab(
+      second, to: CGPoint(x: window.frame.width + 60, y: 300), preview: "Tab-Drag-Window")
+    XCTAssertNil(model.rightPane)
+    let editor = try XCTUnwrap(model.noteWindows.first)
+    XCTAssertEqual(editor.model.current, "교통.md")
+    XCTAssertEqual(editor.model.mode, .visual)
+    XCTAssertEqual(model.current, "계획.md")
+    XCTAssertEqual(try model.vault?.scan().files.count, 3)
+    editor.window.performClose(nil)
+  }
+
+  func testPDFTabDragAndFullHeightResizeBesideTheScrollBar() async throws {
+    let pdf = try PDFReaderTests.samplePDF()
+    let note = "# 여행 계획\n\n## 첫째 날\n\n시내를 걸어 다닌다.\n\n## 둘째 날\n\n기차를 탄다."
+    window.setContentSize(NSSize(width: 1510, height: 850))
+    try await open([("여행.pdf", pdf), ("계획.md", Data(note.utf8))], first: "여행.pdf")
+    let page = try XCTUnwrap(model.pdf)
+    page.go(to: 2)
+    let pdfID = model.currentTab.id
+    await model.newTab(opening: "계획.md")
+    try await Task.sleep(for: .milliseconds(300))
+    try await dragTab(pdfID, to: CGPoint(x: 344, y: 300))
+    XCTAssertEqual(model.current, "여행.pdf")
+    XCTAssertEqual(model.pdf?.pageNumber, 2)
+    XCTAssertEqual(model.rightPane?.current, "계획.md")
+    try await capture("Split-PDF")
+    let host = try XCTUnwrap(window.contentView)
+    func divider(in view: NSView) -> SplitDividerView? {
+      if let match = view as? SplitDividerView { return match }
+      for child in view.subviews {
+        if let found = divider(in: child) { return found }
+      }
+      return nil
+    }
+    let grip = try XCTUnwrap(divider(in: host))
+    for (offset, y, delta) in [(-5.0, 160.0, 75.0), (5.0, 690.0, -94.0)] {
+      let frame = grip.convert(grip.bounds, to: nil)
+      let x = frame.midX + offset
+      let location = CGPoint(x: x, y: window.frame.height - y)
+      XCTAssertIdentical(host.hitTest(location), grip)
+      try mouse(.leftMouseDown, x, y)
+      for step in 1...6 {
+        try mouse(.leftMouseDragged, x + delta * Double(step) / 6, y)
+        try await Task.sleep(for: .milliseconds(25))
+      }
+      if offset < 0 { try await capture("Split-PDF-Resize") }
+      try mouse(.leftMouseUp, x + delta, y)
+      try await Task.sleep(for: .milliseconds(130))
+      XCTAssertEqual(grip.convert(grip.bounds, to: nil).midX, frame.midX + delta, accuracy: 1)
+    }
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.setContentSize(NSSize(width: 840, height: 540))
+    try await capture("Split-PDF-Narrow")
+    let old = try XCTUnwrap(model.pdf)
+    let currentPage = old.pageNumber
+    try await dragTab(pdfID, to: CGPoint(x: 400, y: 320))
+    let separate = try XCTUnwrap(model.noteWindows.first)
+    XCTAssertEqual(separate.model.current, "여행.pdf")
+    XCTAssertEqual(separate.model.pdf?.pageNumber, currentPage)
+    XCTAssertEqual(model.current, "계획.md")
+    XCTAssertNil(model.rightPane)
+    try await capture("Detached-PDF", of: separate.window)
+    let field = try await pasteTarget(in: .source)
+    field.setMarkedText(
+      "기차", selectedRange: NSRange(location: 2, length: 0),
+      replacementRange: NSRange(location: 0, length: 0))
+    let delegate = AppDelegate(preferences: model.preferences)
+    delegate.mainWindow = window
+    delegate.workspace = model
+    let zoom = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: .command,
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: separate.window.windowNumber,
+        context: nil, characters: "=", charactersIgnoringModifiers: "=", isARepeat: false,
+        keyCode: 24))
+    let reader = try XCTUnwrap(separate.model.pdf)
+    let scale = reader.scale
+    XCTAssertNil(delegate.monitor(zoom))
+    XCTAssertGreaterThan(reader.scale, scale)
+    XCTAssertTrue(field.hasMarkedText())
+    field.unmarkText()
+    XCTAssertEqual(try model.vault?.readPDF("여행.pdf"), pdf)
+    separate.window.performClose(nil)
+  }
+
   func testDroppingANoteSplitsTheDocumentWithoutMovingFiles() async throws {
     try await openTabSamples()
     let item = try XCTUnwrap(model.activeVault)

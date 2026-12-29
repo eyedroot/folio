@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Zum Teilen rechts ablegen";
 "Select a note from the list." = "Wähle eine Notiz aus der Liste aus.";
 "Close the note in the other window or pane first." = "Schließe zuerst die Notiz im anderen Fenster oder Bereich.";
+"Show Page Thumbnails" = "Seitenminiaturen einblenden";
+"Hide Page Thumbnails" = "Seitenminiaturen ausblenden";
+"Move Tab to New Window" = "Tab in neues Fenster bewegen";
+"Move Tab to Left Pane" = "Tab in linken Bereich bewegen";
+"Move Tab to Right Pane" = "Tab in rechten Bereich bewegen";

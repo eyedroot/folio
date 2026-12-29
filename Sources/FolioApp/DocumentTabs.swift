@@ -8,6 +8,7 @@ struct DocumentTab: Identifiable {
   var path: String?
   var mode: DocumentMode = .reading
   var offset: CGFloat = 0
+  var pdfPage: Int?
   var sourceSelection: NSRange?
   var draftFolder: String?
 }
@@ -21,6 +22,7 @@ extension Workspace {
   var canChangeTabs: Bool {
     !isNoteWindow && session != nil && !switching && !changingTabs && !library.switching
       && !editor.isComposing && visual?.controller.isComposing != true
+      && (mainWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true
       && mainWindow?.attachedSheet == nil
   }
 
@@ -37,6 +39,11 @@ extension Workspace {
 
   func path(for tab: DocumentTab) -> String? {
     tab.id == currentTab.id ? current : tab.path
+  }
+
+  func canMoveTab(_ tab: DocumentTab) -> Bool {
+    if currentTab.id == tab.id { return current != nil || session?.isOpen == true }
+    return tab.path != nil || tab.draftFolder != nil
   }
 
   func newTab(opening path: String? = nil) async {
@@ -60,24 +67,118 @@ extension Workspace {
     await transition(to: tab)
   }
 
+  private func snapshotTab() -> DocumentTab {
+    var tab = currentTab
+    tab.path = current
+    tab.mode = mode
+    tab.offset = pageOffset
+    tab.pdfPage = pdf?.pageNumber
+    tab.sourceSelection = mode == .source ? editor.selection : nil
+    tab.draftFolder = session?.isOpen == true && current == nil ? session?.folder : nil
+    return tab
+  }
+
+  func moveTab(_ id: UUID, to destination: TabDestination, at point: NSPoint? = nil) async {
+    let root = library
+    guard let item = activeVault, canChangeTabs, !root.openingAuxiliary, !root.openingListItem,
+      showsTabs, tabs.contains(where: { $0.id == id && canMoveTab($0) }),
+      destination == .window || !split || (destination == .right) == (self === root)
+    else { return }
+    let previous = currentTab.id
+    if previous != id { await selectTab(id) }
+    guard currentTab.id == id, activeVault === item, canChangeTabs,
+      !root.openingAuxiliary, !root.openingListItem
+    else { return }
+    if destination == .left && !split {
+      await splitKeepingCurrentOnLeft(item: item, previous: previous)
+      return
+    }
+
+    let target: Workspace
+    switch destination {
+    case .window: target = root.makeAuxiliary(item: item, window: true)
+    case .right: target = root.rightPane ?? root.makeAuxiliary(item: item, window: false)
+    case .left: target = root
+    }
+    guard target.isNoteWindow || target.canChangeTabs else { return }
+    do {
+      root.openingAuxiliary = true
+      defer { root.openingAuxiliary = false }
+      guard await leaveDocument(), await target.leaveDocument(), activeVault === item,
+        currentTab.id == id, !hasPendingEdits, !target.hasPendingEdits, !switching,
+        !target.switching
+      else { return }
+      let moved = snapshotTab()
+      let replaced = target.snapshotTab()
+      var visualDocument: VisualDocument?
+      if target.isNoteWindow, reading, let session, session.isOpen {
+        let revision = session.revision
+        visualDocument = await Task.detached(priority: .userInitiated) { [text = session.text] in
+          VisualDocument(text)
+        }.value
+        guard revision == session.revision, !hasPendingEdits, activeVault === item else { return }
+      }
+      guard target.takeDocument(from: self, parsed: visualDocument) else { return }
+      if destination == .window {
+        let detached = NoteEditorWindow(model: target)
+        root.noteWindows.append(detached)
+        detached.present(near: point)
+      } else {
+        if replaced.path != nil || replaced.draftFolder != nil {
+          target.tabs[target.tabIndex] = replaced
+          if let path = moved.path, let index = target.tabs.firstIndex(where: { $0.path == path }) {
+            target.tabIndex = index
+            target.tabs[index] = moved
+          } else {
+            target.tabs.append(moved)
+            target.tabIndex = target.tabs.count - 1
+          }
+        } else {
+          target.tabs[target.tabIndex] = moved
+        }
+        if destination == .right { root.rightPane = target }
+      }
+    }
+    if previous != id { await selectTab(previous) }
+    await closeTab(id)
+    if destination != .window, root.rightPane === target || root === target { target.focusPane() }
+  }
+
+  private func splitKeepingCurrentOnLeft(item: OpenVault, previous: UUID) async {
+    let remaining = tabs.filter { $0.id != currentTab.id }
+    guard !remaining.isEmpty else { return }
+    let index = remaining.firstIndex(where: { $0.id == previous }) ?? max(0, tabIndex - 1)
+    let other = remaining[index]
+    let pane = makeAuxiliary(item: item, window: false)
+    openingAuxiliary = true
+    defer { openingAuxiliary = false }
+    await pane.transition(to: other)
+    guard activeVault === item, pane.currentTab.id == other.id else {
+      notice = pane.notice
+      return
+    }
+    pane.tabs = remaining
+    pane.tabIndex = index
+    let kept = currentTab
+    tabIndex = 0
+    tabs = [kept]
+    rightPane = pane
+    focusPane()
+  }
+
   private func transition(to target: DocumentTab) async {
     guard let session, canChangeTabs else { return }
     if let path = target.path, focusOtherEditor(of: path) { return }
     changingTabs = true
     defer { changingTabs = false }
-    let selection = mode == .source ? editor.selection : nil
-    let previousOffset = pageOffset
     guard await leaveDocument(), self.session === session, !session.dirty, !session.saving,
       !switching
     else { return }
-    tabs[tabIndex].path = current
-    tabs[tabIndex].mode = mode
-    tabs[tabIndex].offset = previousOffset
-    tabs[tabIndex].sourceSelection = selection
-    tabs[tabIndex].draftFolder = session.isOpen && current == nil ? session.folder : nil
+    tabs[tabIndex] = snapshotTab()
     mainWindow?.makeFirstResponder(nil)
     if let path = target.path {
-      await select(path, opening: .folio, restoringTab: true)
+      await select(
+        path, fragment: target.pdfPage.map { "page=\($0)" }, opening: .folio, restoringTab: true)
       guard self.session === session, current == path, !session.dirty else { return }
       if session.isOpen {
         if target.mode != mode { setMode(target.mode, takesFocus: false) }
@@ -191,7 +292,7 @@ extension Workspace {
       openingAuxiliary = true
       let saved = await leaveDocument()
       openingAuxiliary = false
-      guard saved, activeVault === item, destination.takeNote(from: self) else { return }
+      guard saved, activeVault === item, destination.takeDocument(from: self) else { return }
       rightPane = destination
       focusPane()
       if tabs.count > 1 { await closeTab(currentTab.id) }
@@ -220,17 +321,19 @@ extension Workspace {
     pane.focusPane()
   }
 
-  private func takeNote(from source: Workspace) -> Bool {
+  private func takeDocument(from source: Workspace, parsed: VisualDocument? = nil) -> Bool {
     guard let session, let origin = source.session,
       origin.vault.identifier == session.vault.identifier,
-      !session.dirty, !session.saving, !origin.dirty, !origin.saving,
-      !source.editor.isComposing, source.visual?.controller.isComposing != true
+      !hasPendingEdits, !source.hasPendingEdits
     else { return false }
+    if moveOtherDocument(from: source) { return true }
     if let document = origin.savedDocument {
       let selection = source.mode == .source ? source.editor.selection : nil
       clearDocument()
       session.open(document)
-      setMode(source.mode, parsed: source.visual?.document, takesFocus: false)
+      setMode(
+        isNoteWindow && source.reading ? .visual : source.mode,
+        parsed: parsed ?? source.visual?.document, takesFocus: false)
       carriedOffset = source.pageOffset
       pendingSourceSelection = selection
     } else if origin.isOpen && origin.path == nil {
@@ -251,7 +354,7 @@ extension Workspace {
     openingAuxiliary = true
     defer { openingAuxiliary = false }
     guard await leaveDocument(), await pane.leaveDocument(), rightPane === pane,
-      takeNote(from: pane)
+      takeDocument(from: pane)
     else { return }
     tabs = pane.tabs
     tabIndex = pane.tabIndex

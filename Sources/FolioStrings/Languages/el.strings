@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Αφήστε για διαχωρισμό στα δεξιά";
 "Select a note from the list." = "Επιλέξτε μια σημείωση από τη λίστα.";
 "Close the note in the other window or pane first." = "Κλείστε πρώτα τη σημείωση στο άλλο παράθυρο ή τμήμα.";
+"Show Page Thumbnails" = "Εμφάνιση μικρογραφιών σελίδων";
+"Hide Page Thumbnails" = "Απόκρυψη μικρογραφιών σελίδων";
+"Move Tab to New Window" = "Μετακίνηση καρτέλας σε νέο παράθυρο";
+"Move Tab to Left Pane" = "Μετακίνηση καρτέλας στο αριστερό τμήμα";
+"Move Tab to Right Pane" = "Μετακίνηση καρτέλας στο δεξί τμήμα";

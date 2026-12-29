@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Zet neer om rechts te splitsen";
 "Select a note from the list." = "Selecteer een notitie in de lijst.";
 "Close the note in the other window or pane first." = "Sluit eerst de notitie in het andere venster of paneel.";
+"Show Page Thumbnails" = "Paginaminiaturen tonen";
+"Hide Page Thumbnails" = "Paginaminiaturen verbergen";
+"Move Tab to New Window" = "Tabblad naar nieuw venster verplaatsen";
+"Move Tab to Left Pane" = "Tabblad naar linkergebied verplaatsen";
+"Move Tab to Right Pane" = "Tabblad naar rechtergebied verplaatsen";

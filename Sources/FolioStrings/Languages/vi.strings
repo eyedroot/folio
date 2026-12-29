@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Thả để chia sang phải";
 "Select a note from the list." = "Chọn một ghi chú từ danh sách.";
 "Close the note in the other window or pane first." = "Trước tiên, hãy đóng ghi chú trong cửa sổ hoặc khung khác.";
+"Show Page Thumbnails" = "Hiển thị hình thu nhỏ trang";
+"Hide Page Thumbnails" = "Ẩn hình thu nhỏ trang";
+"Move Tab to New Window" = "Chuyển tab sang cửa sổ mới";
+"Move Tab to Left Pane" = "Chuyển tab sang khung bên trái";
+"Move Tab to Right Pane" = "Chuyển tab sang khung bên phải";

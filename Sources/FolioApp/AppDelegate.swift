@@ -157,6 +157,10 @@ extension AppDelegate: NSMenuItemValidation {
       }
       return event
     }
+    if event.window === mainWindow, workspace.draggingTab != nil {
+      if event.keyCode == 53 { workspace.draggingTab = nil }
+      return nil
+    }
     if let settingsWindow, event.window === settingsWindow {
       if let action = preferences.recording {
         if event.keyCode == 53 {
@@ -255,7 +259,8 @@ extension AppDelegate: NSMenuItemValidation {
       active.isNoteWindow || workspace.search == nil, window?.attachedSheet == nil
     else { return false }
     if active.isNoteWindow && action.editorAction == nil
-      && ![.save, .history, .source].contains(action)
+      && ![.save, .history, .source, .pdfZoomIn, .pdfZoomOut, .cellFormat, .absoluteReference]
+        .contains(action)
     {
       return false
     }
@@ -267,14 +272,14 @@ extension AppDelegate: NSMenuItemValidation {
     guard workspace.session != nil else { return false }
     if [.pdfZoomIn, .pdfZoomOut].contains(action) {
       return workspace.pdf?.canZoom == true && !workspace.switching
-        && (mainWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true
+        && (window?.firstResponder as? NSTextView)?.hasMarkedText() != true
     }
     if action == .absoluteReference {
       return !workspace.switching && workspace.spreadsheet?.grid?.canToggleReferenceLock == true
     }
     if action == .cellFormat {
       return !workspace.switching && workspace.spreadsheet?.supportsFormatting == true
-        && (mainWindow?.firstResponder as? NSTextView)?.hasMarkedText() != true
+        && (window?.firstResponder as? NSTextView)?.hasMarkedText() != true
     }
     if action == .history {
       return workspace.current != nil && workspace.page == nil && workspace.preview == nil
@@ -473,7 +478,7 @@ extension AppDelegate: NSMenuDelegate {
   var ancestor: NSView? = view
   while let current = ancestor {
     if current is SheetGridContainer || current is WKWebView || current is PDFView
-      || current is QLPreviewView || current is NSTableView
+      || current is PDFThumbnailView || current is QLPreviewView || current is NSTableView
     {
       return false
     }

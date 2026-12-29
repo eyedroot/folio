@@ -164,6 +164,67 @@ import XCTest
     }
   }
 
+  func testMovingTabToRightAndBackKeepsEditsAndBothTabs() async throws {
+    try await scenario { model, vault in
+      let a = model.currentTab.id
+      await model.newTab(opening: "B.md")
+      let b = model.currentTab.id
+      model.setMode(.source)
+      model.session?.edit("Edited before moving")
+      await model.moveTab(b, to: .right)
+      let right = try XCTUnwrap(model.rightPane)
+      XCTAssertEqual(model.current, "A.md")
+      XCTAssertEqual(model.currentTab.id, a)
+      XCTAssertEqual(right.current, "B.md")
+      XCTAssertEqual(right.currentTab.id, b)
+      XCTAssertEqual(right.mode, .source)
+      XCTAssertEqual(try vault.read("B.md").text, "Edited before moving")
+      right.session?.edit("Edited on the right")
+      await right.moveTab(b, to: .left)
+      XCTAssertNil(model.rightPane)
+      XCTAssertEqual(model.tabs.map(\.id), [a, b])
+      XCTAssertEqual(model.current, "B.md")
+      XCTAssertEqual(try vault.read("B.md").text, "Edited on the right")
+      XCTAssertEqual(try vault.scan().files.count, 3)
+    }
+  }
+
+  func testMoveInactiveTabToLeftKeepsRemainingTabsOnRight() async throws {
+    try await scenario { model, _ in
+      let first = model.currentTab.id
+      await model.newTab(opening: "B.md")
+      await model.newTab(opening: "C.md")
+      await model.moveTab(first, to: .left)
+      let right = try XCTUnwrap(model.rightPane)
+      XCTAssertEqual(model.current, "A.md")
+      XCTAssertEqual(model.tabs.count, 1)
+      XCTAssertEqual(right.current, "C.md")
+      XCTAssertEqual(right.tabs.map { right.path(for: $0) }, ["B.md", "C.md"])
+      await model.moveTab(first, to: .right)
+      XCTAssertNil(model.rightPane)
+      XCTAssertEqual(model.current, "A.md")
+      XCTAssertEqual(model.tabs.count, 3)
+    }
+  }
+
+  func testConflictCancelsTabDragBeforeMovingOrOpeningAWindow() async throws {
+    try await scenario { model, vault in
+      await model.newTab(opening: "B.md")
+      let b = model.currentTab.id
+      let disk = try vault.read("B.md")
+      model.session?.edit("Unsaved text")
+      _ = try vault.save("B.md", text: "Independent edit", expectedVersion: disk.version)
+      await model.moveTab(b, to: .window)
+      await model.moveTab(b, to: .right)
+      XCTAssertTrue(model.noteWindows.isEmpty)
+      XCTAssertNil(model.rightPane)
+      XCTAssertEqual(model.tabs.count, 2)
+      XCTAssertEqual(model.currentTab.id, b)
+      XCTAssertEqual(model.session?.text, "Unsaved text")
+      XCTAssertEqual(try vault.read("B.md").text, "Independent edit")
+    }
+  }
+
   func testRenamingInactiveTabUpdatesBothPanes() async throws {
     try await scenario { model, vault in
       let first = model.currentTab.id

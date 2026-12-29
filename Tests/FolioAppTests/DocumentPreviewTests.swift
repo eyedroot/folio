@@ -168,6 +168,59 @@ import XCTest
     XCTAssertTrue(opened.isEmpty)
   }
 
+  func testPDFThumbnailArrowsTurnPagesWithoutChangingTheSelectedFile() async throws {
+    await model.select(path, fragment: "page=2")
+    let reader = try XCTUnwrap(model.pdf)
+    try await wait {
+      self.view(PDFThumbnailView.self)?.selectedPages?.first === reader.document.page(at: 1)
+    }
+    let sidebar = try XCTUnwrap(view(PDFThumbnailView.self))
+    let collection = try XCTUnwrap(view(NSCollectionView.self))
+    XCTAssertTrue(collection.isDescendant(of: sidebar))
+    XCTAssertTrue(window.makeFirstResponder(collection))
+    let delegate = AppDelegate(preferences: model.preferences)
+    delegate.mainWindow = window
+    delegate.workspace = model
+    for (key, code, page) in [("\u{F700}", 126, 1), ("\u{F701}", 125, 2)] {
+      let event = try XCTUnwrap(
+        NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: [.function, .numericPad],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+          context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false,
+          keyCode: UInt16(code)))
+      window.sendEvent(try XCTUnwrap(delegate.monitor(event)))
+      try await wait { reader.pageNumber == page }
+      XCTAssertEqual(model.current, path)
+    }
+  }
+
+  func testPDFKeepsItsPageWhenSwitchingTabsOnTheRightAndClosingTheLeftPane() async throws {
+    let bytes = try vault.readPDF(path)
+    await model.newTab(opening: path)
+    try await wait { self.model.pdf?.canZoom == true }
+    let tab = model.currentTab.id
+    model.pdf?.go(to: 2)
+    try await wait { self.view(PDFView.self)?.currentPage === self.model.pdf?.document.page(at: 1) }
+    await model.moveTab(tab, to: .right)
+    let right = try XCTUnwrap(model.rightPane)
+    XCTAssertEqual(model.current, note)
+    XCTAssertEqual(right.current, path)
+    await right.newTab()
+    XCTAssertNil(right.current)
+    await right.selectTab(tab)
+    try await wait { right.pdf?.canZoom == true && right.pdf?.pageNumber == 2 }
+    XCTAssertEqual(model.current, note)
+    await model.closeTab(model.currentTab.id)
+    XCTAssertNil(model.rightPane)
+    XCTAssertEqual(model.currentTab.id, tab)
+    let reader = try XCTUnwrap(model.pdf)
+    try await wait {
+      self.view(PDFThumbnailView.self)?.selectedPages?.first === reader.document.page(at: 1)
+    }
+    XCTAssertEqual(reader.pageNumber, 2)
+    XCTAssertEqual(try vault.readPDF(path), bytes)
+  }
+
   func testPDFZoomShortcutsChangeTheDisplayedDocument() async throws {
     await model.select(path)
     try await wait {
@@ -563,9 +616,11 @@ import XCTest
     XCTAssertFalse(reader.unlock("wrong"))
     XCTAssertTrue(reader.locked)
     try await capture("PDF-Locked")
+    XCTAssertNil(view(PDFThumbnailView.self))
     XCTAssertTrue(reader.unlock(passcode))
     XCTAssertEqual(reader.pageCount, 3)
     try await wait { self.view(PDFView.self)?.currentPage === reader.document.page(at: 1) }
+    XCTAssertIdentical(view(PDFThumbnailView.self)?.pdfView, view(PDFView.self))
     XCTAssertTrue(reader.canZoom)
     XCTAssertEqual(try vault.readPDF("일정/비공개.pdf"), data)
   }

@@ -70,6 +70,21 @@ struct DocumentTabBar: View {
         .padding(.leading, 12).padding(.trailing, 6).contentShape(Rectangle())
       }
       .buttonStyle(.plain).help(path ?? title)
+      .overlay {
+        if model.canMoveTab(tab) { TabInput(model: model, id: tab.id).accessibilityHidden(true) }
+      }
+      .opacity(model.library.draggingTab?.id == tab.id ? 0.45 : 1)
+      .contextMenu {
+        if model.canMoveTab(tab) {
+          ForEach([TabDestination.window, .left, .right], id: \.self) { destination in
+            if !model.split || destination == .window
+              || (destination == .right) == (model.libraryOwner == nil)
+            {
+              Button(destination.label) { Task { await model.moveTab(tab.id, to: destination) } }
+            }
+          }
+        }
+      }
       .accessibilityAddTraits(selected ? .isSelected : [])
       if model.showsTabs {
         Button {

@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Sağa Bölmek İçin Bırak";
 "Select a note from the list." = "Listeden bir not seçin.";
 "Close the note in the other window or pane first." = "Önce diğer penceredeki veya bölmedeki notu kapatın.";
+"Show Page Thumbnails" = "Sayfa Küçük Resimlerini Göster";
+"Hide Page Thumbnails" = "Sayfa Küçük Resimlerini Gizle";
+"Move Tab to New Window" = "Sekmeyi Yeni Pencereye Taşı";
+"Move Tab to Left Pane" = "Sekmeyi Sol Bölmeye Taşı";
+"Move Tab to Right Pane" = "Sekmeyi Sağ Bölmeye Taşı";

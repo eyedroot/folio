@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Släpp för att dela till höger";
 "Select a note from the list." = "Välj en anteckning i listan.";
 "Close the note in the other window or pane first." = "Stäng först anteckningen i det andra fönstret eller den andra panelen.";
+"Show Page Thumbnails" = "Visa sidminiatyrer";
+"Hide Page Thumbnails" = "Dölj sidminiatyrer";
+"Move Tab to New Window" = "Flytta flik till nytt fönster";
+"Move Tab to Left Pane" = "Flytta flik till vänster område";
+"Move Tab to Right Pane" = "Flytta flik till höger område";

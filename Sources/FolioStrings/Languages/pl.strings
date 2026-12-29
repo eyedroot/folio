@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Upuść, aby podzielić po prawej";
 "Select a note from the list." = "Wybierz notatkę z listy.";
 "Close the note in the other window or pane first." = "Najpierw zamknij notatkę w drugim oknie lub panelu.";
+"Show Page Thumbnails" = "Pokaż miniatury stron";
+"Hide Page Thumbnails" = "Ukryj miniatury stron";
+"Move Tab to New Window" = "Przenieś kartę do nowego okna";
+"Move Tab to Left Pane" = "Przenieś kartę do lewego panelu";
+"Move Tab to Right Pane" = "Przenieś kartę do prawego panelu";

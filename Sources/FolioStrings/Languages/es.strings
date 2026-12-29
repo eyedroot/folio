@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Suelta para dividir a la derecha";
 "Select a note from the list." = "Selecciona una nota de la lista.";
 "Close the note in the other window or pane first." = "Cierra primero la nota en la otra ventana o panel.";
+"Show Page Thumbnails" = "Mostrar miniaturas de páginas";
+"Hide Page Thumbnails" = "Ocultar miniaturas de páginas";
+"Move Tab to New Window" = "Mover pestaña a una ventana nueva";
+"Move Tab to Left Pane" = "Mover pestaña al panel izquierdo";
+"Move Tab to Right Pane" = "Mover pestaña al panel derecho";

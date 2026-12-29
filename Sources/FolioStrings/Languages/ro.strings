@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Eliberează pentru a diviza în dreapta";
 "Select a note from the list." = "Selectează o notiță din listă.";
 "Close the note in the other window or pane first." = "Închide mai întâi notița din cealaltă fereastră sau din celălalt panou.";
+"Show Page Thumbnails" = "Afișează miniaturile paginilor";
+"Hide Page Thumbnails" = "Ascunde miniaturile paginilor";
+"Move Tab to New Window" = "Mută fila într-o fereastră nouă";
+"Move Tab to Left Pane" = "Mută fila în panoul din stânga";
+"Move Tab to Right Pane" = "Mută fila în panoul din dreapta";

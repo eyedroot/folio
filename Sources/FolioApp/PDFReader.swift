@@ -17,8 +17,24 @@ final class PDFReader: NSObject, @MainActor PDFViewDelegate, @MainActor PDFDocum
   private(set) var matchCount = 0
   var query = ""
   var showsFind = false
+  private var thumbnailVisibility: Bool?
+  enum Width {
+    case small, compact, regular
+    init(_ width: CGFloat) {
+      self = width < 260 ? .small : width < 500 ? .compact : .regular
+    }
+  }
+  var width = Width.regular
+  var narrow: Bool { width != .regular }
+  var showsThumbnails: Bool {
+    get { thumbnailsVisible(narrow: narrow) }
+    set { thumbnailVisibility = newValue }
+  }
+
+  func thumbnailsVisible(narrow: Bool) -> Bool { thumbnailVisibility ?? !narrow }
   var pendingLink: URL?
   @ObservationIgnored private weak var view: PDFView?
+  @ObservationIgnored private weak var thumbnails: PDFThumbnailView?
   @ObservationIgnored private var matches: [PDFSelection] = []
   @ObservationIgnored private var activeQuery = ""
   @ObservationIgnored private var backwards = false
@@ -71,6 +87,7 @@ final class PDFReader: NSObject, @MainActor PDFViewDelegate, @MainActor PDFDocum
     view.displaysPageBreaks = true
     view.backgroundColor = .windowBackgroundColor
     view.document = document
+    thumbnails?.pdfView = view
     view.autoScales = true
     document.delegate = self
     Task { [weak self, weak view] in
@@ -91,9 +108,20 @@ final class PDFReader: NSObject, @MainActor PDFViewDelegate, @MainActor PDFDocum
     NotificationCenter.default.removeObserver(self, name: nil, object: view)
     view.delegate = nil
     guard self.view === view else { return }
+    thumbnails?.pdfView = nil
     document.delegate = nil
     clearFind()
     self.view = nil
+  }
+
+  func attachThumbnails(_ thumbnails: PDFThumbnailView) {
+    self.thumbnails = thumbnails
+    thumbnails.pdfView = view
+  }
+
+  func detachThumbnails(_ thumbnails: PDFThumbnailView) {
+    thumbnails.pdfView = nil
+    if self.thumbnails === thumbnails { self.thumbnails = nil }
   }
 
   @objc private func viewChanged() {
@@ -215,6 +243,29 @@ private struct PDFSurface: NSViewRepresentable {
   static func dismantleNSView(_ view: PDFView, coordinator: PDFReader) { coordinator.detach(view) }
 }
 
+private struct PDFThumbnails: NSViewRepresentable {
+  let reader: PDFReader
+
+  func makeCoordinator() -> PDFReader { reader }
+
+  func makeNSView(context: Context) -> PDFThumbnailView {
+    let thumbnails = PDFThumbnailView()
+    thumbnails.identifier = NSUserInterfaceItemIdentifier("PDFPageThumbnails")
+    thumbnails.maximumNumberOfColumns = 1
+    thumbnails.allowsMultipleSelection = false
+    thumbnails.allowsDragging = false
+    thumbnails.thumbnailSize = NSSize(width: 104, height: 135)
+    reader.attachThumbnails(thumbnails)
+    return thumbnails
+  }
+
+  func updateNSView(_ thumbnails: PDFThumbnailView, context: Context) {}
+
+  static func dismantleNSView(_ thumbnails: PDFThumbnailView, coordinator: PDFReader) {
+    coordinator.detachThumbnails(thumbnails)
+  }
+}
+
 struct PDFReaderView: View {
   @Bindable var reader: PDFReader
   let preferences: Preferences
@@ -230,21 +281,43 @@ struct PDFReaderView: View {
             .secondary)
           Text(L("This PDF is locked.")).interfaceFont(.headline)
           HStack {
-            SecureField(L("Password"), text: $password).frame(width: 180)
+            SecureField(L("Password"), text: $password).frame(minWidth: 30, maxWidth: 180)
               .onSubmit(unlock)
             Button(L("Unlock"), action: unlock).keyboardShortcut(.defaultAction)
-          }
+          }.padding(.horizontal, 12)
           if rejected {
             Text(L("Incorrect password.")).foregroundStyle(.red).interfaceFont(.callout)
           }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+          .background {
+            GeometryReader { geometry in
+              Color.clear.onChange(of: PDFReader.Width(geometry.size.width), initial: true) {
+                _, width in
+                reader.width = width
+              }
+            }
+          }
       } else {
         VStack(spacing: 0) {
           if reader.showsFind {
             searchBar
             Divider()
           }
-          PDFSurface(reader: reader)
+          GeometryReader { geometry in
+            let width = PDFReader.Width(geometry.size.width)
+            let narrow = width != .regular
+            let visible = reader.thumbnailsVisible(narrow: narrow)
+            PDFSurface(reader: reader)
+              .padding(.leading, visible && !narrow ? 151 : 0)
+              .overlay(alignment: .leading) {
+                // PDFKit updates the selection on page changes, not when a thumbnail view is added.
+                thumbnailSidebar
+                  .opacity(visible ? 1 : 0)
+                  .allowsHitTesting(visible)
+                  .accessibilityHidden(!visible)
+              }
+              .onChange(of: width, initial: true) { _, value in reader.width = value }
+          }
         }
       }
     }
@@ -261,6 +334,14 @@ struct PDFReaderView: View {
     }
   }
 
+  private var thumbnailSidebar: some View {
+    HStack(spacing: 0) {
+      PDFThumbnails(reader: reader).frame(width: 150)
+      Divider()
+    }
+    .background(Color(nsColor: .controlBackgroundColor))
+  }
+
   private func unlock() {
     rejected = !reader.unlock(password)
     password = ""
@@ -268,9 +349,11 @@ struct PDFReaderView: View {
 
   private var searchBar: some View {
     HStack(spacing: 7) {
-      Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+      if !reader.narrow {
+        Image(systemName: "magnifyingglass").foregroundStyle(.secondary).accessibilityHidden(true)
+      }
       TextField(L("Find in Document"), text: $reader.query)
-        .textFieldStyle(.plain).frame(minWidth: 100, maxWidth: .infinity)
+        .textFieldStyle(.plain).frame(minWidth: reader.narrow ? 20 : 100, maxWidth: .infinity)
         .focused($searchFocused)
         .onSubmit { reader.find() }
         .onExitCommand { reader.closeFind() }
@@ -286,7 +369,9 @@ struct PDFReaderView: View {
           do { try await Task.sleep(for: .milliseconds(220)) } catch { return }
           reader.find(advance: false)
         }
-      if reader.searching {
+      if reader.narrow {
+        EmptyView()
+      } else if reader.searching {
         ProgressView().controlSize(.small)
       } else if reader.matchCount > 0 {
         Text("\(reader.matchIndex) / \(reader.matchCount)").monospacedDigit()
@@ -296,7 +381,7 @@ struct PDFReaderView: View {
       PDFButton("chevron.up", preferences.help(.previous)) { reader.find(previous: true) }
       PDFButton("chevron.down", preferences.help(.next)) { reader.find() }
       PDFButton("xmark", L("Close (Esc)")) { reader.closeFind() }
-    }.interfaceFont(13).padding(.leading, 18).padding(.trailing, 10)
+    }.interfaceFont(13).padding(.leading, reader.narrow ? 8 : 18).padding(.trailing, 8)
       .frame(height: ToolbarMetrics.button).background(Color(nsColor: .controlBackgroundColor))
   }
 }
@@ -309,8 +394,10 @@ struct PDFControls: View {
 
   var body: some View {
     HStack(spacing: 4) {
-      PDFButton("chevron.left", L("Previous Page")) { reader.go(to: reader.pageNumber - 1) }
-        .disabled(reader.pageNumber <= 1)
+      if reader.width != .small {
+        PDFButton("chevron.left", L("Previous Page")) { reader.go(to: reader.pageNumber - 1) }
+          .disabled(reader.pageNumber <= 1)
+      }
       TextField(L("Page number"), text: $number)
         .labelsHidden().accessibilityLabel(L("Page number")).help(L("Page number"))
         .multilineTextAlignment(.trailing).textFieldStyle(.roundedBorder).controlSize(.small)
@@ -326,29 +413,33 @@ struct PDFControls: View {
           if !focused { number = String(page) }
         }
         .onChange(of: focused) { _, value in if !value { number = String(reader.pageNumber) } }
-      Text("/ \(reader.pageCount)").fixedSize()
-      PDFButton("chevron.right", L("Next Page")) { reader.go(to: reader.pageNumber + 1) }
-        .disabled(reader.pageNumber >= reader.pageCount)
-      Divider().frame(height: 14).padding(.horizontal, 5)
-      PDFButton("minus.magnifyingglass", preferences.help(.pdfZoomOut)) {
-        reader.zoom(inward: false)
+      if reader.width != .small {
+        Text("/ \(reader.pageCount)").fixedSize()
+        PDFButton("chevron.right", L("Next Page")) { reader.go(to: reader.pageNumber + 1) }
+          .disabled(reader.pageNumber >= reader.pageCount)
       }
-      Button {
-        reader.fit()
-      } label: {
-        Text(reader.scale, format: .percent.precision(.fractionLength(0)).locale(Language.locale))
-          .frame(minWidth: 40).hitTarget(4)
-      }.buttonStyle(.plain).shortcutTip(L("Fit to Width")).accessibilityLabel(L("Fit to Width"))
-      PDFButton("plus.magnifyingglass", preferences.help(.pdfZoomIn)) {
-        reader.zoom(inward: true)
+      if !reader.narrow {
+        Divider().frame(height: 14).padding(.horizontal, 5)
+        PDFButton("minus.magnifyingglass", preferences.help(.pdfZoomOut)) {
+          reader.zoom(inward: false)
+        }
+        Button {
+          reader.fit()
+        } label: {
+          Text(reader.scale, format: .percent.precision(.fractionLength(0)).locale(Language.locale))
+            .frame(minWidth: 40).hitTarget(4)
+        }.buttonStyle(.plain).shortcutTip(L("Fit to Width")).accessibilityLabel(L("Fit to Width"))
+        PDFButton("plus.magnifyingglass", preferences.help(.pdfZoomIn)) {
+          reader.zoom(inward: true)
+        }
+        PDFButton("arrow.left.and.right", L("Fit to Width")) { reader.fit() }
+        PDFButton("magnifyingglass", preferences.help(.find)) { reader.showFind() }
       }
-      PDFButton("arrow.left.and.right", L("Fit to Width")) { reader.fit() }
-      PDFButton("magnifyingglass", preferences.help(.find)) { reader.showFind() }
     }.monospacedDigit().fixedSize()
   }
 }
 
-private struct PDFButton: View {
+struct PDFButton: View {
   let symbol: String
   let label: String
   let action: () -> Void

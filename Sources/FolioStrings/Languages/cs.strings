@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Přetažením rozdělíte vpravo";
 "Select a note from the list." = "Vyberte poznámku ze seznamu.";
 "Close the note in the other window or pane first." = "Nejprve zavřete poznámku v druhém okně nebo panelu.";
+"Show Page Thumbnails" = "Zobrazit miniatury stránek";
+"Hide Page Thumbnails" = "Skrýt miniatury stránek";
+"Move Tab to New Window" = "Přesunout panel do nového okna";
+"Move Tab to Left Pane" = "Přesunout panel do levé části";
+"Move Tab to Right Pane" = "Přesunout panel do pravé části";

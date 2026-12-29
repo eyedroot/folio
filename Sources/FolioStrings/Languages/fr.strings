@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Déposer pour scinder à droite";
 "Select a note from the list." = "Sélectionnez une note dans la liste.";
 "Close the note in the other window or pane first." = "Fermez d’abord la note dans l’autre fenêtre ou volet.";
+"Show Page Thumbnails" = "Afficher les vignettes des pages";
+"Hide Page Thumbnails" = "Masquer les vignettes des pages";
+"Move Tab to New Window" = "Déplacer l’onglet vers une nouvelle fenêtre";
+"Move Tab to Left Pane" = "Déplacer l’onglet vers le volet gauche";
+"Move Tab to Right Pane" = "Déplacer l’onglet vers le volet droit";

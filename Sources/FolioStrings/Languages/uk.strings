@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Відпустіть, щоб розділити праворуч";
 "Select a note from the list." = "Виберіть нотатку зі списку.";
 "Close the note in the other window or pane first." = "Спочатку закрийте нотатку в іншому вікні або панелі.";
+"Show Page Thumbnails" = "Показати мініатюри сторінок";
+"Hide Page Thumbnails" = "Приховати мініатюри сторінок";
+"Move Tab to New Window" = "Перемістити вкладку в нове вікно";
+"Move Tab to Left Pane" = "Перемістити вкладку в ліву область";
+"Move Tab to Right Pane" = "Перемістити вкладку в праву область";

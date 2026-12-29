@@ -97,9 +97,18 @@ struct DocumentPreviewView: View {
             Image(systemName: "chevron.backward").hitTarget(8)
           }.buttonStyle(.plain).help(title).accessibilityLabel(title)
         }
-        FormatBadge(path: preview.path, tint: model.preferences.tint)
-        Text(preview.path).lineLimit(1).truncationMode(.middle).help(preview.path)
-          .frame(minWidth: preview.json == nil ? 0 : 96, alignment: .leading)
+        if let reader = preview.pdf, !reader.locked {
+          PDFButton(
+            "sidebar.left",
+            reader.showsThumbnails ? L("Hide Page Thumbnails") : L("Show Page Thumbnails")
+          ) { reader.showsThumbnails.toggle() }
+          .accessibilityIdentifier("PDFPageThumbnailsToggle")
+        }
+        if preview.pdf?.narrow != true {
+          FormatBadge(path: preview.path, tint: model.preferences.tint)
+          Text(preview.path).lineLimit(1).truncationMode(.middle).help(preview.path)
+            .frame(minWidth: preview.json == nil ? 0 : 96, alignment: .leading)
+        }
         Spacer(minLength: 0)
         if let reader = preview.pdf, !reader.locked {
           PDFControls(reader: reader, preferences: model.preferences)
@@ -111,6 +120,20 @@ struct DocumentPreviewView: View {
           Label(L("Read only"), systemImage: "lock").fixedSize()
         }
         Menu {
+          if let reader = preview.pdf, !reader.locked, reader.narrow {
+            if reader.width == .small {
+              Button(L("Previous Page")) { reader.go(to: reader.pageNumber - 1) }.disabled(
+                reader.pageNumber <= 1)
+              Button(L("Next Page")) { reader.go(to: reader.pageNumber + 1) }.disabled(
+                reader.pageNumber >= reader.pageCount)
+              Divider()
+            }
+            Button(model.preferences.help(.pdfZoomOut)) { reader.zoom(inward: false) }
+            Button(model.preferences.help(.pdfZoomIn)) { reader.zoom(inward: true) }
+            Button(L("Fit to Width")) { reader.fit() }
+            Button(model.preferences.help(.find)) { reader.showFind() }
+            Divider()
+          }
           Button(L("Open in Default App")) { open(.defaultApp) }
           Button(L("Reload")) { open(.folio) }
           Divider()
@@ -125,7 +148,8 @@ struct DocumentPreviewView: View {
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
         .accessibilityLabel(L("File")).help(L("File"))
       }.interfaceFont(12).foregroundStyle(.secondary)
-        .padding(.horizontal, 18).frame(height: ToolbarMetrics.footer)
+        .padding(.horizontal, preview.pdf?.narrow == true ? 8 : 18)
+        .frame(height: ToolbarMetrics.footer)
     }
   }
 

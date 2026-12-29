@@ -44,7 +44,7 @@ import SwiftUI
 
   private var libraryScreen: NSScreen? { model.libraryOwner?.mainWindow?.screen }
 
-  func present() {
+  func present(near point: NSPoint? = nil) {
     if model.isolated {
       if let screen = libraryScreen {
         window.setFrameOrigin(
@@ -54,6 +54,15 @@ import SwiftUI
       }
       window.orderBack(nil)
     } else {
+      if let point, let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }) {
+        let area = screen.visibleFrame
+        var frame = window.frame
+        frame.size.width = min(area.width, frame.width)
+        frame.size.height = min(area.height, frame.height)
+        frame.origin.x = max(area.minX, min(point.x - 90, area.maxX - frame.width))
+        frame.origin.y = max(area.minY, min(point.y + 16, area.maxY) - frame.height)
+        window.setFrame(frame, display: false)
+      }
       window.makeKeyAndOrderFront(nil)
     }
   }
@@ -122,11 +131,14 @@ extension Workspace {
     return readyToDetach
   }
 
+  var hasPendingEdits: Bool {
+    session?.dirty == true || session?.saving == true
+      || spreadsheet?.dirty == true || spreadsheet?.saving == true
+      || editor.isComposing || visual?.controller.isComposing == true
+  }
+
   var readyToDetach: Bool {
-    !([self] + auxiliaryEditors).contains { pane in
-      pane.session?.dirty == true || pane.session?.saving == true
-        || pane.editor.isComposing || pane.visual?.controller.isComposing == true
-    }
+    !hasPendingEdits && !auxiliaryEditors.contains(where: \.hasPendingEdits)
   }
 
   func openNoteWindow(_ path: String) async {

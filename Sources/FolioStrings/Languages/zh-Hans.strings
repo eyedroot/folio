@@ -830,3 +830,8 @@
 "Drop to Split Right" = "拖放以在右侧分栏";
 "Select a note from the list." = "从列表中选择一条备忘录。";
 "Close the note in the other window or pane first." = "请先关闭其他窗口或分栏中的备忘录。";
+"Show Page Thumbnails" = "显示页面缩略图";
+"Hide Page Thumbnails" = "隐藏页面缩略图";
+"Move Tab to New Window" = "将标签页移到新窗口";
+"Move Tab to Left Pane" = "将标签页移到左侧区域";
+"Move Tab to Right Pane" = "将标签页移到右侧区域";

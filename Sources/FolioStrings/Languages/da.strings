@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Slip for at opdele til højre";
 "Select a note from the list." = "Vælg en note på listen.";
 "Close the note in the other window or pane first." = "Luk først noten i det andet vindue eller den anden rude.";
+"Show Page Thumbnails" = "Vis sideminiaturer";
+"Hide Page Thumbnails" = "Skjul sideminiaturer";
+"Move Tab to New Window" = "Flyt fane til nyt vindue";
+"Move Tab to Left Pane" = "Flyt fane til venstre område";
+"Move Tab to Right Pane" = "Flyt fane til højre område";

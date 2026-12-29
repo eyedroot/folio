@@ -13,27 +13,23 @@ struct DocumentColumn: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      DocumentToolbar(
-        model: model.focusedPane, showsLibraryTools: showsLibraryTools, windowInset: windowInset,
-        toolbarTitle: model.rightFocused ? rightTitle : toolbarTitle)
+      if !model.isNoteWindow || model.session?.isOpen == true || model.spreadsheet != nil {
+        DocumentToolbar(
+          model: model.focusedPane, showsLibraryTools: showsLibraryTools, windowInset: windowInset,
+          toolbarTitle: model.rightFocused ? rightTitle : toolbarTitle)
+      }
       GeometryReader { geometry in
         let width = max(0, geometry.size.width)
-        let minimum = min(width / 2, 290)
-        let left = min(width - minimum, max(minimum, width * proportion))
+        let layout = SplitLayout(width: width, proportion: proportion)
         HStack(spacing: 0) {
           DocumentPane(model: model, toolbarTitle: $toolbarTitle)
-            .frame(width: model.rightPane == nil ? width : left)
+            .frame(width: model.rightPane == nil ? width : layout.left)
           if let right = model.rightPane {
+            SplitDivider(proportion: $proportion, layout: layout, accent: model.preferences.accent)
+              .frame(width: min(width, SplitLayout.dividerWidth))
             DocumentPane(model: right, toolbarTitle: $rightTitle)
               .modifier(AuxiliaryPresentation(model: right))
-              .frame(width: max(0, width - left))
-          }
-        }
-        .overlay(alignment: .leading) {
-          if model.rightPane != nil, width > 0 {
-            ColumnGrip(
-              value: Binding(get: { left }, set: { proportion = $0 / width }),
-              limits: minimum...(width - minimum), onRight: false, inset: left)
+              .frame(width: layout.available - layout.left)
           }
         }
         .overlay { if model.draggingNote != nil { NoteSplitDrop(model: model) } }
@@ -52,7 +48,15 @@ private struct DocumentPane: View {
       document.id(model.currentTab.id)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
-    .background { if model.split && !model.isNoteWindow { PaneRegion(model: model) } }
+    .background { if model.showsTabs { PaneRegion(model: model) } }
+    .overlay {
+      if model.showsTabs, let drag = model.library.draggingTab, let destination = drag.destination {
+        let origin = model.tabs.contains { $0.id == drag.id }
+        if !model.split || (destination == .window) == origin {
+          TabDragHint(model: model, destination: destination)
+        }
+      }
+    }
     .clipped()
     .onChange(of: model.current) { toolbarTitle = nil }
     .onDisappear { toolbarTitle = nil }

@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Slipp for å dele til høyre";
 "Select a note from the list." = "Velg et notat fra listen.";
 "Close the note in the other window or pane first." = "Lukk først notatet i det andre vinduet eller den andre ruten.";
+"Show Page Thumbnails" = "Vis sideminiatyrer";
+"Hide Page Thumbnails" = "Skjul sideminiatyrer";
+"Move Tab to New Window" = "Flytt fane til nytt vindu";
+"Move Tab to Left Pane" = "Flytt fane til venstre område";
+"Move Tab to Right Pane" = "Flytt fane til høyre område";

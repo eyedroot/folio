@@ -830,3 +830,8 @@
 "Drop to Split Right" = "放下以在右側分割";
 "Select a note from the list." = "從列表中選擇一則備忘錄。";
 "Close the note in the other window or pane first." = "請先關閉其他視窗或面板中的備忘錄。";
+"Show Page Thumbnails" = "顯示頁面縮覽圖";
+"Hide Page Thumbnails" = "隱藏頁面縮覽圖";
+"Move Tab to New Window" = "將分頁移至新視窗";
+"Move Tab to Left Pane" = "將分頁移至左側區域";
+"Move Tab to Right Pane" = "將分頁移至右側區域";

@@ -830,3 +830,8 @@
 "Drop to Split Right" = "दाईं ओर विभाजित करने के लिए छोड़ें";
 "Select a note from the list." = "सूची से एक नोट चुनें।";
 "Close the note in the other window or pane first." = "पहले दूसरे विंडो या पैन में नोट बंद करें।";
+"Show Page Thumbnails" = "पेज थंबनेल दिखाएँ";
+"Hide Page Thumbnails" = "पेज थंबनेल छिपाएँ";
+"Move Tab to New Window" = "टैब को नई विंडो में ले जाएँ";
+"Move Tab to Left Pane" = "टैब को बाएँ पैन में ले जाएँ";
+"Move Tab to Right Pane" = "टैब को दाएँ पैन में ले जाएँ";

@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Húzza ide a jobb oldali felosztáshoz";
 "Select a note from the list." = "Válasszon egy jegyzetet a listából.";
 "Close the note in the other window or pane first." = "Először zárja be a jegyzetet a másik ablakban vagy ablaktáblában.";
+"Show Page Thumbnails" = "Oldalbélyegképek megjelenítése";
+"Hide Page Thumbnails" = "Oldalbélyegképek elrejtése";
+"Move Tab to New Window" = "Lap áthelyezése új ablakba";
+"Move Tab to Left Pane" = "Lap áthelyezése a bal oldali területre";
+"Move Tab to Right Pane" = "Lap áthelyezése a jobb oldali területre";

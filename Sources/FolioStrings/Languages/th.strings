@@ -830,3 +830,8 @@
 "Drop to Split Right" = "ปล่อยเพื่อแบ่งทางด้านขวา";
 "Select a note from the list." = "เลือกโน้ตจากรายการ";
 "Close the note in the other window or pane first." = "ปิดโน้ตในหน้าต่างหรือบานหน้าต่างอื่นก่อน";
+"Show Page Thumbnails" = "แสดงภาพย่อของหน้า";
+"Hide Page Thumbnails" = "ซ่อนภาพย่อของหน้า";
+"Move Tab to New Window" = "ย้ายแถบไปยังหน้าต่างใหม่";
+"Move Tab to Left Pane" = "ย้ายแถบไปยังบานหน้าต่างด้านซ้าย";
+"Move Tab to Right Pane" = "ย้ายแถบไปยังบานหน้าต่างด้านขวา";

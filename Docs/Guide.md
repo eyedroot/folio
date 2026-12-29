@@ -68,7 +68,8 @@ A message appears at the bottom of the window after pinning or unpinning, saving
 ## Tabs, split view and note windows
 
 - Press ⌘T, then choose a note from the list or press ⌘P to find one. The plus button adds another tab. Click a tab to switch back. Click its × or press ⌘W to close it.
-- Drag a note from the list to the highlighted area on the right of the document. Click either pane to direct the toolbar, shortcuts and note list to it. Each pane has its own tabs. Drag the center divider to resize the panes. Closing the last tab on one side leaves the other side open.
+- Drag a tab by its title. Drop it in the middle of the document or outside the window to open a separate window. Drop it at the left or right edge to split the view, or in the opposite pane to move it there. Press Esc to cancel. The same commands are available when you right-click the tab.
+- Drag a note from the list to the highlighted area on the right of the document. Click either pane to direct the toolbar, shortcuts and note list to it. Each pane has its own tabs. Move the pointer over the center divider. When the divider lights up and the pointer becomes a horizontal arrow, drag to resize the panes. Closing the last tab on one side leaves the other side open.
 - Command-click a Markdown note in the list to open it in a separate editing window without the folders or note list. If the note is already visible, its editor moves to the new window. Select it again to bring that window forward.
 - Right-click a note for the same opening options. Switching tabs saves the current edits first. If a save fails, resolve the conflict before leaving the note. Switching vaults saves open notes and closes their tabs and separate windows.
 
@@ -174,6 +175,7 @@ Markdown notes (`.md`) open in Folio. In Settings → File Opening, choose Folio
 
 ### PDF and JSON
 
+- Click a numbered thumbnail on the left of a PDF to jump to that page. With a thumbnail selected, press ↑ or ↓ to turn pages. The selection follows the page as you scroll. The sidebar button at the bottom left hides or shows the thumbnails. In narrow panes the list starts closed and the File menu contains zoom and search controls.
 - In a PDF, use the arrows at the bottom to turn pages, or enter a page number and press Return. Press ⌘+ or ⌘= to zoom in and ⌘- to zoom out. Click the percentage to fit the page to the available width. Find text with ⌘F and use ⌘G or ⇧⌘G to step through the results. Scanned pages may have no searchable text.
 - A link such as `[[Guide.pdf#page=2]]` opens page 2. You can also add a clickable card with `![[Guide.pdf|Trip guide]]`. If a PDF requires a password, enter it when prompted.
 - The JSON reader uses separate colors for keys, strings, numbers, booleans and `null`. Line numbers appear on the left and the current view’s line count appears at the bottom. Even lines have a subtle background tint. Wrapping a long line keeps its number and tint. Use ⌘F to find text.

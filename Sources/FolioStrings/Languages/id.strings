@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Lepaskan untuk Membagi ke Kanan";
 "Select a note from the list." = "Pilih catatan dari daftar.";
 "Close the note in the other window or pane first." = "Tutup catatan di jendela atau panel lain terlebih dahulu.";
+"Show Page Thumbnails" = "Tampilkan Gambar Mini Halaman";
+"Hide Page Thumbnails" = "Sembunyikan Gambar Mini Halaman";
+"Move Tab to New Window" = "Pindahkan Tab ke Jendela Baru";
+"Move Tab to Left Pane" = "Pindahkan Tab ke Panel Kiri";
+"Move Tab to Right Pane" = "Pindahkan Tab ke Panel Kanan";

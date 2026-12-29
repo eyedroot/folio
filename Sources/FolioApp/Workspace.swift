@@ -57,6 +57,7 @@ final class Workspace {
   var rightPane: Workspace?
   var rightFocused = false
   var draggingNote: String?
+  var draggingTab: TabDrag?
   var openingAuxiliary = false
   var tabs = [DocumentTab()]
   var tabIndex = 0
@@ -189,6 +190,15 @@ final class Workspace {
       pane.libraryOwner?.saved(document, fromAuxiliary: true)
     }
     return pane
+  }
+
+  func moveOtherDocument(from source: Workspace) -> Bool {
+    guard let document = source.otherDocument else { return false }
+    clearDocument()
+    source.otherDocument = nil
+    otherDocument = document
+    spreadsheet?.didSave = { [weak self] _ in self?.library.scheduleRefresh() }
+    return true
   }
 
   func clearDocument() {
@@ -574,6 +584,7 @@ final class Workspace {
     for window in noteWindows { window.finishClosing() }
     noteWindows = []
     draggingNote = nil
+    draggingTab = nil
     tabs = [DocumentTab()]
     tabIndex = 0
     pendingSourceSelection = nil
@@ -720,14 +731,21 @@ final class Workspace {
         } else {
           refreshRequested = true
         }
-        if let spreadsheet, let file = rows.all[spreadsheet.path], !file.downloadRequired {
-          await spreadsheet.reloadIfNeeded(modified: file.modified)
-        }
-        if let page, let file = rows.all[page.path] { page.update(modified: file.modified) }
-        if let preview, let previous = preview.modified, let file = rows.all[preview.path],
-          previous != file.modified, !file.downloadRequired, !switching
-        {
-          await reloadPreview(preview)
+        for pane in [self] + auxiliaryEditors {
+          if let spreadsheet = pane.spreadsheet, let file = rows.all[spreadsheet.path],
+            !file.downloadRequired
+          {
+            await spreadsheet.reloadIfNeeded(modified: file.modified)
+          }
+          if let page = pane.page, let file = rows.all[page.path] {
+            page.update(modified: file.modified)
+          }
+          if let preview = pane.preview, let previous = preview.modified,
+            let file = rows.all[preview.path],
+            previous != file.modified, !file.downloadRequired, !pane.switching
+          {
+            await pane.reloadPreview(preview)
+          }
         }
       } catch is CancellationError { return } catch {
         if self.browser === browser { notice = message(for: error) }
@@ -998,7 +1016,8 @@ final class Workspace {
     guard !switching, !changingTabs || restoringTab, let session else { return }
     if library.openingAuxiliary && (libraryOwner == nil || library.rightPane === self) { return }
     if let libraryOwner,
-      (isNoteWindow && session.isOpen && path != current) || path.isOtherDocumentPath
+      (isNoteWindow && current != nil && path != current)
+        || (path.isOtherDocumentPath && !restoringTab && current != path)
     {
       libraryOwner.mainWindow?.makeKeyAndOrderFront(nil)
       libraryOwner.focusPane()

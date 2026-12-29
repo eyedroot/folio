@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Отпустите, чтобы разделить справа";
 "Select a note from the list." = "Выберите заметку из списка.";
 "Close the note in the other window or pane first." = "Сначала закройте заметку в другом окне или панели.";
+"Show Page Thumbnails" = "Показать миниатюры страниц";
+"Hide Page Thumbnails" = "Скрыть миниатюры страниц";
+"Move Tab to New Window" = "Переместить вкладку в новое окно";
+"Move Tab to Left Pane" = "Переместить вкладку в левую область";
+"Move Tab to Right Pane" = "Переместить вкладку в правую область";

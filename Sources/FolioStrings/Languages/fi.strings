@@ -830,3 +830,8 @@
 "Drop to Split Right" = "Jaa oikealle pudottamalla";
 "Select a note from the list." = "Valitse muistiinpano luettelosta.";
 "Close the note in the other window or pane first." = "Sulje muistiinpano ensin toisessa ikkunassa tai ruudussa.";
+"Show Page Thumbnails" = "Näytä sivujen pikkukuvat";
+"Hide Page Thumbnails" = "Piilota sivujen pikkukuvat";
+"Move Tab to New Window" = "Siirrä välilehti uuteen ikkunaan";
+"Move Tab to Left Pane" = "Siirrä välilehti vasempaan alueeseen";
+"Move Tab to Right Pane" = "Siirrä välilehti oikeaan alueeseen";
