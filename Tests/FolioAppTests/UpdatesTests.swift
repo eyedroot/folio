@@ -22,6 +22,32 @@ import XCTest
     XCTAssertNil(Updates(defaults: defaults, build: "9").version, "after skipping it")
   }
 
+  func testChecksEveryHalfHour() {
+    let now = Date()
+    func delay(_ sparkle: TimeInterval, last: TimeInterval?) -> TimeInterval? {
+      Updates.delay(
+        sparkleDelay: sparkle, sparkleInterval: 86400,
+        lastCheck: last.map { now.addingTimeInterval(-$0) }, now: now)
+    }
+    XCTAssertEqual(delay(86400, last: 0), 1800, "right after a check")
+    XCTAssertEqual(delay(85800, last: 600), 1200, "reopened ten minutes later")
+    XCTAssertEqual(delay(80000, last: 6400), 1, "reopened after the check was due")
+    XCTAssertEqual(delay(5, last: 0), 5, "Sparkle's own check comes first")
+    XCTAssertNil(delay(604800, last: 0), "a downloaded version waits to be installed")
+  }
+
+  func testAVersionPutOffDoesNotOpenItsWindowAtEveryCheck() throws {
+    let domain = "FolioUpdates." + UUID().uuidString
+    let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+    defer { defaults.removePersistentDomain(forName: domain) }
+    let now = Date()
+    Updates(defaults: defaults, build: "9").putOff(build: "10", now: now)
+    let updates = Updates(defaults: defaults, build: "9")
+    XCTAssertTrue(updates.isPutOff(build: "10", now: now.addingTimeInterval(1800)))
+    XCTAssertFalse(updates.isPutOff(build: "10", now: now.addingTimeInterval(86400)), "a day later")
+    XCTAssertFalse(updates.isPutOff(build: "11", now: now.addingTimeInterval(1800)), "newer")
+  }
+
   func testABuildWithoutThePublicKeyDoesNotCheck() throws {
     let updates = Updates(defaults: .standard, build: "1")
     updates.start()

@@ -23,9 +23,9 @@ make run
 
 A build you make yourself does not check for updates. The version from [GitHub Releases](https://github.com/eyedroot/folio/releases) works like this:
 
-- Folio looks for a new version once a day and shows its changes in a window. You can install it, skip it or decide later. A checkbox in the window downloads and installs later versions by itself.
+- Folio looks for a new version every 30 minutes and shows its changes in a window. You can install it, skip it or decide later. After you put a version off, its window stays away for a day, but a newer version appears at the next check. A checkbox in the window downloads and installs later versions by itself.
 - While a new version waits, an Update button stays beside the vault's name. Click it to open the window again.
-- Choose Folio > Check for Updates… to check at once. Settings > View and Appearance turns the daily check and the automatic download on or off.
+- Choose Folio > Check for Updates… to check at once. Settings > View and Appearance turns the automatic check and the automatic download on or off.
 - The check reads a file from GitHub. It sends no notes and no information about your Mac beyond the request itself.
 
 [Releasing Folio](Releasing.md) describes how to publish a version.
