@@ -18,7 +18,7 @@ struct TableBorderControls: View {
     let widthName = summary.mixedWidth ? L("Mixed") : Self.title(current.width)
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text(L("Borders")).font(.headline)
+        Text(L("Borders")).interfaceFont(.headline)
         Spacer()
         Button(L("Reset Borders")) { edit.reset() }.buttonStyle(.borderless)
           .disabled(!summary.mixedWidth && !summary.mixedColor && current == TableBorder())
@@ -59,7 +59,8 @@ struct TableBorderControls: View {
       .accessibilityElement(children: .contain).accessibilityLabel(L("Border Width"))
       if rejected {
         Text(L("Could not apply borders. Reopen the table or select fewer cells."))
-          .font(.callout).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+          .interfaceFont(.callout).foregroundStyle(.red).fixedSize(
+            horizontal: false, vertical: true)
       }
       Divider()
       HStack {
@@ -75,9 +76,9 @@ struct TableBorderControls: View {
 
   private func heading(_ title: String, value: String) -> some View {
     HStack {
-      Text(title).font(.subheadline.weight(.medium))
+      Text(title).interfaceFont(.subheadline, weight: .medium)
       Spacer()
-      Text(value).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+      Text(value).interfaceFont(.caption).foregroundStyle(.secondary).monospacedDigit()
     }
   }
 
@@ -109,11 +110,11 @@ struct TableBorderControls: View {
           VStack(spacing: 2) {
             Rectangle().frame(width: 22, height: width).frame(height: 11)
             Text(width, format: .number.locale(Language.locale))
-              .font(.system(size: 10, weight: .medium)).monospacedDigit()
+              .interfaceFont(10, weight: .medium).monospacedDigit()
           }
         } else {
           Image(systemName: width == nil ? "arrow.uturn.backward" : "slash.circle")
-            .font(.system(size: 13))
+            .interfaceFont(13)
         }
       }
       .foregroundStyle(selected ? tint : Color.primary)

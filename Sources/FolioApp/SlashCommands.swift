@@ -7,6 +7,9 @@ import Foundation
   private static let noteLimit = 30
 
   static func configure(model: Workspace, editor: VisualEditing) {
+    editor.controller.interfaceFont = { [preferences = model.preferences] in
+      preferences.interfaceFont
+    }
     editor.controller.slashProvider = { [weak model] query in
       guard let model else { return [] }
       return items(query, notes: model.snapshot.notes, current: model.current)

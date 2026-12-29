@@ -30,7 +30,7 @@ private struct PlainTextView: NSViewRepresentable {
     view.isRichText = false
     view.usesFindBar = true
     view.drawsBackground = false
-    view.font = NSFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+    view.font = context.environment.noteTypography.codeDetail
     view.textColor = .textColor
     view.textContainerInset = NSSize(width: NoteTypography.horizontalInset, height: 30)
     view.isVerticallyResizable = true
@@ -43,8 +43,10 @@ private struct PlainTextView: NSViewRepresentable {
   }
 
   func updateNSView(_ scroll: NSScrollView, context: Context) {
-    guard let view = scroll.documentView as? NSTextView, view.string != text else { return }
-    view.string = text
+    guard let view = scroll.documentView as? NSTextView else { return }
+    if view.string != text { view.string = text }
+    let font = context.environment.noteTypography.codeDetail
+    if view.font != font { view.font = font }
   }
 
   static func dismantleNSView(_ scroll: NSScrollView, coordinator: ()) {

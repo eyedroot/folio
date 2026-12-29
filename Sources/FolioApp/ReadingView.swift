@@ -207,27 +207,32 @@ struct ReadingPiece: View {
 
   private func text(_ markdown: String) -> NoteText {
     NoteText(
-      markdown: markdown, preferences: preferences, font: record.block.font,
+      markdown: markdown, preferences: preferences, font: record.block.font(preferences.typography),
       color: record.block.textColor, isStruck: record.block.isDone, onLink: follow)
   }
 
   @ViewBuilder var body: some View {
     switch record.block {
     case .heading(_, let title):
-      TextBlockRow(block: record.block, tint: preferences.tint, fold: fold) {
+      TextBlockRow(
+        block: record.block, typography: preferences.typography, tint: preferences.tint, fold: fold
+      ) {
         text(record.heading ?? title)
       }
     case .paragraph(let source), .quote(let source):
-      TextBlockRow(block: record.block, tint: preferences.tint) { text(source) }
+      TextBlockRow(
+        block: record.block, typography: preferences.typography, tint: preferences.tint
+      ) { text(source) }
     case .list(_, _, let line, _, let source):
       TextBlockRow(
-        block: record.block, tint: preferences.tint,
+        block: record.block, typography: preferences.typography, tint: preferences.tint,
         toggle: depth == 0 ? { model.toggleTask(atLine: line) } : nil
       ) { text(source) }
     case .callout(let callout):
       CalloutBox(callout: callout) {
         NoteText(
-          markdown: callout.displayTitle, preferences: preferences, font: CalloutStyle.font,
+          markdown: callout.displayTitle, preferences: preferences,
+          font: preferences.typography.calloutTitle,
           color: callout.kind.color, onLink: follow)
       } content: {
         if !callout.body.isEmpty {
@@ -243,7 +248,8 @@ struct ReadingPiece: View {
       CodePanel(language: record.language, code: code, model: model) {
         CodeText(wraps: preferences.wrapsCode) { width in
           RichTextBlock(
-            id: 0, markdown: code, controller: nil, font: CodeStyle.font,
+            id: 0, markdown: code, controller: nil, font: preferences.typography.codeFont,
+            typography: preferences.typography,
             accent: preferences.accent, highlight: preferences.marker, isEditable: false,
             codeLanguage: record.language ?? "", minimumWidth: width,
             numbersLines: preferences.numbersCode, onChange: { _ in })

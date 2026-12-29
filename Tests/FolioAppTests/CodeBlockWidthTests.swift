@@ -19,7 +19,7 @@ private struct CodeFixtureView: View {
   var body: some View {
     CodeText(wraps: fixture.wraps) { width in
       RichTextBlock(
-        id: 1, markdown: fixture.text, controller: nil, font: CodeStyle.font,
+        id: 1, markdown: fixture.text, controller: nil, font: NoteTypography().codeFont,
         accent: .systemGreen, highlight: .yellow, isEditable: fixture.editable,
         codeLanguage: "swift", minimumWidth: width, numbersLines: fixture.numbers,
         onChange: { fixture.text = $0 })

@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioEditor
 import SwiftUI
 import XCTest
 
@@ -38,7 +39,7 @@ import XCTest
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: .aqua)
     let host = NSHostingView(
-      rootView: TextBlockRow(block: block, tint: .black) {
+      rootView: TextBlockRow(block: block, typography: NoteTypography(), tint: .black) {
         NoteText(markdown: text, preferences: Preferences(defaults: defaults), onLink: { _ in })
       }.frame(width: size.width, height: size.height, alignment: .topLeading).background(.white))
     window.contentView = host

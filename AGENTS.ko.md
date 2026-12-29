@@ -105,7 +105,7 @@ Folio는 일상에서 Obsidian을 대신할 macOS 네이티브 노트 앱이다.
 
 - UI 설계, 구현, 검토 등 모든 UI 작업을 시작하기 전에 반드시 [DESIGN.md](DESIGN.md)를 읽고 디자인 및 검증 기준을 따른다.
 - 밝은 화면과 어두운 화면, 2열과 3열, 폭 840pt 창을 지원한다.
-- 강조색은 `Preferences.tint`, 글자 크기는 `NoteTypography`, 구분선은 시스템 색을 쓴다.
+- 강조색은 `Preferences.tint`, 문서 글꼴은 `Preferences.typography`, 인터페이스 글꼴은 `interfaceFont(_:weight:)`, 구분선은 시스템 색을 쓴다.
 - 읽기와 위지윅은 같은 뷰(`NoteText`, `TextBlockRow`와 블록 뷰)로 그려 모양이 같다. `InteractionTests`가 그려진 화면을 비교한다.
 - 작은 조작 요소는 `hitTarget(_:)`로 클릭 영역을 넓힌다. 열 경계는 양쪽에서 끌 수 있어야 한다.
 - 화면 문구는 영어로 `L("…")`에 쓰고 `Sources/FolioStrings/Languages`의 모든 파일에 추가한다. `python3 Scripts/strings.py`가 빠진 키를 보여 주며 `make lint`에서도 실행된다. 언어마다 어순이 다르므로 문자열을 이어 붙이지 않고 값은 `\(value)`로 넣는다. `Notes: \(count)`처럼 복수형을 피한다. 언어별 용어는 macOS가 쓰는 말을 따른다. 번역된 문구를 설정값으로 저장하지 않는다. 날짜와 숫자에는 `Language.locale`을 쓴다.

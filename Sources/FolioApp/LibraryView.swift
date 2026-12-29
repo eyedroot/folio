@@ -54,7 +54,7 @@ struct LibraryView: View {
     .sheet(isPresented: $model.showComparison) { ComparisonView(model: model) }
     .sheet(item: $model.readOnlyPreview) { preview in
       VStack(alignment: .leading, spacing: 12) {
-        Label(preview.path, systemImage: "lock").font(.headline)
+        Label(preview.path, systemImage: "lock").interfaceFont(.headline)
         Text(
           L("This document is not UTF-8, so it is read only. Some characters may look different.")
         )
@@ -74,7 +74,7 @@ struct LibraryView: View {
           choice.paths.first?.isOtherDocumentPath == true
             ? NoteResolver.split(choice.target).path : L("Choose the Linked Note")
         )
-        .font(.title2.bold()).lineLimit(1).truncationMode(.middle)
+        .interfaceFont(.title2, weight: .bold).lineLimit(1).truncationMode(.middle)
         ScrollView {
           VStack(alignment: .leading) {
             ForEach(choice.paths, id: \.self) { path in
@@ -231,8 +231,8 @@ private struct FolderColumn: View {
             .frame(height: FolderTreeLayout.rowHeight)
         }
         item(.pinned, icon: "pin", count: model.rows.pinnedCount)
-        Text(model.openVaults.count > 1 ? L("Vaults") : L("Folders")).font(
-          .system(size: 11, weight: .semibold)
+        Text(model.openVaults.count > 1 ? L("Vaults") : L("Folders")).interfaceFont(
+          11, weight: .semibold
         ).foregroundStyle(.secondary)
           .padding(.leading, 10).padding(.top, 12).padding(.bottom, 7)
       }.padding(.horizontal, 10)
@@ -252,12 +252,12 @@ private struct FolderColumn: View {
       Task { await model.selectScope(scope) }
     } label: {
       HStack(spacing: 6) {
-        Image(systemName: icon).font(.system(size: 15)).frame(width: 19).foregroundStyle(
+        Image(systemName: icon).interfaceFont(15).frame(width: 19).foregroundStyle(
           model.preferences.tint)
-        Text(scope.title).font(.system(size: 13, weight: selected ? .semibold : .regular))
+        Text(scope.title).interfaceFont(13, weight: selected ? .semibold : .regular)
           .lineLimit(1)
         Spacer(minLength: 2)
-        Text("\(count)").monospacedDigit().font(.system(size: 13, weight: .medium)).foregroundStyle(
+        Text("\(count)").monospacedDigit().interfaceFont(13, weight: .medium).foregroundStyle(
           .secondary)
       }
       .padding(.leading, 5).padding(.trailing, 9).frame(height: FolderTreeLayout.rowHeight)
@@ -378,7 +378,7 @@ private struct FolderTree: View {
             }
           } label: {
             Image(systemName: expanded ? "chevron.down" : "chevron.right")
-              .font(.system(size: 10, weight: .semibold)).foregroundStyle(.secondary)
+              .interfaceFont(10, weight: .semibold).foregroundStyle(.secondary)
               .frame(width: FolderTreeLayout.disclosureWidth, height: FolderTreeLayout.rowHeight)
               .contentShape(Rectangle())
           }.buttonStyle(.plain).accessibilityLabel(title).help(title)
@@ -443,13 +443,13 @@ private struct FolderTree: View {
     } label: {
       HStack(spacing: 6) {
         Image(systemName: FolderSymbol.vault)
-          .font(.system(size: 15, weight: .medium))
+          .interfaceFont(15, weight: .medium)
           .frame(width: 18, height: 18).accessibilityHidden(true)
         Text(item.name).lineLimit(1).truncationMode(.middle)
         Spacer(minLength: 0)
-        if active { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)) }
+        if active { Image(systemName: "checkmark").interfaceFont(11, weight: .bold) }
       }
-      .font(.system(size: 13, weight: .semibold))
+      .interfaceFont(13, weight: .semibold)
       .foregroundStyle(active ? model.preferences.tint : Color.primary)
       .padding(.leading, 6).padding(.trailing, 10)
       .frame(maxHeight: .infinity).contentShape(Rectangle())
@@ -483,7 +483,7 @@ private struct TagSection: View {
           Text(tags.count, format: .number.locale(Language.locale)).monospacedDigit()
           Spacer()
           Image(systemName: expanded ? "chevron.down" : "chevron.right")
-        }.font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+        }.interfaceFont(11, weight: .semibold).foregroundStyle(.secondary)
           .frame(height: 26).padding(.trailing, 7).contentShape(Rectangle())
       }.buttonStyle(.plain).accessibilityLabel(title).help(title)
       if expanded {
@@ -514,7 +514,7 @@ private struct TagSection: View {
     _ title: String, count: Int?, selected: Bool, action: @escaping () -> Void
   ) -> some View {
     Button(action: action) {
-      Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+      Text(title).interfaceFont(12, weight: .medium).lineLimit(1)
         .foregroundStyle(selected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
         .padding(.horizontal, 7).frame(height: 24)
         .background(
@@ -605,9 +605,10 @@ private struct VaultMenu: View {
       HStack(spacing: 6) {
         Image(systemName: FolderSymbol.vault).accessibilityHidden(true)
         Text(model.name).lineLimit(1).truncationMode(.middle)
-        Image(systemName: "chevron.up.chevron.down").font(.system(size: 9))
-      }.foregroundStyle(.secondary).font(.system(size: 12))
-    }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize(
+        Image(systemName: "chevron.up.chevron.down").interfaceFont(9)
+      }.foregroundStyle(model.preferences.tint).interfaceFont(13, weight: .semibold)
+        .contentShape(Rectangle())
+    }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize(
       horizontal: false, vertical: true
     )
     .contextMenu {
@@ -629,7 +630,7 @@ private struct UpdateButton: View {
           Image(systemName: "arrow.down.circle.fill")
           if showsText { Text(L("Update")).fontWeight(.medium) }
         }
-        .font(.system(size: 12)).foregroundStyle(model.preferences.tint)
+        .interfaceFont(12).foregroundStyle(model.preferences.tint)
         .padding(.horizontal, showsText ? 8 : 4).frame(height: 22)
         .background(model.preferences.tint.opacity(0.13), in: Capsule())
         .fixedSize().hitTarget(6)
@@ -651,7 +652,7 @@ private struct NotesColumn: View {
         HStack(alignment: .center, spacing: ToolbarMetrics.spacing) {
           if showsFolders {
             VStack(alignment: .leading, spacing: 0) {
-              Text(model.filter.title).font(.system(size: 13, weight: .bold)).lineLimit(1)
+              Text(model.filter.title).interfaceFont(13, weight: .bold).lineLimit(1)
               Text(
                 model.listSelectionCount > 1
                   ? L(
@@ -659,7 +660,7 @@ private struct NotesColumn: View {
                   )
                   : L("Notes: \(model.rows.sections.reduce(0) { $0 + $1.notes.count })")
               )
-              .font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+              .interfaceFont(11).foregroundStyle(.secondary).lineLimit(1)
             }.overlay(WindowHandle()).help(model.filter.path)
           }
           Spacer(minLength: 0)
@@ -740,9 +741,9 @@ private struct NotesColumn: View {
           Text(
             L("Selected: \(model.listSelectionCount.formatted(.number.locale(Language.locale)))")
           )
-          .font(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
+          .interfaceFont(.caption).foregroundStyle(.secondary).lineLimit(1).layoutPriority(1)
         } else if let progress = model.progress {
-          Text(progress).font(.caption).foregroundStyle(.secondary)
+          Text(progress).interfaceFont(.caption).foregroundStyle(.secondary)
         }
         Button {
           model.perform(.recent)
@@ -753,7 +754,7 @@ private struct NotesColumn: View {
             if showsFolders || model.listSelectionCount <= 1 {
               Text(model.preferences.shortcut(.recent).display)
             }
-          }.font(.system(size: 12)).foregroundStyle(.secondary).fixedSize().hitTarget(10)
+          }.interfaceFont(12).foregroundStyle(.secondary).fixedSize().hitTarget(10)
         }.buttonStyle(.plain).shortcutTip(model.preferences.help(.recent))
           .accessibilityLabel(model.preferences.help(.recent))
       }.frame(height: ToolbarMetrics.footer).padding(.horizontal, 17)
@@ -770,7 +771,7 @@ private struct NotesColumn: View {
         Text(count, format: .number.locale(Language.locale)).monospacedDigit()
       }.fixedSize()
     }
-    .font(.caption).foregroundStyle(.secondary).help(text)
+    .interfaceFont(.caption).foregroundStyle(.secondary).help(text)
     .accessibilityElement(children: .ignore).accessibilityLabel(text)
     .accessibilityIdentifier("unavailable-notes")
   }
@@ -898,13 +899,13 @@ private struct GalleryNote: View {
         HStack(spacing: 5) {
           FormatBadge(path: note.path, tint: model.preferences.tint)
           if note.isClaudeArtifact { ClaudeBadge() }
-          title.font(.headline).lineLimit(1)
+          title.interfaceFont(.headline).lineLimit(1)
         }
         Text(
           model.state.options(for: model.filter).sort == .created ? note.created : note.modified,
           format: .dateTime.year().month().day().hour().minute()
         )
-        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        .interfaceFont(.caption).foregroundStyle(.secondary).lineLimit(1)
       }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
         .background(
           model.isSelectedInList(note.path)
@@ -944,11 +945,11 @@ private struct AttachmentCard: View {
           AttachmentImage(url: url, maxPixels: 320).frame(height: 90).frame(maxWidth: .infinity)
             .thumbnailFrame()
         } else {
-          Image(systemName: path.documentSymbol).font(.title).foregroundStyle(.secondary)
+          Image(systemName: path.documentSymbol).interfaceFont(.title).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity).frame(height: 90)
         }
-        Text((path as NSString).lastPathComponent).font(.headline).lineLimit(1)
-        Text(note.title).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        Text((path as NSString).lastPathComponent).interfaceFont(.headline).lineLimit(1)
+        Text(note.title).interfaceFont(.caption).foregroundStyle(.secondary).lineLimit(1)
       }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 9))
     }.buttonStyle(.plain).help(path)
@@ -957,11 +958,12 @@ private struct AttachmentCard: View {
 
 /// Beside the format of a page that Claude made.
 struct ClaudeBadge: View {
+  @Environment(\.interfaceFont) private var interface
   static let color = Color(red: 0.85, green: 0.42, blue: 0.24)
 
   var body: some View {
-    Text(verbatim: "claude").font(.system(size: 9, weight: .bold)).foregroundStyle(.white)
-      .padding(.horizontal, 5).frame(height: 15)
+    Text(verbatim: "claude").interfaceFont(9, weight: .bold).foregroundStyle(.white)
+      .padding(.horizontal, 5).frame(height: 15 * interface.lineScale)
       .background(Self.color, in: RoundedRectangle(cornerRadius: 4)).fixedSize()
       .help(L("Artifact made with Claude"))
       .accessibilityElement(children: .ignore).accessibilityLabel(L("Artifact made with Claude"))
@@ -986,6 +988,7 @@ struct FormatBadge: View {
   static let width: CGFloat = 32
   let path: String
   let tint: Color
+  @Environment(\.interfaceFont) private var interface
   var body: some View {
     let color: Color? =
       switch path.vaultFileKind {
@@ -996,9 +999,9 @@ struct FormatBadge: View {
       default: nil
       }
     Text((path.vaultFileKind?.primaryExtension ?? (path as NSString).pathExtension).uppercased())
-      .font(.system(size: 9, weight: .bold)).lineLimit(1)
+      .interfaceFont(9, weight: .bold).lineLimit(1)
       .foregroundStyle(color.map(AnyShapeStyle.init) ?? AnyShapeStyle(.secondary))
-      .frame(width: Self.width, height: 15)
+      .frame(width: Self.width * interface.lineScale, height: 15 * interface.lineScale)
       .background(
         color?.opacity(0.15) ?? Color.primary.opacity(0.06),
         in: RoundedRectangle(cornerRadius: 4)
@@ -1036,6 +1039,7 @@ struct NoteRow: View {
   let showsDivider: Bool
   let showsFolderPaths: Bool
   @State private var hovered = false
+  @Environment(\.interfaceFont) private var interface
 
   /// The full date, with the time for today while the column has room for it.
   private func dateLabel(_ date: Date) -> some View {
@@ -1069,7 +1073,7 @@ struct NoteRow: View {
       if !note.attachments.isEmpty { attachmentCount.fixedSize() }
       Color.clear.frame(width: 0, height: 0)
     }
-    .font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+    .interfaceFont(11).monospacedDigit().foregroundStyle(.secondary)
   }
 
   var body: some View {
@@ -1097,11 +1101,11 @@ struct NoteRow: View {
                 .accessibilityIdentifier("note-folder-" + note.path)
               }
             }
-            .font(.system(size: 11)).foregroundStyle(.secondary)
-            .frame(height: 13, alignment: .leading)
+            .interfaceFont(11).foregroundStyle(.secondary)
+            .frame(height: 13 * interface.lineScale, alignment: .leading)
           }
           HStack(spacing: 6) {
-            title.font(.system(size: 14, weight: .semibold))
+            title.interfaceFont(14, weight: .semibold)
             if note.downloadRequired {
               Image(systemName: "icloud.and.arrow.down").foregroundStyle(.secondary)
             }
@@ -1114,12 +1118,12 @@ struct NoteRow: View {
             dateLabel(date).layoutPriority(1)
             Spacer(minLength: 0)
             details
-          }.font(.system(size: 12))
+          }.interfaceFont(12)
           Text(
             note.preview.isEmpty
               ? (showsFolderPaths ? (note.path as NSString).lastPathComponent : note.path)
               : note.preview
-          ).font(.system(size: 12))
+          ).interfaceFont(12)
             .lineSpacing(3).foregroundStyle(.secondary)
             .lineLimit(model.preferences.previewLines, reservesSpace: true)
         }.frame(maxWidth: .infinity, alignment: .leading)
@@ -1137,7 +1141,8 @@ struct NoteRow: View {
       }.lineLimit(1).padding(.horizontal, 12).frame(
         maxWidth: .infinity,
         minHeight: NoteListLayout.rowHeight(
-          previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths),
+          previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths,
+          scale: interface.lineScale),
         alignment: .leading
       )
       .background {

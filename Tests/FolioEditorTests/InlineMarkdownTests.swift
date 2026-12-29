@@ -14,7 +14,7 @@ import XCTest
     view.configure(
       RichTextBlock(
         id: 1, markdown: markdown, controller: RichTextController(),
-        font: .systemFont(ofSize: NoteTypography.body), accent: .blue, highlight: .yellow,
+        font: .systemFont(ofSize: NoteTypography.standardBody), accent: .blue, highlight: .yellow,
         codeLanguage: language, numbersLines: numbers,
         onChange: { [weak self] in self?.source = $0 }
       ))

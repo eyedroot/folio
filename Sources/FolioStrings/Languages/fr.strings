@@ -816,3 +816,7 @@
 "Time" = "Heure";
 "Date and Time" = "Date et heure";
 "Scientific" = "Scientifique";
+"Interface" = "Interface";
+"System Font" = "Police système";
+"System Monospaced Font" = "Police système à chasse fixe";
+"Reset Fonts" = "Réinitialiser les polices";

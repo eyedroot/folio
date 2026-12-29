@@ -297,9 +297,9 @@ struct NoteTable: View {
       perform(command, in: target)
     } label: {
       Label {
-        Text(target.title(command)).font(.system(size: 12, weight: .medium))
+        Text(target.title(command)).interfaceFont(12, weight: .medium)
       } icon: {
-        Image(systemName: symbol).font(.system(size: 11, weight: .semibold))
+        Image(systemName: symbol).interfaceFont(11, weight: .semibold)
           .foregroundStyle(preferences.tint)
       }
       .padding(.horizontal, 11).frame(height: 25).contentShape(Capsule())
@@ -313,7 +313,7 @@ struct NoteTable: View {
       perform(command, in: target)
     } label: {
       Image(systemName: "plus")
-        .font(.system(size: 9, weight: .bold))
+        .interfaceFont(9, weight: .bold)
         .foregroundStyle(Color(nsColor: .textBackgroundColor))
         .frame(width: 17, height: 17)
         .background(preferences.tint, in: Circle())
@@ -331,12 +331,13 @@ struct NoteTable: View {
   ) -> some View {
     let row = index.row
     let column = index.column
-    let font = NSFont.systemFont(ofSize: NoteTypography.body, weight: header ? .semibold : .regular)
+    let font = preferences.typography.font(weight: header ? .semibold : .regular)
     let markdown = value(row, column)
     if let editor {
       RichTextBlock(
         id: editor.fieldID(block, row: row, column: column), markdown: markdown,
-        controller: editor.controller, font: font, accent: preferences.accent,
+        controller: editor.controller, font: font, typography: preferences.typography,
+        accent: preferences.accent,
         highlight: preferences.marker, linkColor: preferences.linkColor,
         alignment: alignment.text,
         onChange: { text in editor.edit(block) { $0.editCell(text, row: row, column: column) } },
@@ -524,7 +525,7 @@ struct NoteTable: View {
       editor.focusBlock(block)
       inspector.toggle()
     } label: {
-      Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
+      Image(systemName: "ellipsis").interfaceFont(12, weight: .semibold)
         .frame(width: 24, height: 24).contentShape(Rectangle())
     }
     .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -609,7 +610,7 @@ struct NoteTable: View {
         systemName: leading
           ? "arrow.up.right.and.arrow.down.left" : "arrow.up.left.and.arrow.down.right"
       )
-      .font(.system(size: 10, weight: .bold))
+      .interfaceFont(10, weight: .bold)
       .foregroundStyle(preferences.tint)
       .frame(width: 18, height: 18).background(.regularMaterial, in: Circle())
       .opacity(hovered || active || startSize != nil ? 1 : 0)

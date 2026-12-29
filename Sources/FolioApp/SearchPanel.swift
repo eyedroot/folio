@@ -115,25 +115,22 @@ struct SearchPanel: View {
     case .note(let note): row(note)
     case .tag(let tag):
       HStack(spacing: 10) {
-        Image(systemName: "number").font(.system(size: 13, weight: .medium))
+        Image(systemName: "number").interfaceFont(13, weight: .medium)
           .foregroundStyle(model.preferences.tint).frame(width: FormatBadge.width)
-        Text(highlighted(tag.name)).font(.system(size: 14, weight: .medium))
+        Text(highlighted(tag.name)).interfaceFont(14, weight: .medium)
         Spacer()
-        Text(L("Notes: \(tag.count)")).font(.system(size: 12)).monospacedDigit()
+        Text(L("Notes: \(tag.count)")).interfaceFont(12).monospacedDigit()
           .foregroundStyle(.secondary)
       }.lineLimit(1).padding(.horizontal, 12).frame(height: 42)
     case .type(let type):
       let rowCount = CGFloat(max(1, results.count))
       HStack(spacing: 10) {
-        Image(systemName: ("file." + type.name).documentSymbol).font(
-          .system(size: 13, weight: .medium)
-        )
-        .foregroundStyle(model.preferences.tint).frame(width: FormatBadge.width)
-        Text("." + type.name).font(.system(size: 14, weight: .medium))
+        Image(systemName: ("file." + type.name).documentSymbol).interfaceFont(13, weight: .medium)
+          .foregroundStyle(model.preferences.tint).frame(width: FormatBadge.width)
+        Text("." + type.name).interfaceFont(14, weight: .medium)
         Spacer()
-        Text(L("Files: \(type.count.formatted(.number.locale(Language.locale)))")).font(
-          .system(size: 12)
-        ).monospacedDigit()
+        Text(L("Files: \(type.count.formatted(.number.locale(Language.locale)))")).interfaceFont(12)
+          .monospacedDigit()
           .foregroundStyle(.secondary)
       }.lineLimit(1).padding(.horizontal, 12)
         .containerRelativeFrame(.vertical) { height, _ in
@@ -146,10 +143,10 @@ struct SearchPanel: View {
   @ViewBuilder private func row(_ note: NoteSummary) -> some View {
     let heading = HStack(spacing: 10) {
       FormatBadge(path: note.path, tint: model.preferences.tint)
-      Text(highlighted(note.title)).font(.system(size: 14, weight: .medium))
+      Text(highlighted(note.title)).interfaceFont(14, weight: .medium)
       if note.isClaudeArtifact { ClaudeBadge() }
       Spacer()
-      Text(note.folder).font(.system(size: 12)).foregroundStyle(.secondary)
+      Text(note.folder).interfaceFont(12).foregroundStyle(.secondary)
         .truncationMode(.middle)
     }.lineLimit(1)
     if mode == .vault {
@@ -170,7 +167,7 @@ struct SearchPanel: View {
           Text(note.preview).lineLimit(1).padding(.leading, FormatBadge.width + 10)
         }
       }
-      .font(.system(size: 13)).lineSpacing(3).foregroundStyle(.secondary)
+      .interfaceFont(13).lineSpacing(3).foregroundStyle(.secondary)
       .multilineTextAlignment(.leading)
       .padding(.horizontal, 12).padding(.vertical, 11)
     } else {
@@ -398,7 +395,7 @@ struct FolderPanel: View {
       ForEach(0..<(row.isResult ? 0 : row.depth), id: \.self) { _ in
         Rectangle().fill(.primary.opacity(0.14)).frame(width: 1).padding(.horizontal, 6)
       }
-      Image(systemName: "folder").font(.system(size: 13)).foregroundStyle(model.preferences.tint)
+      Image(systemName: "folder").interfaceFont(13).foregroundStyle(model.preferences.tint)
       if row.isResult, !row.parents.isEmpty {
         Text(row.parents.joined(separator: " › ") + " ›").foregroundStyle(.secondary)
           .truncationMode(.head)
@@ -408,7 +405,7 @@ struct FolderPanel: View {
       Text("\(model.rows.folderCounts[row.path] ?? 0)").monospacedDigit()
         .foregroundStyle(.secondary).layoutPriority(1)
     }
-    .font(.system(size: 13)).lineLimit(1).padding(.horizontal, 12).frame(height: 32)
+    .interfaceFont(13).lineLimit(1).padding(.horizontal, 12).frame(height: 32)
   }
 
   private func open(_ path: String) {
@@ -469,7 +466,7 @@ private struct SearchFrame<Content: View>: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 12) {
-        Image(systemName: symbol).font(.system(size: 18)).foregroundStyle(.secondary)
+        Image(systemName: symbol).interfaceFont(18).foregroundStyle(.secondary)
         SearchInput(
           query: $query, placeholder: prompt, onMove: onMove, onSubmit: onSubmit,
           onCancel: onCancel
@@ -480,13 +477,13 @@ private struct SearchFrame<Content: View>: View {
       }.padding(.horizontal, 20).padding(.vertical, 16)
       Divider()
       HStack {
-        Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+        Text(title).interfaceFont(12, weight: .semibold).foregroundStyle(.secondary)
         Spacer()
         if pending { ProgressView().controlSize(.mini) }
       }.padding(.horizontal, 20).padding(.top, 11).padding(.bottom, 6)
       content
       Divider().padding(.top, 9)
-      Text(L("↑ ↓  Select     ↵  Open     esc  Close")).font(.system(size: 12)).foregroundStyle(
+      Text(L("↑ ↓  Select     ↵  Open     esc  Close")).interfaceFont(12).foregroundStyle(
         .secondary
       )
       .padding(.horizontal, 20).padding(.vertical, 12)
@@ -512,12 +509,13 @@ private struct SearchInput: NSViewRepresentable {
     field.drawsBackground = false
     field.focusRingType = .none
     field.usesSingleLineMode = true
-    field.font = .systemFont(ofSize: 18)
     field.delegate = context.coordinator
     return field
   }
   func updateNSView(_ field: NSTextField, context: Context) {
     context.coordinator.parent = self
+    let font = context.environment.interfaceFont.font(18)
+    if field.font != font { field.font = font }
     if let editor = field.currentEditor() as? NSTextView {
       if editor.string != query, !editor.hasMarkedText() {
         editor.string = query

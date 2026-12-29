@@ -48,7 +48,7 @@ struct WorkbookPreviewView: View {
         }.fixedSize()
       }
       if sheet.rows.isEmpty {
-        Text(L("This worksheet is empty.")).foregroundStyle(.secondary).font(.callout)
+        Text(L("This worksheet is empty.")).foregroundStyle(.secondary).interfaceFont(.callout)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         ScrollView([.vertical, .horizontal]) {
@@ -65,7 +65,7 @@ struct WorkbookPreviewView: View {
               "Shows the first \(WorkbookPreview.rowLimit) rows and \(WorkbookPreview.columnLimit) columns."
             )
           )
-          .font(.caption).foregroundStyle(.secondary)
+          .interfaceFont(.caption).foregroundStyle(.secondary)
         }
       }
     }
@@ -82,6 +82,6 @@ struct WorkbookPreviewView: View {
           .background(.primary.opacity(header ? 0.04 : 0))
           .overlay(alignment: .leading) { Divider() }
       }
-    }.font(.system(size: 12)).overlay(alignment: .bottom) { Divider() }
+    }.interfaceFont(12).overlay(alignment: .bottom) { Divider() }
   }
 }

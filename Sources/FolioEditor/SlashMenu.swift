@@ -84,7 +84,7 @@ public struct SlashItem: Equatable, Identifiable {
   }
 
   func update(
-    view: NSTextView, accent: NSColor, provider: Provider?,
+    view: NSTextView, accent: NSColor, font: InterfaceFont, provider: Provider?,
     choose: @escaping (SlashItem, NSRange) -> Void
   ) {
     guard let provider,
@@ -109,7 +109,7 @@ public struct SlashItem: Equatable, Identifiable {
     self.range = range
     self.choose = choose
     selected = min(selected, items.count - 1)
-    list.show(items, accent: accent)
+    list.show(items, accent: accent, font: font)
     highlight(selected, scroll: true)
     guard let window = view.window else { return }
     let slash = view.firstRect(
@@ -285,7 +285,7 @@ extension NSTextView {
     return NSSize(width: Self.width, height: min(height, Self.rowHeight * 8.5 + Self.inset))
   }
 
-  func show(_ items: [SlashItem], accent: NSColor) {
+  func show(_ items: [SlashItem], accent: NSColor, font: InterfaceFont) {
     while rows.count > items.count { rows.removeLast().removeFromSuperview() }
     while rows.count < items.count {
       let index = rows.count
@@ -300,7 +300,7 @@ extension NSTextView {
     }
     content.frame.size = NSSize(
       width: Self.width, height: CGFloat(rows.count) * Self.rowHeight + Self.inset * 2)
-    for (row, item) in zip(rows, items) { row.show(item, accent: accent) }
+    for (row, item) in zip(rows, items) { row.show(item, accent: accent, font: font) }
   }
 
   func highlight(_ index: Int, scroll: Bool) {
@@ -333,11 +333,9 @@ private final class SlashContent: NSView {
     super.init(frame: frame)
     icon.symbolConfiguration = .init(pointSize: 13, weight: .regular)
     icon.setContentHuggingPriority(.required, for: .horizontal)
-    title.font = .systemFont(ofSize: 13, weight: .medium)
     title.lineBreakMode = .byTruncatingTail
     title.setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
     title.setContentHuggingPriority(.defaultHigh, for: .horizontal)
-    detail.font = .systemFont(ofSize: 11.5)
     detail.textColor = .secondaryLabelColor
     detail.alignment = .right
     detail.lineBreakMode = .byTruncatingMiddle
@@ -364,8 +362,10 @@ private final class SlashContent: NSView {
 
   required init?(coder: NSCoder) { nil }
 
-  func show(_ item: SlashItem, accent: NSColor) {
+  func show(_ item: SlashItem, accent: NSColor, font: InterfaceFont) {
     self.accent = accent
+    title.font = font.font(13, weight: .medium)
+    detail.font = font.font(11.5)
     icon.image = NSImage(systemSymbolName: item.symbol, accessibilityDescription: nil)
     icon.contentTintColor = accent
     title.stringValue = item.title

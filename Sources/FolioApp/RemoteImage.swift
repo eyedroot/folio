@@ -208,13 +208,13 @@ struct RemoteImageView: View {
           .clipShape(RoundedRectangle(cornerRadius: 8))
       } else if !enabled {
         Text(L("External images are turned off"))
-          .font(.callout).foregroundStyle(.secondary).padding(14)
+          .interfaceFont(.callout).foregroundStyle(.secondary).padding(14)
           .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
       } else if failed {
         HStack {
           Text(L("Image could not be loaded"))
           Button(L("Retry")) { attempt += 1 }.buttonStyle(.link)
-        }.font(.callout).foregroundStyle(.secondary).padding(14)
+        }.interfaceFont(.callout).foregroundStyle(.secondary).padding(14)
           .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
       } else {
         ProgressView().controlSize(.small).padding(14)
@@ -264,7 +264,7 @@ struct RemoteImageView: View {
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
         .help(url.host ?? "").accessibilityLabel(L("External image"))
       }
-    }.font(.caption).foregroundStyle(.secondary)
+    }.interfaceFont(.caption).foregroundStyle(.secondary)
   }
 
   @ViewBuilder private var actions: some View {

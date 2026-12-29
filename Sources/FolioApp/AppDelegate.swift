@@ -430,6 +430,8 @@ struct Localized<Content: View>: View {
 
   var body: some View {
     content().id(preferences.language).environment(\.locale, Language.locale)
+      .interfaceFont(from: preferences.interfaceFont)
+      .environment(\.noteTypography, preferences.typography)
   }
 }
 

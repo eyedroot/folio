@@ -40,7 +40,7 @@ struct TableInspector: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text(L("Edit table")).font(.headline)
+        Text(L("Edit table")).interfaceFont(.headline)
         Spacer()
         Button(L("Reset Table Style")) { update(resetFormat) }
           .buttonStyle(.borderless).disabled(format == resetFormat)
@@ -65,7 +65,7 @@ struct TableInspector: View {
         }
       }
       .frame(maxWidth: .infinity, minHeight: 196, alignment: .topLeading)
-      .font(.subheadline)
+      .interfaceFont(.subheadline)
       Divider()
       HStack(spacing: 6) {
         borderButton(.table, title: L("Table Borders…"))
@@ -90,7 +90,7 @@ struct TableInspector: View {
           Image(
             systemName: choice == .structure ? "tablecells.badge.ellipsis" : "slider.horizontal.3"
           )
-          .font(.system(size: 20)).foregroundStyle(color)
+          .interfaceFont(20).foregroundStyle(color)
         }
       })
   }
@@ -128,7 +128,7 @@ struct TableInspector: View {
       Text(L("Cell Color")).fontWeight(.medium)
       Spacer()
       Text(uniform ? (fill?.title ?? L("No Fill")) : L("Mixed"))
-        .font(.caption).foregroundStyle(.secondary)
+        .interfaceFont(.caption).foregroundStyle(.secondary)
     }
     HStack(spacing: 0) {
       ForEach([nil] + TableFill.allCases.map(Optional.some), id: \.self) { option in
@@ -151,8 +151,10 @@ struct TableInspector: View {
         action(.mergeDown)
       }
     }
-    Text(L("Drag or Shift-click to select cells")).font(.caption).foregroundStyle(.secondary)
-      .fixedSize(horizontal: false, vertical: true)
+    Text(L("Drag or Shift-click to select cells")).interfaceFont(.caption).foregroundStyle(
+      .secondary
+    )
+    .fixedSize(horizontal: false, vertical: true)
   }
 
   @ViewBuilder private var structureControls: some View {
@@ -199,11 +201,11 @@ struct TableInspector: View {
             $0.width = columnCount > 5 || placement != nil ? max(minimumWidth, textWidth) : nil
           }
         }
-      ) { Image(systemName: "arrow.left.and.right").font(.system(size: 15)) }
+      ) { Image(systemName: "arrow.left.and.right").interfaceFont(15) }
       .disabled(abs(shownWidth - textWidth) < 0.5 && format.width == nil)
       TablePanelButton(
         title: L("Equal Column Widths"), tint: tint, action: { change { $0.columnWeights = [] } }
-      ) { Image(systemName: "rectangle.split.3x1").font(.system(size: 15)) }
+      ) { Image(systemName: "rectangle.split.3x1").interfaceFont(15) }
       .disabled(format.columnWeights.isEmpty)
     }
     Divider()
@@ -261,7 +263,7 @@ struct TableInspector: View {
     TablePanelButton(
       title: selection.title(command), tint: tint, role: role, action: { perform(command) },
       icon: {
-        Image(systemName: command.symbol).font(.system(size: 15))
+        Image(systemName: command.symbol).interfaceFont(15)
           .foregroundStyle(role == .destructive ? Color.red : Color.primary)
       }
     )
@@ -352,7 +354,7 @@ private struct TableAlignmentStrip: View {
           select(selected ? nil : alignment)
         } label: {
           Image(systemName: position ? "align.horizontal." + alignment.rawValue : alignment.symbol)
-            .font(.system(size: 12, weight: .medium))
+            .interfaceFont(12, weight: .medium)
             .foregroundStyle(selected ? tint : Color.primary)
             .frame(width: 24, height: 22)
             .background(

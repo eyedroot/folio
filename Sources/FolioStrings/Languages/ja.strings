@@ -816,3 +816,7 @@
 "Time" = "時刻";
 "Date and Time" = "日付と時刻";
 "Scientific" = "指数";
+"Interface" = "インターフェイス";
+"System Font" = "システムフォント";
+"System Monospaced Font" = "システム等幅フォント";
+"Reset Fonts" = "フォントをリセット";

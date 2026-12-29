@@ -47,7 +47,7 @@ struct NoteLocationLine: View {
       )
       .layoutPriority(1)
     }
-    .lineLimit(1).font(.system(size: 14)).foregroundStyle(.secondary)
+    .lineLimit(1).interfaceFont(14).foregroundStyle(.secondary)
     .frame(maxWidth: .infinity)
   }
 
@@ -71,7 +71,7 @@ struct NoteLocationLine: View {
       }
       ForEach(start..<folders.count, id: \.self) { index in
         if index > 0 {
-          Image(systemName: "chevron.right").font(.system(size: 9)).accessibilityHidden(true)
+          Image(systemName: "chevron.right").interfaceFont(9).accessibilityHidden(true)
         }
         folderButton(folders[index], path: folders.prefix(index + 1).joined(separator: "/"))
       }
@@ -180,6 +180,7 @@ struct NotePage<Content: View>: View {
 /// becomes a heading while the user types keeps its text view and the caret.
 struct TextBlockRow<Content: View>: View {
   let block: ReadingBlock
+  let typography: NoteTypography
   let tint: Color
   var toggle: (() -> Void)?
   var fold: HeadingFold? = nil
@@ -190,10 +191,12 @@ struct TextBlockRow<Content: View>: View {
     let metrics = metrics
     HStack(alignment: .top, spacing: 8) {
       if case .list(let marker, let checked, _, let depth, _) = block {
-        ListMarker(marker: marker, checked: checked, depth: depth, tint: tint, toggle: toggle)
+        ListMarker(
+          marker: marker, checked: checked, depth: depth, typography: typography, tint: tint,
+          toggle: toggle)
       }
       content.frame(
-        maxWidth: .infinity, minHeight: NoteTypography.lineHeight, alignment: .leading)
+        maxWidth: .infinity, minHeight: typography.lineHeight, alignment: .leading)
     }
     .padding(.leading, metrics.leading).padding(.vertical, metrics.inner)
     .overlay(alignment: .leading) {
@@ -201,8 +204,10 @@ struct TextBlockRow<Content: View>: View {
     }
     .overlay(alignment: .topLeading) {
       if let fold, case .heading(let level, _) = block {
-        FoldButton(fold: fold, level: level, isShown: hovered)
-          .onHover { hovered = $0 }.offset(x: -FoldButton.width)
+        FoldButton(
+          fold: fold, headingSize: typography.heading(level), isShown: hovered
+        )
+        .onHover { hovered = $0 }.offset(x: -FoldButton.width)
       }
     }
     .onHover { hovered = $0 && fold != nil }
@@ -224,6 +229,7 @@ private struct ListMarker: View {
   let marker: String
   let checked: Bool?
   let depth: Int
+  let typography: NoteTypography
   let tint: Color
   let toggle: (() -> Void)?
   /// Letters stand about this far below the middle of a line. Hangul varies with the final
@@ -237,7 +243,7 @@ private struct ListMarker: View {
           toggle?()
         } label: {
           Image(systemName: checked ? "checkmark.square.fill" : "square")
-            .font(.system(size: NoteTypography.body)).foregroundStyle(checked ? tint : .secondary)
+            .font(.system(size: typography.body)).foregroundStyle(checked ? tint : .secondary)
             .hitTarget(7)
         }.buttonStyle(.plain).offset(y: Self.drop / 2).accessibilityLabel(
           checked ? L("Mark as not done") : L("Mark as done")
@@ -251,19 +257,20 @@ private struct ListMarker: View {
           }
         }.offset(y: Self.drop).accessibilityHidden(true)
       } else {
-        Text(marker).font(.system(size: NoteTypography.body, weight: .medium)).monospacedDigit()
+        Text(marker).font(Font(typography.font(weight: .medium))).monospacedDigit()
           .foregroundStyle(tint).fixedSize().offset(y: Self.drop)
       }
-    }.frame(minWidth: 18).frame(height: NoteTypography.lineHeight)
+    }.frame(minWidth: max(18, 18 * typography.body / NoteTypography.standardBody))
+      .frame(height: typography.lineHeight)
   }
 }
 
 extension ReadingBlock {
   var isQuote: Bool { if case .quote = self { true } else { false } }
-  var font: NSFont {
+  func font(_ typography: NoteTypography) -> NSFont {
     switch self {
-    case .heading(let level, _): .systemFont(ofSize: NoteTypography.heading(level), weight: .bold)
-    default: .systemFont(ofSize: NoteTypography.body)
+    case .heading(let level, _): typography.headingFont(level)
+    default: typography.bodyFont
     }
   }
   var isDone: Bool {
@@ -277,7 +284,7 @@ extension ReadingBlock {
 struct NoteText: View {
   let markdown: String
   let preferences: Preferences
-  var font = NSFont.systemFont(ofSize: NoteTypography.body)
+  var font: NSFont? = nil
   var color = NoteTypography.textColor
   var isStruck = false
   var alignment = NSTextAlignment.left
@@ -285,7 +292,9 @@ struct NoteText: View {
 
   var body: some View {
     RichTextBlock(
-      id: 0, markdown: markdown, controller: nil, font: font, accent: preferences.accent,
+      id: 0, markdown: markdown, controller: nil,
+      font: font ?? preferences.typography.bodyFont, typography: preferences.typography,
+      accent: preferences.accent,
       highlight: preferences.marker, linkColor: preferences.linkColor, color: color,
       isStruck: isStruck, isEditable: false,
       alignment: alignment, onChange: { _ in }, onLink: onLink)
@@ -337,7 +346,7 @@ struct BlockMenu<Items: View>: View {
     Menu {
       items
     } label: {
-      Image(systemName: "ellipsis").font(.system(size: 12, weight: .semibold))
+      Image(systemName: "ellipsis").interfaceFont(12, weight: .semibold)
         .frame(width: 24, height: 22).contentShape(Rectangle())
     }
     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()

@@ -143,6 +143,8 @@ private final class FolderDropHostingView<Content: View>: NSHostingView<Content>
 
 extension View {
   func folderDropTarget(model: Workspace, item: OpenVault, path: String) -> some View {
-    FolderDropTarget(content: self, model: model, item: item, path: path)
+    FolderDropTarget(
+      content: interfaceFont(from: model.preferences.interfaceFont), model: model, item: item,
+      path: path)
   }
 }

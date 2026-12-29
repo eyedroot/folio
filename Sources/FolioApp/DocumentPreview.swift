@@ -81,7 +81,7 @@ struct DocumentPreviewView: View {
             Image(systemName: "doc").font(.system(size: 32, weight: .light)).foregroundStyle(
               .secondary)
             Text((preview.path as NSString).lastPathComponent)
-              .font(.headline).lineLimit(2).truncationMode(.middle)
+              .interfaceFont(.headline).lineLimit(2).truncationMode(.middle)
             Button(L("Open in Default App")) { open(.defaultApp) }
             Button(L("Open in Folio")) { open(.folio) }.buttonStyle(.link)
           }.padding(22)
@@ -120,11 +120,11 @@ struct DocumentPreviewView: View {
             }
           }
         } label: {
-          Image(systemName: "ellipsis.circle").font(.system(size: 15)).hitTarget(7)
+          Image(systemName: "ellipsis.circle").interfaceFont(15).hitTarget(7)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
         .accessibilityLabel(L("File")).help(L("File"))
-      }.font(.system(size: 12)).foregroundStyle(.secondary)
+      }.interfaceFont(12).foregroundStyle(.secondary)
         .padding(.horizontal, 18).frame(height: ToolbarMetrics.footer)
     }
   }

@@ -84,11 +84,8 @@ extension ObsidianCallout.Kind {
   }
 }
 
-enum CalloutStyle {
-  static var font: NSFont { .systemFont(ofSize: NoteTypography.body, weight: .semibold) }
-}
-enum CodeStyle {
-  static var font: NSFont { .monospacedSystemFont(ofSize: NoteTypography.code, weight: .regular) }
+extension NoteTypography {
+  var calloutTitle: NSFont { font(weight: .semibold) }
 }
 struct CalloutBox<Title: View, Content: View>: View {
   let callout: ObsidianCallout
@@ -104,14 +101,14 @@ struct CalloutBox<Title: View, Content: View>: View {
     let tint = Color(nsColor: callout.kind.color)
     VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .center, spacing: 8) {
-        Image(systemName: callout.kind.symbol).font(.system(size: 15, weight: .medium))
+        Image(systemName: callout.kind.symbol).interfaceFont(15, weight: .medium)
           .frame(width: 18)
         title().frame(maxWidth: .infinity, alignment: .leading)
         if callout.expanded != nil {
           Button {
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.16)) { folded = expanded }
           } label: {
-            Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+            Image(systemName: "chevron.right").interfaceFont(11, weight: .semibold)
               .foregroundStyle(Color.secondary)
               .rotationEffect(.degrees(expanded ? 90 : 0)).frame(width: 24, height: 20)
               .hitTarget(8)
@@ -146,7 +143,7 @@ struct CodePanel<Content: View>: View {
   @State private var choosing = false
   private var languageLabel: some View {
     Text(isDiagram ? "Mermaid" : language?.isEmpty == false ? (language ?? "") : L("Code"))
-      .font(.system(size: 12, weight: .medium, design: .monospaced))
+      .interfaceFont(12, weight: .medium, design: .monospaced)
   }
   private var isDiagram: Bool { language?.lowercased() == "mermaid" }
 
@@ -167,7 +164,7 @@ struct CodePanel<Content: View>: View {
           } label: {
             HStack(spacing: 5) {
               languageLabel
-              Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
+              Image(systemName: "chevron.down").interfaceFont(8, weight: .semibold)
                 .opacity(choosing ? 1 : 0)
             }.contentShape(Rectangle())
           }
@@ -183,7 +180,7 @@ struct CodePanel<Content: View>: View {
           } label: {
             Text(showingSource ? L("Diagram") : L("Source")).hitTarget(8)
           }
-          .buttonStyle(.plain).font(.system(size: 12, weight: .medium))
+          .buttonStyle(.plain).interfaceFont(12, weight: .medium)
           .help(showingSource ? L("Show Mermaid diagram") : L("Show Mermaid source"))
         }
         if !isDiagram || showingSource || editsDiagram {
@@ -295,7 +292,7 @@ struct NoteImage: View {
             .help(L("Open attachment"))
         }
       } else if Workspace.imageTypes.contains(ext) {
-        Label(name, systemImage: "photo").font(.callout).foregroundStyle(.secondary)
+        Label(name, systemImage: "photo").interfaceFont(.callout).foregroundStyle(.secondary)
           .padding(14).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
       } else if embeddingDepth == 0 {
         EmbeddedNoteView(target: target, source: source, model: model, session: session)

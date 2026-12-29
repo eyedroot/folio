@@ -86,7 +86,7 @@ struct RevisionCountsLabel: View {
       Text("+\(counts.added)").foregroundStyle(DiffColor.added)
       Text("−\(counts.removed)").foregroundStyle(DiffColor.removed)
     }
-    .font(.system(size: 11, weight: .semibold)).monospacedDigit()
+    .interfaceFont(11, weight: .semibold).monospacedDigit()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(L("Added: \(counts.added), removed: \(counts.removed)"))
   }
@@ -107,6 +107,7 @@ enum DiffColor {
 
 struct DiffLinesView: View {
   let diff: TextDiff
+  @Environment(\.noteTypography) private var typography
   @State private var opened = Set<Int>()
 
   var body: some View {
@@ -128,7 +129,7 @@ struct DiffLinesView: View {
         .foregroundStyle(DiffColor.of(line.kind)).frame(width: 22)
       Text(styled(line)).frame(maxWidth: .infinity, alignment: .leading)
     }
-    .font(.system(size: 13, design: .monospaced))
+    .font(Font(typography.codeDetail))
     .padding(.vertical, 2).padding(.trailing, 8)
     .background(DiffColor.of(line.kind).opacity(line.kind == .same ? 0 : 0.1))
   }
@@ -166,7 +167,8 @@ struct DiffBlocksView: View {
               block.kind == .added ? L("Added") : block.kind == .removed ? L("Removed") : "")
         }
       }
-      .font(.system(size: NoteTypography.body)).lineSpacing(NoteTypography.lineSpacing)
+      .font(Font(model.preferences.typography.bodyFont))
+      .lineSpacing(model.preferences.typography.lineSpacing)
     }
   }
 }
@@ -201,7 +203,7 @@ private struct DiffRows<Item: View>: View {
               ? L("Unchanged lines: \(range.count)") : L("Unchanged blocks: \(range.count)"),
             systemImage: "chevron.up.chevron.down"
           )
-          .font(.system(size: 11)).foregroundStyle(.secondary)
+          .interfaceFont(11).foregroundStyle(.secondary)
           .frame(maxWidth: .infinity).padding(.vertical, 5)
           .background(.primary.opacity(0.04)).contentShape(Rectangle())
         }.buttonStyle(.plain).padding(.vertical, 3).help(L("Show these lines"))

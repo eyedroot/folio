@@ -129,7 +129,9 @@ struct JSONReaderView: NSViewRepresentable {
 
   func updateNSView(_ scroll: NSScrollView, context: Context) {
     guard let text = scroll.documentView as? JSONTextView else { return }
-    text.show(reader.source, formatted: reader.showsFormatted, wraps: reader.wraps, in: scroll)
+    text.show(
+      reader.source, formatted: reader.showsFormatted, wraps: reader.wraps,
+      codeFont: context.environment.noteTypography.codeFont, in: scroll)
   }
 
   static func dismantleNSView(_ scroll: NSScrollView, coordinator: ()) {
@@ -146,13 +148,17 @@ final class JSONTextView: NSTextView {
   private var painted = [NSRange]()
   private var paintedBounds = NSRect.null
   private var layoutWidth: CGFloat = 0
-  static let codeFont = NSFont.monospacedSystemFont(ofSize: NoteTypography.code, weight: .regular)
+  private(set) var codeFont = NoteTypography().codeFont
 
-  func show(_ source: JSONSource, formatted: Bool, wraps: Bool, in scroll: NSScrollView) {
+  func show(
+    _ source: JSONSource, formatted: Bool, wraps: Bool, codeFont: NSFont, in scroll: NSScrollView
+  ) {
     let changed = self.formatted != formatted
-    guard changed || self.wraps != wraps else { return }
+    let fontChanged = self.codeFont != codeFont
+    guard changed || fontChanged || self.wraps != wraps else { return }
     paintedBounds = .null
-    if changed {
+    if changed || fontChanged {
+      self.codeFont = codeFont
       self.source = source
       self.formatted = formatted
       painted.removeAll()
@@ -162,13 +168,13 @@ final class JSONTextView: NSTextView {
       style.lineSpacing = 5
       style.lineBreakMode = .byCharWrapping
       style.tabStops = []
-      style.defaultTabInterval = Self.codeFont.maximumAdvancement.width * 2
+      style.defaultTabInterval = codeFont.maximumAdvancement.width * 2
       let attributes: [NSAttributedString.Key: Any] = [
-        .font: Self.codeFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: style,
+        .font: codeFont, .foregroundColor: NSColor.labelColor, .paragraphStyle: style,
       ]
       textStorage?.setAttributedString(
         NSAttributedString(string: source.text, attributes: attributes))
-      setSelectedRange(NSRange(location: 0, length: 0))
+      if changed { setSelectedRange(NSRange(location: 0, length: 0)) }
     }
     self.wraps = wraps
     scroll.hasHorizontalScroller = !wraps
@@ -332,7 +338,7 @@ final class JSONLineNumbers: NSRulerView {
       label.draw(
         at: NSPoint(
           x: bounds.width - 12 - width,
-          y: top + (JSONTextView.codeFont.ascender - font.ascender).rounded()),
+          y: top + (view.codeFont.ascender - font.ascender).rounded()),
         withAttributes: attributes)
     }
     layout.enumerateLineFragments(forGlyphRange: glyphs) { box, _, _, range, _ in

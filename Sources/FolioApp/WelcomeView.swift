@@ -18,7 +18,7 @@ struct WelcomeView: View {
           as? String, !version.isEmpty
         {
           Text(L("Version \(version)"))
-            .font(.system(size: 12)).foregroundStyle(.secondary).padding(.top, 4)
+            .interfaceFont(12).foregroundStyle(.secondary).padding(.top, 4)
         }
         VStack(spacing: 12) {
           Button {
@@ -45,7 +45,7 @@ struct WelcomeView: View {
           .padding(8).allowsHitTesting(false)
         VStack(spacing: 12) {
           Image(systemName: drop.symbol).font(.system(size: 38, weight: .light))
-          Text(drop.label(preferences: model.preferences)).font(.headline)
+          Text(drop.label(preferences: model.preferences)).interfaceFont(.headline)
         }
         .foregroundStyle(model.preferences.tint)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

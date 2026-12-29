@@ -105,7 +105,7 @@ When growth appears, compare `heap -s <pid>` at two points and follow `leaks --t
 
 - Before any UI work, including design, implementation and review, read [DESIGN.md](DESIGN.md) and follow its design and verification guidelines.
 - Support light and dark appearance, two and three columns, and a window 840 points wide.
-- Use the accent color from `Preferences.tint`, `NoteTypography` for text sizes, and system colors for separators.
+- Use the accent color from `Preferences.tint`, `Preferences.typography` for document text, `interfaceFont(_:weight:)` for interface text, and system colors for separators.
 - Reading mode and visual editing use the same views (`NoteText`, `TextBlockRow` and the block views), so a note looks the same in both. `InteractionTests` compares the drawn pages.
 - Give small controls room with `hitTarget(_:)`, and keep column edges draggable from both sides.
 - Write interface text in English as `L("…")` and add it to every file in `Sources/FolioStrings/Languages`. `python3 Scripts/strings.py` lists missing keys, and `make lint` runs it. Put values in the text as `\(value)` instead of joining strings, because word order differs. Avoid plural forms, for example `Notes: \(count)`. Use the term macOS uses in each language. Never save a translated text as a setting. Dates and numbers use `Language.locale`.

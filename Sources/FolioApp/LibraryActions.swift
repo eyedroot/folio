@@ -242,7 +242,7 @@ struct FileActionSheet: View {
           ? L("Move Selected Files")
           : isMove ? L("Move") : path.isEmpty ? L("Rename Vault…") : L("Rename Folder…")
       )
-      .font(.title2.bold())
+      .interfaceFont(.title2, weight: .bold)
       if isMove {
         Text(
           multiple
@@ -277,7 +277,7 @@ struct FileActionSheet: View {
         path.isEmpty
           ? L("Only the name in Folio changes.") : L("Links to the old path may stop working.")
       )
-      .foregroundStyle(.secondary).font(.callout)
+      .foregroundStyle(.secondary).interfaceFont(.callout)
       HStack {
         Spacer()
         Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)

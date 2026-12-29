@@ -136,7 +136,7 @@ private struct ResizeWidthLabel: View {
       Image(systemName: "arrow.left.and.right")
       Text(Int(width.rounded()), format: .number.locale(Language.locale))
     }
-    .font(.system(size: 11, weight: .semibold)).monospacedDigit()
+    .interfaceFont(11, weight: .semibold).monospacedDigit()
     .foregroundStyle(snapped ? Color(nsColor: .textBackgroundColor) : Color.primary)
     .padding(.horizontal, 9).padding(.vertical, 4)
     .background {

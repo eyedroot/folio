@@ -228,13 +228,15 @@ struct PDFReaderView: View {
         VStack(spacing: 14) {
           Image(systemName: "lock").font(.system(size: 30, weight: .light)).foregroundStyle(
             .secondary)
-          Text(L("This PDF is locked.")).font(.headline)
+          Text(L("This PDF is locked.")).interfaceFont(.headline)
           HStack {
             SecureField(L("Password"), text: $password).frame(width: 180)
               .onSubmit(unlock)
             Button(L("Unlock"), action: unlock).keyboardShortcut(.defaultAction)
           }
-          if rejected { Text(L("Incorrect password.")).foregroundStyle(.red).font(.callout) }
+          if rejected {
+            Text(L("Incorrect password.")).foregroundStyle(.red).interfaceFont(.callout)
+          }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
         VStack(spacing: 0) {
@@ -294,7 +296,7 @@ struct PDFReaderView: View {
       PDFButton("chevron.up", preferences.help(.previous)) { reader.find(previous: true) }
       PDFButton("chevron.down", preferences.help(.next)) { reader.find() }
       PDFButton("xmark", L("Close (Esc)")) { reader.closeFind() }
-    }.font(.system(size: 13)).padding(.leading, 18).padding(.trailing, 10)
+    }.interfaceFont(13).padding(.leading, 18).padding(.trailing, 10)
       .frame(height: ToolbarMetrics.button).background(Color(nsColor: .controlBackgroundColor))
   }
 }
@@ -358,7 +360,7 @@ private struct PDFButton: View {
 
   var body: some View {
     Button(action: action) {
-      Image(systemName: symbol).font(.system(size: 13, weight: .medium))
+      Image(systemName: symbol).interfaceFont(13, weight: .medium)
         .frame(width: 24, height: 26).contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityLabel(label).shortcutTip(label)
   }

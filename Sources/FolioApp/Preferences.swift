@@ -153,6 +153,48 @@ enum ContentWidth: String, CaseIterable {
   }
 }
 
+/// A nil family is the system font.
+struct FontChoice: Equatable {
+  var family: String?
+  var size: Int
+
+  enum Use: String {
+    case interface, content, code
+
+    var sizes: ClosedRange<Int> {
+      switch self {
+      case .interface: 11...17
+      case .content: 12...28
+      case .code: 10...24
+      }
+    }
+
+    var standard: FontChoice {
+      switch self {
+      case .interface: FontChoice(size: Int(InterfaceFont.standardSize))
+      case .content: FontChoice(size: Int(NoteTypography.standardBody))
+      case .code: FontChoice(size: Int(NoteTypography.standardCode))
+      }
+    }
+  }
+
+  fileprivate init(family: String? = nil, size: Int) {
+    self.family = family
+    self.size = size
+  }
+
+  fileprivate init(_ use: Use, from defaults: UserDefaults) {
+    family = defaults.string(forKey: use.rawValue + "FontFamily")
+    let saved = defaults.object(forKey: use.rawValue + "FontSize") as? Int ?? use.standard.size
+    size = min(max(saved, use.sizes.lowerBound), use.sizes.upperBound)
+  }
+
+  fileprivate func save(_ use: Use, in defaults: UserDefaults) {
+    defaults.set(family, forKey: use.rawValue + "FontFamily")
+    defaults.set(size, forKey: use.rawValue + "FontSize")
+  }
+}
+
 struct Shortcut: Codable, Equatable {
   let key: String
   let rawModifiers: UInt
@@ -301,6 +343,52 @@ final class Preferences {
   var wrapsCode: Bool { didSet { defaults.set(wrapsCode, forKey: "wrapsCode") } }
   var numbersCode: Bool { didSet { defaults.set(numbersCode, forKey: "numbersCode") } }
 
+  var interfaceText: FontChoice {
+    didSet {
+      guard interfaceText != oldValue else { return }
+      interfaceText.save(.interface, in: defaults)
+      interfaceFont = Self.interfaceFont(interfaceText)
+    }
+  }
+  var contentText: FontChoice {
+    didSet {
+      guard contentText != oldValue else { return }
+      contentText.save(.content, in: defaults)
+      typography = Self.typography(contentText, code: codeText)
+    }
+  }
+  var codeText: FontChoice {
+    didSet {
+      guard codeText != oldValue else { return }
+      codeText.save(.code, in: defaults)
+      typography = Self.typography(contentText, code: codeText)
+    }
+  }
+  private(set) var interfaceFont: InterfaceFont
+  private(set) var typography: NoteTypography
+
+  private static func interfaceFont(_ choice: FontChoice) -> InterfaceFont {
+    InterfaceFont(family: choice.family, size: CGFloat(choice.size))
+  }
+
+  private static func typography(_ content: FontChoice, code: FontChoice) -> NoteTypography {
+    NoteTypography(
+      family: content.family, body: CGFloat(content.size), codeFamily: code.family,
+      code: CGFloat(code.size))
+  }
+
+  var usesStandardFonts: Bool {
+    interfaceText == FontChoice.Use.interface.standard
+      && contentText == FontChoice.Use.content.standard
+      && codeText == FontChoice.Use.code.standard
+  }
+
+  func resetFonts() {
+    interfaceText = FontChoice.Use.interface.standard
+    contentText = FontChoice.Use.content.standard
+    codeText = FontChoice.Use.code.standard
+  }
+
   /// Nil follows the language of the Mac.
   var language: String? {
     didSet {
@@ -346,6 +434,14 @@ final class Preferences {
     showFolderPaths = defaults.object(forKey: "showFolderPaths") as? Bool ?? true
     wrapsCode = defaults.bool(forKey: "wrapsCode")
     numbersCode = defaults.object(forKey: "numbersCode") as? Bool ?? true
+    let interfaceText = FontChoice(.interface, from: defaults)
+    let contentText = FontChoice(.content, from: defaults)
+    let codeText = FontChoice(.code, from: defaults)
+    self.interfaceText = interfaceText
+    self.contentText = contentText
+    self.codeText = codeText
+    interfaceFont = Self.interfaceFont(interfaceText)
+    typography = Self.typography(contentText, code: codeText)
     externalExtensions = Set(
       (defaults.stringArray(forKey: "externalFileExtensions") ?? [])
         .compactMap { VaultFileKind(fileExtension: $0)?.primaryExtension }

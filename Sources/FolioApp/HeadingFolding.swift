@@ -38,16 +38,16 @@ extension Workspace {
 struct FoldButton: View {
   static let width: CGFloat = 26
   let fold: HeadingFold
-  let level: Int
+  let headingSize: CGFloat
   let isShown: Bool
 
   var body: some View {
     let title = fold.isFolded ? L("Expand section") : L("Collapse section")
     Button(action: fold.toggle) {
-      Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold))
+      Image(systemName: "chevron.right").interfaceFont(11, weight: .semibold)
         .foregroundStyle(.secondary).rotationEffect(.degrees(fold.isFolded ? 0 : 90))
         .opacity(isShown || fold.isFolded ? 1 : 0)
-        .frame(width: Self.width, height: (NoteTypography.heading(level) * 1.22).rounded())
+        .frame(width: Self.width, height: (headingSize * 1.22).rounded())
         .contentShape(Rectangle())
     }
     .buttonStyle(.plain)

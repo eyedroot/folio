@@ -3,10 +3,17 @@ import FolioStrings
 import SwiftUI
 
 struct NoteListLayout {
-  static func rowHeight(previewLines: Int, showsFolderPaths: Bool = false) -> Double {
-    60 + Double(previewLines) * 18 + (showsFolderPaths ? 18 : 0)
+  /// `scale` is how much taller a line is than at the standard interface font.
+  static func rowHeight(
+    previewLines: Int, showsFolderPaths: Bool = false, scale: Double = 1
+  ) -> Double {
+    // Of each part only the text grows with the font, not the space around it.
+    let lines = 32 + Double(previewLines) * 15 + (showsFolderPaths ? 13 : 0)
+    return 60 + Double(previewLines) * 18 + (showsFolderPaths ? 18 : 0)
+      + (lines * (scale - 1)).rounded(.up)
   }
   let rowHeight: Double
+  private let scale: Double
   enum Content {
     case header(String, first: Bool)
     case note(NoteSummary)
@@ -22,8 +29,13 @@ struct NoteListLayout {
   private let ordinals: [Int]
   let height: Double
 
-  init(_ sections: [NoteSection], previewLines: Int = 2, showsFolderPaths: Bool = false) {
-    rowHeight = Self.rowHeight(previewLines: previewLines, showsFolderPaths: showsFolderPaths)
+  init(
+    _ sections: [NoteSection], previewLines: Int = 2, showsFolderPaths: Bool = false,
+    scale: Double = 1
+  ) {
+    rowHeight = Self.rowHeight(
+      previewLines: previewLines, showsFolderPaths: showsFolderPaths, scale: scale)
+    self.scale = scale
     self.sections = sections
     var y = 0.0
     var starts = [Double]()
@@ -32,7 +44,7 @@ struct NoteListLayout {
     for (index, section) in sections.enumerated() {
       starts.append(y)
       ordinals.append(ordinal)
-      let header = Self.headerHeight(section, first: index == 0)
+      let header = Self.headerHeight(section, first: index == 0, scale: scale)
       y += header
       y += Double(section.notes.count) * rowHeight
       ordinal += section.notes.count + (header > 0 ? 1 : 0)
@@ -42,15 +54,16 @@ struct NoteListLayout {
     height = y
   }
 
-  static func headerHeight(_ section: NoteSection, first: Bool) -> Double {
-    section.id.isEmpty ? 0 : first ? 50 : 68
+  static func headerHeight(_ section: NoteSection, first: Bool, scale: Double = 1) -> Double {
+    // Only the title, 17 points tall, grows with the font.
+    section.id.isEmpty ? 0 : (first ? 50 : 68) + (17 * (scale - 1)).rounded(.up)
   }
 
   func slots(from top: Double, to bottom: Double) -> [Slot] {
     var result = [Slot]()
     for (index, section) in sections.enumerated() {
       let start = starts[index]
-      let header = Self.headerHeight(section, first: index == 0)
+      let header = Self.headerHeight(section, first: index == 0, scale: scale)
       let rows = start + header
       let end = rows + Double(section.notes.count) * rowHeight
       guard end > top, start < bottom else { continue }
@@ -77,7 +90,7 @@ struct NoteListLayout {
   func position(of path: String) -> Double? {
     for (index, section) in sections.enumerated() {
       if let row = section.notes.firstIndex(where: { $0.path == path }) {
-        return starts[index] + Self.headerHeight(section, first: index == 0)
+        return starts[index] + Self.headerHeight(section, first: index == 0, scale: scale)
           + Double(row) * rowHeight
       }
     }
@@ -108,7 +121,8 @@ struct NoteList: View {
       enabled: model.preferences.showFolderPaths, scope: model.filter,
       folderCounts: model.rows.folderCounts)
     let layout = NoteListLayout(
-      sections, previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths)
+      sections, previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths,
+      scale: model.preferences.interfaceFont.lineScale)
     let pageHeight = layout.rowHeight
     GeometryReader { geometry in
       let viewport = Double(geometry.size.height)
@@ -226,9 +240,9 @@ struct NoteSectionHeader: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: 5) {
-        if title == L("Pinned") { Image(systemName: "pin").font(.system(size: 11)) }
+        if title == L("Pinned") { Image(systemName: "pin").interfaceFont(11) }
         Text(title)
-      }.font(.system(size: 14, weight: .bold)).foregroundStyle(.primary)
+      }.interfaceFont(14, weight: .bold).foregroundStyle(.primary)
         .padding(.leading, 12).padding(.top, first ? 12 : 30).padding(.bottom, 11)
       Divider().padding(.bottom, 9)
     }

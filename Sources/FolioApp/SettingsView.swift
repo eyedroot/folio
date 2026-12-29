@@ -58,7 +58,7 @@ struct SettingsView: View {
             HStack(spacing: 9) {
               Image(systemName: item.symbol).frame(width: 20).foregroundStyle(prefs.tint)
               Text(item.title)
-            }.font(.system(size: 13, weight: page == item ? .semibold : .regular))
+            }.interfaceFont(13, weight: page == item ? .semibold : .regular)
               .padding(.horizontal, 9).frame(
                 maxWidth: .infinity, minHeight: 34, alignment: .leading
               )
@@ -74,7 +74,7 @@ struct SettingsView: View {
       Divider()
       VStack(alignment: .leading, spacing: 0) {
         VStack(alignment: .leading, spacing: 4) {
-          Text(page.title).font(.system(size: 20, weight: .bold))
+          Text(page.title).interfaceFont(20, weight: .bold)
           Text(page.summary).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
         }.padding(.horizontal, 24).padding(.top, 26).padding(.bottom, 4)
@@ -163,7 +163,11 @@ private struct ColorSettings: View {
         Text(L("Menus and panels that macOS adds change after you reopen Folio."))
           .foregroundStyle(.secondary)
       }
+      Section(L("Interface")) {
+        FontRows(use: .interface, choice: $prefs.interfaceText)
+      }
       Section {
+        FontRows(use: .content, choice: $prefs.contentText)
         Picker(L("Open notes in"), selection: $prefs.defaultMode) {
           ForEach(DocumentMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
         }
@@ -197,6 +201,7 @@ private struct ColorSettings: View {
         Toggle(L("Show folder paths"), isOn: $prefs.showFolderPaths)
       }
       Section(L("Code Block")) {
+        FontRows(use: .code, choice: $prefs.codeText)
         Toggle(L("Show line numbers"), isOn: $prefs.numbersCode)
         Toggle(L("Wrap long lines"), isOn: $prefs.wrapsCode)
       }
@@ -223,7 +228,10 @@ private struct ColorSettings: View {
           Text(L("highlighted text")).padding(.horizontal, 2).background(
             Color(nsColor: prefs.marker).opacity(0.46), in: RoundedRectangle(cornerRadius: 3))
           Text(L("link to a note")).foregroundStyle(Color(nsColor: prefs.linkColor)).underline()
-        }.font(.system(size: NoteTypography.body)).padding(.vertical, 8)
+        }.font(Font(prefs.typography.bodyFont)).padding(.vertical, 8)
+        Text(verbatim: "let folio = [1, 2, 3] // 0O 1lI").font(Font(prefs.typography.codeFont))
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+        Button(L("Reset Fonts")) { prefs.resetFonts() }.disabled(prefs.usesStandardFonts)
       }
       if updates.isActive {
         Section(L("Updates")) {
@@ -247,7 +255,7 @@ private struct ColorSettings: View {
           Circle().fill(Color(nsColor: item.color)).frame(width: 26, height: 26)
             .overlay {
               if item.id == selected {
-                Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
+                Image(systemName: "checkmark").interfaceFont(12, weight: .bold)
                   .foregroundStyle(.white).shadow(color: .black.opacity(0.32), radius: 1)
               }
             }
@@ -303,7 +311,7 @@ private struct ShortcutSettings: View {
       }.padding(.horizontal, 24).padding(.top, 10)
       if let error = prefs.shortcutError {
         Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
-          .font(.callout).frame(maxWidth: .infinity, alignment: .leading)
+          .interfaceFont(.callout).frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 24).padding(.top, 8)
       }
       Form {
@@ -428,7 +436,7 @@ private struct HistorySettings: View {
               model.history.directory.path.replacingOccurrences(
                 of: NSHomeDirectory(), with: "~", options: [.anchored])
             )
-            .font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+            .interfaceFont(11, design: .monospaced).textSelection(.enabled)
             .lineLimit(1).truncationMode(.middle)
             Button(L("Show in Finder")) { NSWorkspace.shared.open(model.history.directory) }
           }

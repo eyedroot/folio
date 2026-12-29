@@ -46,8 +46,8 @@ struct NoteHistoryView: View {
     HStack(spacing: 12) {
       VStack(alignment: .leading, spacing: 0) {
         VStack(alignment: .leading, spacing: 3) {
-          Text(L("Revision History")).font(.system(size: 17, weight: .bold))
-          Text(path).font(.system(size: 11)).foregroundStyle(.secondary)
+          Text(L("Revision History")).interfaceFont(17, weight: .bold)
+          Text(path).interfaceFont(11).foregroundStyle(.secondary)
             .lineLimit(1).truncationMode(.middle).help(path)
         }.padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 10)
         historyList
@@ -129,7 +129,7 @@ struct NoteHistoryView: View {
         } else {
           Text(L("The current text is kept in the revision history before restoring."))
         }
-      }.foregroundStyle(.secondary).font(.callout).padding(.leading, 6)
+      }.foregroundStyle(.secondary).interfaceFont(.callout).padding(.leading, 6)
       Spacer()
       if restoring { ProgressView().controlSize(.small) }
       Button(L("Restore Earlier Text…")) { confirmRestore = true }
@@ -145,10 +145,10 @@ struct NoteHistoryView: View {
       if loadingList {
         ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if let listError {
-        Text(listError).foregroundStyle(.secondary).font(.callout)
+        Text(listError).foregroundStyle(.secondary).interfaceFont(.callout)
           .frame(maxWidth: .infinity, maxHeight: .infinity).padding(16)
       } else if entries.isEmpty {
-        Text(L("There are no revisions yet.")).foregroundStyle(.secondary).font(.callout)
+        Text(L("There are no revisions yet.")).foregroundStyle(.secondary).interfaceFont(.callout)
           .frame(maxWidth: .infinity, maxHeight: .infinity).padding(16)
       } else {
         ScrollView {
@@ -159,13 +159,13 @@ struct NoteHistoryView: View {
               } label: {
                 VStack(alignment: .leading, spacing: 3) {
                   Text(entry.date, format: .dateTime.year().month().day().hour().minute())
-                    .font(.system(size: 13, weight: selected == entry ? .semibold : .regular))
+                    .interfaceFont(13, weight: selected == entry ? .semibold : .regular)
                   HStack(spacing: 6) {
                     if let counts = counts[entry.id] { RevisionCountsLabel(counts: counts) }
                     Text(
                       ByteCountFormatter.string(fromByteCount: Int64(entry.size), countStyle: .file)
                     )
-                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .interfaceFont(11).foregroundStyle(.secondary)
                   }.frame(height: 14)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                   .padding(.horizontal, 10).padding(.vertical, 10)
@@ -185,15 +185,17 @@ struct NoteHistoryView: View {
   private var previewPane: some View {
     Group {
       if let previewError {
-        Text(previewError).foregroundStyle(.secondary).font(.callout)
+        Text(previewError).foregroundStyle(.secondary).interfaceFont(.callout)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
       } else if let preview, previewed == selected {
         comparison(preview).id(Comparison(entry: selected, againstCurrent: againstCurrent))
       } else if loadingPreview {
         ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
       } else {
-        Text(L("Choose a revision on the left.")).foregroundStyle(.secondary).font(.callout)
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Text(L("Choose a revision on the left.")).foregroundStyle(.secondary).interfaceFont(
+          .callout
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
       }
     }.padding(16)
   }
@@ -207,7 +209,7 @@ struct NoteHistoryView: View {
           ? L("Values and formulas are the same. Formats or column widths may have changed.")
           : L("The text is the same.")
       )
-      .foregroundStyle(.secondary).font(.callout)
+      .foregroundStyle(.secondary).interfaceFont(.callout)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     } else if rendered {
       DiffBlocksView(model: model, session: session, blocks: preview.blocks)

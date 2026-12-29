@@ -816,3 +816,7 @@
 "Time" = "시간";
 "Date and Time" = "날짜 및 시간";
 "Scientific" = "지수";
+"Interface" = "인터페이스";
+"System Font" = "시스템 글꼴";
+"System Monospaced Font" = "시스템 고정폭 글꼴";
+"Reset Fonts" = "글꼴 재설정";

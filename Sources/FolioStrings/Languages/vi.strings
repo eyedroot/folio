@@ -816,3 +816,7 @@
 "Time" = "Giờ";
 "Date and Time" = "Ngày và giờ";
 "Scientific" = "Khoa học";
+"Interface" = "Giao diện";
+"System Font" = "Phông chữ hệ thống";
+"System Monospaced Font" = "Phông chữ đơn cách hệ thống";
+"Reset Fonts" = "Đặt lại phông chữ";

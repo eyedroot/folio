@@ -816,3 +816,7 @@
 "Time" = "Godzina";
 "Date and Time" = "Data i godzina";
 "Scientific" = "Naukowy";
+"Interface" = "Interfejs";
+"System Font" = "Czcionka systemowa";
+"System Monospaced Font" = "Systemowa czcionka o stałej szerokości";
+"Reset Fonts" = "Wyzeruj czcionki";

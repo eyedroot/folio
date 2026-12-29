@@ -816,3 +816,7 @@
 "Time" = "Idő";
 "Date and Time" = "Dátum és idő";
 "Scientific" = "Tudományos";
+"Interface" = "Felület";
+"System Font" = "Rendszerbetűtípus";
+"System Monospaced Font" = "Rögzített szélességű rendszerbetűtípus";
+"Reset Fonts" = "Betűtípusok visszaállítása";

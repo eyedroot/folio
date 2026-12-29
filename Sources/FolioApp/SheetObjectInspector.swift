@@ -12,7 +12,7 @@ struct SheetObjectInspector: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      Text(item.title).font(.headline)
+      Text(item.title).interfaceFont(.headline)
       switch item.content {
       case .image: EmptyView()
       case .shape(let shape): shapeControls(shape)
@@ -143,7 +143,7 @@ struct SheetObjectInspector: View {
       HStack {
         Text(L("Data Range"))
         TextField(L("Data Range"), text: $chartRange)
-          .font(.body.monospaced()).labelsHidden()
+          .interfaceFont(13, design: .monospaced).labelsHidden()
           .onChange(of: chartRange) { _, label in
             guard let (first, last) = CellAddress.endpoints(label),
               case .chart(var current) = item.content

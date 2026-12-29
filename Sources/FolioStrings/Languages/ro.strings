@@ -816,3 +816,7 @@
 "Time" = "Oră";
 "Date and Time" = "Dată și oră";
 "Scientific" = "Științific";
+"Interface" = "Interfață";
+"System Font" = "Fontul sistemului";
+"System Monospaced Font" = "Fontul monospațiat al sistemului";
+"Reset Fonts" = "Resetează fonturile";

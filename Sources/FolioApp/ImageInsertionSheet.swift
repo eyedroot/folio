@@ -15,7 +15,7 @@ struct ImageInsertionSheet: View {
   var body: some View {
     let valid = RemoteImageTarget.imageMarkdown(address) != nil
     VStack(alignment: .leading, spacing: 16) {
-      Text(L("Insert Image")).font(.headline)
+      Text(L("Insert Image")).interfaceFont(.headline)
       VStack(alignment: .leading, spacing: 6) {
         Text(L("Image URL"))
         TextField(L("Image URL"), text: $address, prompt: Text(verbatim: "https://…"))
@@ -35,7 +35,7 @@ struct ImageInsertionSheet: View {
         .disabled(download != nil)
         .onChange(of: saveToVault) { failure = nil }
         feedback(valid: valid)
-          .font(.callout).foregroundStyle(.secondary)
+          .interfaceFont(.callout).foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack {

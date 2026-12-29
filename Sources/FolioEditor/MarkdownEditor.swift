@@ -16,6 +16,8 @@ public enum EditorAction: Equatable {
   public var slashProvider: (@MainActor (String) -> [SlashItem])? {
     didSet { textView?.slashProvider = slashProvider }
   }
+  /// The font of the command menu, read each time it is shown.
+  public var interfaceFont: @MainActor () -> InterfaceFont = { InterfaceFont() }
   public var text: String? { textView?.string }
   package var onAttachment: ((AttachmentRequest) -> Void)?
   package var onMount: ((String) -> Void)?
@@ -60,6 +62,7 @@ public struct MarkdownEditor: NSViewRepresentable {
   public let text: String
   public let isEditable: Bool
   public let columnWidth: CGFloat
+  public let typography: NoteTypography
   public let accent: NSColor
   public let highlight: NSColor
   public let linkColor: NSColor
@@ -68,7 +71,8 @@ public struct MarkdownEditor: NSViewRepresentable {
 
   public init(
     controller: EditorController, documentID: String, text: String, isEditable: Bool,
-    columnWidth: CGFloat = NoteTypography.columnWidth, accent: NSColor, highlight: NSColor,
+    columnWidth: CGFloat = NoteTypography.columnWidth,
+    typography: NoteTypography = NoteTypography(), accent: NSColor, highlight: NSColor,
     linkColor: NSColor? = nil,
     onChange: @escaping (String) -> Void,
     onLink: @escaping (String) -> Void
@@ -78,6 +82,7 @@ public struct MarkdownEditor: NSViewRepresentable {
     self.text = text
     self.isEditable = isEditable
     self.columnWidth = columnWidth
+    self.typography = typography
     self.accent = accent
     self.highlight = highlight
     self.linkColor = linkColor ?? accent
@@ -139,6 +144,8 @@ public struct MarkdownEditor: NSViewRepresentable {
         .foregroundColor: linkColor, .underlineStyle: NSUnderlineStyle.single.rawValue,
       ]
     }
+    let fontsChanged = view.typography != typography
+    view.typography = typography
     if coordinator.documentID != documentID {
       coordinator.documentID = documentID
       coordinator.lastReportedText = text
@@ -146,7 +153,9 @@ public struct MarkdownEditor: NSViewRepresentable {
       view.undoManager?.removeAllActions()
       view.setSelectedRange(NSRange(location: 0, length: 0))
       view.styleAll()
-    } else if colorsChanged {
+    } else if colorsChanged || fontsChanged {
+      // Styling waits for the end of a composition.
+      if view.hasMarkedText() { coordinator.needsFullStyle = true }
       view.styleAll()
     }
   }
@@ -226,7 +235,10 @@ public struct MarkdownEditor: NSViewRepresentable {
       return
     }
     if slashMenu == nil { slashMenu = SlashMenu() }
-    slashMenu?.update(view: self, accent: accent, provider: slashProvider) {
+    slashMenu?.update(
+      view: self, accent: accent, font: controller?.interfaceFont() ?? InterfaceFont(),
+      provider: slashProvider
+    ) {
       [weak self] item, range in
       guard let self, !self.hasMarkedText() else { return }
       switch item.action {
@@ -339,6 +351,7 @@ public struct MarkdownEditor: NSViewRepresentable {
     super.unmarkText()
     if wasMarked { compositionEnded?() }
   }
+  var typography = NoteTypography()
   var accent = NSColor.controlAccentColor
   var linkColor = NSColor.controlAccentColor
   var highlightColor = NSColor.systemYellow
@@ -356,12 +369,13 @@ public struct MarkdownEditor: NSViewRepresentable {
     pattern: #"(?:^|(?<=[\s(]))#(?=[\d/]*[^\d/\s#])[\p{L}\p{N}\p{M}_/\-]+"#)
   private static let linkPattern = try! NSRegularExpression(
     pattern: #"!?\[([^]\n]+)\]\(([^)\n]+)\)|\[\[([^]\n]+)\]\]"#)
-  private var baseFont: NSFont { .systemFont(ofSize: NoteTypography.body) }
-  private var baseParagraph: NSParagraphStyle {
+  private var baseFont: NSFont { typography.bodyFont }
+  private var baseParagraph: NSParagraphStyle { paragraph(height: typography.lineHeight) }
+  private func paragraph(height: CGFloat) -> NSParagraphStyle {
     let style = NSMutableParagraphStyle()
-    style.minimumLineHeight = NoteTypography.lineHeight
-    style.maximumLineHeight = NoteTypography.lineHeight
-    style.lineSpacing = NoteTypography.lineSpacing
+    style.minimumLineHeight = height
+    style.maximumLineHeight = height
+    style.lineSpacing = typography.lineSpacing
     return style
   }
   func fragmentRange(_ fragment: String) -> NSRange {
@@ -761,9 +775,12 @@ public struct MarkdownEditor: NSViewRepresentable {
     let wasFenced = fence != nil
     updateFence(line, fence: &fence)
     if wasFenced || fence != nil {
-      storage.addAttribute(
-        .font, value: NSFont.monospacedSystemFont(ofSize: NoteTypography.code, weight: .regular),
-        range: range)
+      let font = typography.codeFont
+      storage.addAttributes(
+        [
+          .font: font,
+          .paragraphStyle: paragraph(height: max(typography.lineHeight, font.naturalLineHeight)),
+        ], range: range)
       return
     }
     func apply(
@@ -781,29 +798,28 @@ public struct MarkdownEditor: NSViewRepresentable {
     if let match = Self.headingPattern.firstMatch(
       in: line, range: NSRange(location: 0, length: (line as NSString).length))
     {
-      let sizes: [CGFloat] = (1...6).map(NoteTypography.heading)
-      let size = sizes[match.range(at: 1).length - 1]
+      let font = typography.headingFont(match.range(at: 1).length)
+      let height = max(font.pointSize + 6, 22, font.naturalLineHeight)
       let paragraph = NSMutableParagraphStyle()
-      paragraph.minimumLineHeight = max(size + 6, 22)
-      paragraph.maximumLineHeight = max(size + 6, 22)
+      paragraph.minimumLineHeight = height
+      paragraph.maximumLineHeight = height
       storage.addAttributes(
-        [.font: NSFont.systemFont(ofSize: size, weight: .bold), .paragraphStyle: paragraph],
+        [.font: font, .paragraphStyle: paragraph],
         range: range)
       let marker = match.range(at: 1)
       storage.addAttribute(
         .foregroundColor, value: NSColor.tertiaryLabelColor,
         range: NSRange(location: range.location + marker.location, length: marker.length))
     }
-    apply(Self.boldPattern, [.font: NSFont.boldSystemFont(ofSize: NoteTypography.body)])
-    apply(
-      Self.italicPattern,
-      [.font: NSFontManager.shared.convert(baseFont, toHaveTrait: .italicFontMask)])
+    apply(Self.boldPattern, baseFont.emphasized(bold: true, italic: false))
+    apply(Self.italicPattern, baseFont.emphasized(bold: false, italic: true))
+    if typography.family != nil { storage.strengthenSubstitutes(in: range) }
     apply(Self.tagPattern, [.foregroundColor: accent])
     apply(Self.strikePattern, [.strikethroughStyle: NSUnderlineStyle.single.rawValue])
     apply(Self.highlightPattern, [.backgroundColor: highlightColor.withAlphaComponent(0.35)])
     apply(
       Self.inlineCodePattern,
-      [.font: NSFont.monospacedSystemFont(ofSize: NoteTypography.code, weight: .regular)])
+      [.font: typography.inlineCode(size: typography.body * 0.875)])
     apply(Self.quotePattern, [.foregroundColor: NSColor.secondaryLabelColor])
     apply(
       Self.completedPattern,

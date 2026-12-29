@@ -80,7 +80,7 @@ struct FolderAppearancePicker: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text(L("Icon")).font(.headline)
+        Text(L("Icon")).interfaceFont(.headline)
         Spacer()
         Button(L("Reset")) { appearance = FolderAppearance() }
           .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -99,7 +99,7 @@ struct FolderAppearancePicker: View {
               appearance.symbol = symbol.id
             } label: {
               Image(systemName: symbol.id)
-                .font(.system(size: 16))
+                .interfaceFont(16)
                 .frame(width: 32, height: 32)
                 .background(
                   appearance.symbol == symbol.id
@@ -132,7 +132,7 @@ struct FolderAppearancePicker: View {
         .overlay {
           if (appearance.colorID ?? preferences.accentID) == id {
             Image(systemName: "checkmark")
-              .font(.system(size: 10, weight: .bold))
+              .interfaceFont(10, weight: .bold)
               .foregroundStyle(.white)
           }
         }

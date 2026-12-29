@@ -1,4 +1,5 @@
 import AppKit
+import FolioEditor
 import FolioStrings
 import SwiftUI
 
@@ -34,6 +35,7 @@ struct FolderButton: NSViewRepresentable {
     row.toolTip = path
     row.total = count.formatted(.number.locale(Language.locale))
     row.current = selected
+    row.interface = model.preferences.interfaceFont
     row.setAccessibilityLabel("\(name), \(row.total)")
     row.setAccessibilitySelected(selected)
     if row.tint != tint || row.symbol != symbol {
@@ -50,6 +52,7 @@ struct FolderButton: NSViewRepresentable {
   final class Row: NSButton {
     var current = false
     var total = ""
+    var interface = InterfaceFont()
     var tint: NSColor?
     var icon: NSImage?
     var symbol: String?
@@ -132,14 +135,14 @@ struct FolderButton: NSViewRepresentable {
           from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
       }
       let digits: [NSAttributedString.Key: Any] = [
-        .font: NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium),
+        .font: interface.digits(13, weight: .medium),
         .foregroundColor: NSColor.secondaryLabelColor,
       ]
       let size = (total as NSString).size(withAttributes: digits)
       let right = bounds.width - 9 - ceil(size.width)
       (total as NSString).draw(
         at: NSPoint(x: right, y: floor(bounds.midY - size.height / 2)), withAttributes: digits)
-      let font = NSFont.systemFont(ofSize: 13, weight: current ? .semibold : .regular)
+      let font = interface.font(13, weight: current ? .semibold : .regular)
       let height = ceil(font.ascender - font.descender + font.leading)
       let nameRect = NSRect(
         x: 30, y: floor(bounds.midY - height / 2), width: max(0, right - 32), height: height)

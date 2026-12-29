@@ -816,3 +816,7 @@
 "Time" = "Tijd";
 "Date and Time" = "Datum en tijd";
 "Scientific" = "Wetenschappelijk";
+"Interface" = "Interface";
+"System Font" = "Systeemlettertype";
+"System Monospaced Font" = "Systeemlettertype met vaste breedte";
+"Reset Fonts" = "Herstel lettertypen";

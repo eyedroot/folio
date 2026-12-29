@@ -816,3 +816,7 @@
 "Time" = "Uhrzeit";
 "Date and Time" = "Datum und Uhrzeit";
 "Scientific" = "Wissenschaftlich";
+"Interface" = "Oberfläche";
+"System Font" = "Systemschrift";
+"System Monospaced Font" = "Systemschrift mit fester Breite";
+"Reset Fonts" = "Schriften zurücksetzen";

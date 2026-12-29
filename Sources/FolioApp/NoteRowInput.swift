@@ -1,5 +1,6 @@
 import AppKit
 import FolioCore
+import FolioEditor
 import FolioStrings
 import SwiftUI
 
@@ -76,7 +77,8 @@ struct NoteRowInput: NSViewRepresentable {
         ? first.title : L("Selected: \(files.count.formatted(.number.locale(Language.locale)))")
       let image = Self.preview(
         label, symbol: files.count == 1 ? path.documentSymbol : "doc.on.doc",
-        tint: model.preferences.accent)
+        tint: model.preferences.accent,
+        font: model.preferences.interfaceFont.font(13, weight: .medium))
       let center = convert(point, from: nil)
       item.setDraggingFrame(
         NSRect(
@@ -85,13 +87,15 @@ struct NoteRowInput: NSViewRepresentable {
       beginDraggingSession(with: [item], event: event, source: source)
     }
 
-    private static func preview(_ title: String, symbol: String, tint: NSColor) -> NSImage {
-      let font = NSFont.systemFont(ofSize: 13, weight: .medium)
+    private static func preview(
+      _ title: String, symbol: String, tint: NSColor, font: NSFont
+    ) -> NSImage {
       let paragraph = NSMutableParagraphStyle()
       paragraph.lineBreakMode = .byTruncatingMiddle
       let attributes: [NSAttributedString.Key: Any] = [
         .font: font, .foregroundColor: NSColor.labelColor, .paragraphStyle: paragraph,
       ]
+      let textHeight = font.naturalLineHeight + 2
       let width = ceil((title as NSString).size(withAttributes: attributes).width)
       let image = NSImage(size: NSSize(width: min(248, width + 51), height: 34))
       image.lockFocus()
@@ -108,7 +112,8 @@ struct NoteRowInput: NSViewRepresentable {
         config)?
         .draw(in: NSRect(x: 10, y: 9, width: 16, height: 16))
       (title as NSString).draw(
-        in: NSRect(x: 34, y: 8, width: image.size.width - 45, height: 18),
+        in: NSRect(
+          x: 34, y: (34 - textHeight) / 2, width: image.size.width - 45, height: textHeight),
         withAttributes: attributes)
       return image
     }

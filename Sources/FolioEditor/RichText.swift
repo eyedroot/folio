@@ -9,6 +9,8 @@ import SwiftUI
   public private(set) var currentID: Int?
   public init() {}
   public var slashProvider: (@MainActor (String) -> [SlashItem])?
+  /// The font of the command menu, read each time it is shown.
+  public var interfaceFont: @MainActor () -> InterfaceFont = { InterfaceFont() }
   public var slashAction: (@MainActor (SlashItem) -> Void)?
   package var onAttachment: ((AttachmentRequest) -> Void)?
   package var onPasteImageLink: ((String) -> Bool)?
@@ -83,6 +85,7 @@ public struct RichTextBlock: NSViewRepresentable {
   public let markdown: String
   public let controller: RichTextController?
   public let font: NSFont
+  public let typography: NoteTypography
   public let accent: NSColor
   public let highlight: NSColor
   public let linkColor: NSColor
@@ -107,7 +110,8 @@ public struct RichTextBlock: NSViewRepresentable {
   public let onExit: (() -> Void)?
   public let onPasteBlock: ((String) -> Bool)?
   public init(
-    id: Int, markdown: String, controller: RichTextController?, font: NSFont, accent: NSColor,
+    id: Int, markdown: String, controller: RichTextController?, font: NSFont,
+    typography: NoteTypography = NoteTypography(), accent: NSColor,
     highlight: NSColor, linkColor: NSColor? = nil, color: NSColor = NoteTypography.textColor,
     isStruck: Bool = false,
     isEditable: Bool = true, codeLanguage: String? = nil, minimumWidth: CGFloat = 0,
@@ -125,6 +129,7 @@ public struct RichTextBlock: NSViewRepresentable {
     self.markdown = markdown
     self.controller = controller
     self.font = font
+    self.typography = typography
     self.accent = accent
     self.highlight = highlight
     self.linkColor = linkColor ?? accent
@@ -147,6 +152,10 @@ public struct RichTextBlock: NSViewRepresentable {
     self.onPasteBlock = onPasteBlock
     self.contextMenu = contextMenu
     self.onCellPointer = onCellPointer
+  }
+  /// Code of the same size as the body still has the spacing of code.
+  fileprivate var usesBodyLines: Bool {
+    codeLanguage == nil && font.pointSize == typography.body
   }
   public func makeNSView(context: Context) -> RichNativeView {
     let view = RichNativeView()
@@ -219,6 +228,12 @@ private final class NoteLayoutManager: NSLayoutManager {
         else { return }
         let glyphs = self.glyphRange(forCharacterRange: part, actualCharacterRange: nil)
         var box = self.boundingRect(forGlyphRange: glyphs, in: container)
+        // With some fonts the bounds also take in the space before the code.
+        let start = line.minX + self.location(forGlyphAt: glyphs.location).x
+        if start > box.minX, start < box.maxX {
+          box.size.width = box.maxX - start
+          box.origin.x = start
+        }
         box.origin.y = line.minY
         box.size.height =
           paragraph.maximumLineHeight > 0
@@ -252,7 +267,11 @@ private final class NoteLayoutManager: NSLayoutManager {
   private var gutter: CGFloat = 0
   /// Where each numbered line of code starts. Empty for other text.
   private var lineStarts: [Int] = []
-  private static let numberFont = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+  private var numberFont: NSFont {
+    let code = block?.font.pointSize ?? NoteTypography.standardCode
+    return .monospacedDigitSystemFont(
+      ofSize: code * 11 / NoteTypography.standardCode, weight: .regular)
+  }
   private static let hangul = try! NSRegularExpression(pattern: "\\p{Hangul}+")
 
   public override var textContainerOrigin: NSPoint { NSPoint(x: gutter, y: 0) }
@@ -267,7 +286,7 @@ private final class NoteLayoutManager: NSLayoutManager {
     guard !lineStarts.isEmpty, let layout = layoutManager, let container = textContainer else {
       return
     }
-    let font = Self.numberFont
+    let font = numberFont
     let attributes: [NSAttributedString.Key: Any] = [
       .font: font, .foregroundColor: NSColor.tertiaryLabelColor,
     ]
@@ -310,7 +329,7 @@ private final class NoteLayoutManager: NSLayoutManager {
       shown
       ? ceil(
         (String(repeating: "0", count: digits) as NSString).size(
-          withAttributes: [.font: Self.numberFont]
+          withAttributes: [.font: numberFont]
         ).width) + 16 : 0
     if width != gutter {
       gutter = width
@@ -338,9 +357,7 @@ private final class NoteLayoutManager: NSLayoutManager {
     layout.ensureLayout(for: container)
     let used = layout.usedRect(for: container)
     let line =
-      block.font.pointSize == NoteTypography.body
-      ? NoteTypography.lineHeight
-      : ceil(block.font.ascender - block.font.descender + block.font.leading)
+      block.usesBodyLines ? block.typography.lineHeight : block.font.naturalLineHeight
     let size = CGSize(
       width: limit
         ?? max(block.minimumWidth, (codeWidth ?? (ceil(used.width) + 2)) + gutter),
@@ -444,7 +461,7 @@ private final class NoteLayoutManager: NSLayoutManager {
     if old?.minimumWidth != block.minimumWidth { measured[0] = nil }
     guard !hasMarkedText() else { return }
     if !source.utf8.elementsEqual(block.markdown.utf8) || old?.id != block.id
-      || old?.font != block.font
+      || old?.font != block.font || old?.typography != block.typography
       || old?.accent != block.accent || old?.linkColor != block.linkColor
       || old?.highlight != block.highlight
       || old?.codeLanguage != block.codeLanguage || old?.alignment != block.alignment
@@ -472,16 +489,16 @@ private final class NoteLayoutManager: NSLayoutManager {
       paragraph.defaultTabInterval = block.font.maximumAdvancement.width * 4
     }
     paragraph.lineSpacing = block.codeLanguage == nil ? 2 : 4
-    if block.font.pointSize == NoteTypography.body {
-      paragraph.lineSpacing = NoteTypography.lineSpacing
-      paragraph.minimumLineHeight = NoteTypography.lineHeight
-      paragraph.maximumLineHeight = NoteTypography.lineHeight
+    if block.usesBodyLines {
+      paragraph.lineSpacing = block.typography.lineSpacing
+      paragraph.minimumLineHeight = block.typography.lineHeight
+      paragraph.maximumLineHeight = block.typography.lineHeight
     }
     var base: [NSAttributedString.Key: Any] = [
       .font: block.font, .foregroundColor: block.color, .paragraphStyle: paragraph,
     ]
     if block.isStruck { base[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-    if block.font.pointSize == NoteTypography.heading(1) {
+    if block.codeLanguage == nil, block.font.pointSize == block.typography.heading(1) {
       base[.kern] = NoteTypography.titleTracking
     }
     let text = NSMutableAttributedString(string: rendered.text, attributes: base)
@@ -491,12 +508,9 @@ private final class NoteLayoutManager: NSLayoutManager {
     } else {
       for span in rendered.spans where span.range.length > 0 {
         var attributes: [NSAttributedString.Key: Any] = [:]
-        var font = block.font
-        if span.styles.contains("bold") {
-          font = NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask)
-        }
-        if span.styles.contains("italic") {
-          font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask)
+        let italic = span.styles.contains("italic")
+        attributes = block.font.emphasized(bold: span.styles.contains("bold"), italic: italic)
+        if italic {
           // The system font has no italic Hangul, so those letters are slanted instead.
           let shown = rendered.text as NSString
           for match in Self.hangul.matches(in: rendered.text, range: span.range)
@@ -505,7 +519,7 @@ private final class NoteLayoutManager: NSLayoutManager {
           }
         }
         if span.styles.contains("code") {
-          font = NSFont.monospacedSystemFont(ofSize: block.font.pointSize * 0.9, weight: .regular)
+          attributes[.font] = block.typography.inlineCode(size: block.font.pointSize * 0.9)
           attributes[.noteCode] = NSColor.labelColor.withAlphaComponent(0.075)
           // Room for the box, which reaches a little past the letters.
           text.addAttribute(
@@ -515,7 +529,6 @@ private final class NoteLayoutManager: NSLayoutManager {
               .kern, value: 3, range: NSRange(location: span.range.location - 1, length: 1))
           }
         }
-        attributes[.font] = font
         if span.styles.contains("strike") {
           attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
         }
@@ -534,6 +547,9 @@ private final class NoteLayoutManager: NSLayoutManager {
         }
         text.addAttributes(attributes, range: span.range)
       }
+    }
+    if block.typography.family != nil {
+      text.strengthenSubstitutes(in: NSRange(location: 0, length: text.length))
     }
     applying = true
     textStorage?.setAttributedString(text)
@@ -603,7 +619,8 @@ private final class NoteLayoutManager: NSLayoutManager {
     }
     if slashMenu == nil { slashMenu = SlashMenu() }
     slashMenu?.update(
-      view: self, accent: block.accent, provider: controller.slashProvider
+      view: self, accent: block.accent, font: controller.interfaceFont(),
+      provider: controller.slashProvider
     ) {
       [weak self] item, range in
       guard let self, let block = self.block, !self.hasMarkedText() else { return }

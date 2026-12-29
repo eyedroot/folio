@@ -22,7 +22,7 @@ struct DocumentColumn: View {
         if let issue = session.issue ?? session.journalIssue {
           HStack {
             Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
-            Text(issue).lineLimit(2).font(.callout)
+            Text(issue).lineLimit(2).interfaceFont(.callout)
             Spacer()
             if session.dirty {
               Button(L("Compare and Recover")) { model.showComparison = true }
@@ -48,6 +48,7 @@ struct DocumentColumn: View {
               controller: model.editor, documentID: session.documentID,
               text: session.text, isEditable: !model.switching && model.mode == .source,
               columnWidth: model.preferences.contentWidth.points,
+              typography: model.preferences.typography,
               accent: model.preferences.accent, highlight: model.preferences.marker,
               linkColor: model.preferences.linkColor,
               onChange: { [id = session.documentID] text in
@@ -55,6 +56,9 @@ struct DocumentColumn: View {
               }, onLink: model.follow
             )
             .onAppear { [model] in
+              model.editor.interfaceFont = { [preferences = model.preferences] in
+                preferences.interfaceFont
+              }
               model.editor.slashProvider = { [weak model] query in
                 guard let model else { return [] }
                 return SlashCommands.items(
@@ -103,7 +107,7 @@ struct DocumentColumn: View {
               model.perform(.focus)
             } label: {
               Label(L("Leave Focus Mode"), systemImage: "arrow.down.right.and.arrow.up.left")
-                .font(.system(size: 13, weight: .medium)).padding(.horizontal, 13)
+                .interfaceFont(13, weight: .medium).padding(.horizontal, 13)
                 .frame(height: ToolbarMetrics.button).contentShape(Capsule())
             }
             .buttonStyle(.plain).fixedSize().toolbarGlass()
@@ -161,7 +165,7 @@ struct DocumentColumn: View {
     .overlay {
       if model.reading, let toolbarTitle {
         Text(toolbarTitle)
-          .font(.system(size: 13, weight: .semibold)).lineLimit(1).truncationMode(.tail)
+          .interfaceFont(13, weight: .semibold).lineLimit(1).truncationMode(.tail)
           .overlay(WindowHandle())
           .padding(.horizontal, showsLibraryTools || model.focusMode ? 240 : 196)
           .padding(.leading, windowInset)
@@ -334,12 +338,17 @@ private struct StatusBar: View {
           }
         }
       } label: {
-        Label(model.mode.title, systemImage: model.mode.symbol).labelStyle(.titleAndIcon)
+        HStack(spacing: 5) {
+          Image(systemName: model.mode.symbol)
+          Text(model.mode.title)
+          Image(systemName: "chevron.down").interfaceFont(9, weight: .bold)
+        }.interfaceFont(13, weight: .semibold).foregroundStyle(model.preferences.tint)
+          .contentShape(Rectangle())
       }
-      .menuStyle(.borderlessButton).menuIndicator(.visible).fixedSize().help(
+      .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(
         L("Choose reading or editing"))
     }
-    .font(.system(size: 12)).foregroundStyle(.secondary).padding(.horizontal, 23).frame(
+    .interfaceFont(12).foregroundStyle(.secondary).padding(.horizontal, 23).frame(
       height: ToolbarMetrics.footer
     )
     .task(id: session.revision) {
@@ -406,7 +415,7 @@ struct ComparisonView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
       if let session = model.session {
-        Text(L("Unsaved Edits")).font(.title2.bold())
+        Text(L("Unsaved Edits")).interfaceFont(.title2, weight: .bold)
         Text(error ?? session.issue ?? L("The file cannot be saved.")).foregroundStyle(.secondary)
         HStack {
           column(L("Original on disk"), text: session.diskText ?? L("The original cannot be read."))

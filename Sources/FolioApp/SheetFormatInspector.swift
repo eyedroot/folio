@@ -45,9 +45,10 @@ struct SheetFormatInspector: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text(L("Cell Format")).font(.headline)
+        Text(L("Cell Format")).interfaceFont(.headline)
         Spacer()
-        Text(session.selectionLabel).font(.caption.monospaced()).foregroundStyle(.secondary)
+        Text(session.selectionLabel).interfaceFont(.caption, design: .monospaced).foregroundStyle(
+          .secondary)
       }
       Picker(L("Cell Format"), selection: $section) {
         ForEach(Section.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -154,7 +155,7 @@ struct SheetFormatInspector: View {
       ) {
         ForEach(SheetFormat.Number.allCases, id: \.self) { Text($0.title).tag($0) }
       }
-    }.font(.subheadline)
+    }.interfaceFont(.subheadline)
   }
 
   private var fontFamilies: [String] {
@@ -170,7 +171,7 @@ struct SheetFormatInspector: View {
     Button {
       set(!value)
     } label: {
-      Image(systemName: symbol).font(.system(size: 14, weight: .medium))
+      Image(systemName: symbol).interfaceFont(14, weight: .medium)
         .frame(width: 29, height: 28)
         .foregroundStyle(value ? tint : Color.primary)
         .background(
@@ -200,7 +201,7 @@ struct SheetFormatInspector: View {
     set: @escaping (UInt32?) -> Void
   ) -> some View {
     VStack(alignment: .leading, spacing: 6) {
-      Text(title).font(.subheadline.weight(.medium))
+      Text(title).interfaceFont(.subheadline, weight: .medium)
       HStack(spacing: 3) {
         TableColorButton(
           title: empty, color: nil, emptySymbol: "slash.circle", tint: tint,
@@ -235,7 +236,7 @@ struct SheetFormatInspector: View {
 
   private var borderControls: some View {
     VStack(alignment: .leading, spacing: 10) {
-      Text(L("Borders")).font(.subheadline.weight(.medium))
+      Text(L("Borders")).interfaceFont(.subheadline, weight: .medium)
       LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
         ForEach(SheetBorderPreset.allCases, id: \.self) { preset in
           TablePanelButton(
@@ -243,7 +244,7 @@ struct SheetFormatInspector: View {
             selected: change.borderPresets.last == preset,
             action: { change.borderPresets.append(preset) }
           ) {
-            Image(systemName: preset.symbol).font(.system(size: 14))
+            Image(systemName: preset.symbol).interfaceFont(14)
           }
         }
       }

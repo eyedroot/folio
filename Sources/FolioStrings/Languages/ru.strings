@@ -816,3 +816,7 @@
 "Time" = "Время";
 "Date and Time" = "Дата и время";
 "Scientific" = "Экспоненциальный";
+"Interface" = "Интерфейс";
+"System Font" = "Системный шрифт";
+"System Monospaced Font" = "Системный моноширинный шрифт";
+"Reset Fonts" = "Сбросить шрифты";

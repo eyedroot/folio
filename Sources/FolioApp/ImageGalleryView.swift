@@ -94,10 +94,10 @@ struct ImageGalleryView: View {
   private var header: some View {
     HStack(spacing: 10) {
       VStack(alignment: .leading, spacing: 2) {
-        Text(gallery.current.lastPathComponent).font(.system(size: 13, weight: .semibold))
+        Text(gallery.current.lastPathComponent).interfaceFont(13, weight: .semibold)
           .lineLimit(1).truncationMode(.middle)
         if gallery.urls.count > 1 {
-          Text("\(gallery.index + 1) / \(gallery.urls.count)").font(.system(size: 11))
+          Text("\(gallery.index + 1) / \(gallery.urls.count)").interfaceFont(11)
             .monospacedDigit().foregroundStyle(.secondary)
         }
       }
@@ -153,7 +153,7 @@ struct ImageGalleryView: View {
     -> some View
   {
     Button(action: action) {
-      Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
+      Image(systemName: symbol).interfaceFont(14, weight: .semibold)
         .foregroundStyle(.white).frame(width: 36, height: 36)
         .background(.white.opacity(0.14), in: Circle()).contentShape(Circle())
     }.buttonStyle(.plain).help(label).accessibilityLabel(label)

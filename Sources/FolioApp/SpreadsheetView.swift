@@ -48,7 +48,7 @@ struct SpreadsheetView: View {
   private func issueBanner(_ issue: String) -> some View {
     HStack {
       Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
-      Text(issue).lineLimit(2).font(.callout)
+      Text(issue).lineLimit(2).interfaceFont(.callout)
       Spacer()
       if session.dirty {
         Button(L("Reopen Original…")) { confirmReload = true }
@@ -70,7 +70,7 @@ private struct FormulaBar: View {
     HStack(spacing: 8) {
       TextField(L("Cell"), text: $address)
         .textFieldStyle(.plain).multilineTextAlignment(.center)
-        .font(.system(size: 12, weight: .medium)).monospacedDigit()
+        .interfaceFont(12, weight: .medium).monospacedDigit()
         .frame(width: 84, height: 26)
         .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6))
         .overlay {
@@ -85,7 +85,7 @@ private struct FormulaBar: View {
         .onExitCommand(perform: cancel)
         .help(L("Go to a cell or range")).accessibilityLabel(L("Cell address"))
         .accessibilityIdentifier("sheet-address")
-      Text("fx").font(.system(size: 13, weight: .medium, design: .serif)).italic()
+      Text("fx").interfaceFont(13, weight: .medium, design: .serif).italic()
         .foregroundStyle(.secondary).accessibilityHidden(true)
       SheetFormulaInput(session: session, value: session.formula)
         .id(session.id)
@@ -137,7 +137,7 @@ private struct SpreadsheetStatus: View {
       .buttonStyle(.plain).fixedSize().shortcutTip(model.preferences.help(.history))
       .accessibilityHint(L("See earlier versions of this spreadsheet"))
     }
-    .font(.system(size: 12)).foregroundStyle(.secondary)
+    .interfaceFont(12).foregroundStyle(.secondary)
     .padding(.horizontal, 23).frame(height: 41)
   }
 }

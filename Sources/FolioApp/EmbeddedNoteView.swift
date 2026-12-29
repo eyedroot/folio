@@ -36,8 +36,8 @@ struct EmbeddedNoteView: View {
           Image(systemName: "doc.richtext")
           Text(title).lineLimit(1)
           Spacer()
-          Image(systemName: "arrow.up.right").font(.system(size: 10))
-        }.font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+          Image(systemName: "arrow.up.right").interfaceFont(10)
+        }.interfaceFont(12, weight: .medium).foregroundStyle(.secondary)
           .padding(.horizontal, 13).padding(.vertical, 9).contentShape(Rectangle())
       }.buttonStyle(.plain).help(L("Open note")).accessibilityLabel(L("Open note \(title)"))
       Divider()
@@ -52,9 +52,11 @@ struct EmbeddedNoteView: View {
                   embeddedPath: content.path))
             }
             if content.truncated {
-              Text(L("Open the note to see the rest.")).font(.caption).foregroundStyle(.secondary)
-                .padding(
-                  .top, 8)
+              Text(L("Open the note to see the rest.")).interfaceFont(.caption).foregroundStyle(
+                .secondary
+              )
+              .padding(
+                .top, 8)
             }
           }.environment(\.noteMeasure, nil)
         case .missing: message(L("The linked note was not found."))
@@ -112,7 +114,7 @@ struct EmbeddedNoteView: View {
   }
 
   private func message(_ text: String) -> some View {
-    Text(text).font(.callout).foregroundStyle(.secondary)
+    Text(text).interfaceFont(.callout).foregroundStyle(.secondary)
       .frame(maxWidth: .infinity, alignment: .leading)
   }
 }

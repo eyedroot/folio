@@ -816,3 +816,7 @@
 "Time" = "Tid";
 "Date and Time" = "Datum och tid";
 "Scientific" = "Vetenskapligt";
+"Interface" = "Gränssnitt";
+"System Font" = "Systemtypsnitt";
+"System Monospaced Font" = "Systemtypsnitt med fast bredd";
+"Reset Fonts" = "Återställ typsnitt";

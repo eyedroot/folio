@@ -278,7 +278,7 @@ struct AgentSettings: View {
         Button {
           Task { await refresh(root) }
         } label: {
-          Label(L("Refresh"), systemImage: "arrow.clockwise").font(.system(size: 11)).hitTarget(6)
+          Label(L("Refresh"), systemImage: "arrow.clockwise").interfaceFont(11).hitTarget(6)
         }.buttonStyle(.plain).foregroundStyle(.secondary).disabled(busy != nil)
       }
     } footer: {
@@ -289,7 +289,7 @@ struct AgentSettings: View {
   private func agentRow(_ agent: AgentKind, root: URL) -> some View {
     let connection = connections[agent] ?? .checking
     return HStack(spacing: 12) {
-      Image(systemName: agent.symbol).font(.system(size: 14, weight: .medium))
+      Image(systemName: agent.symbol).interfaceFont(14, weight: .medium)
         .frame(width: 32, height: 32)
         .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8))
       VStack(alignment: .leading, spacing: 3) {
@@ -297,7 +297,7 @@ struct AgentSettings: View {
           Text(agent.label).fontWeight(.medium)
           status(connection)
         }
-        Text(detail(connection, root: root)).font(.system(size: 11)).foregroundStyle(.secondary)
+        Text(detail(connection, root: root)).interfaceFont(11).foregroundStyle(.secondary)
           .lineLimit(2).truncationMode(.middle)
       }
       Spacer(minLength: 8)
@@ -332,7 +332,7 @@ struct AgentSettings: View {
       }
     return HStack(spacing: 4) {
       Circle().fill(color).frame(width: 6, height: 6)
-      Text(title).font(.system(size: 11)).foregroundStyle(.secondary)
+      Text(title).interfaceFont(11).foregroundStyle(.secondary)
     }
   }
 
@@ -392,12 +392,12 @@ struct AgentSettings: View {
       ForEach(MCPServer.toolNames(allowWrite: true), id: \.self) { name in
         let writes = !MCPServer.toolNames(allowWrite: false).contains(name)
         HStack(spacing: 10) {
-          Text(name).font(.system(size: 12, design: .monospaced)).frame(
+          Text(name).interfaceFont(12, design: .monospaced).frame(
             width: 124, alignment: .leading)
           Text(toolSummary(name) ?? "").foregroundStyle(.secondary)
           Spacer(minLength: 8)
-          Text(writes ? (allowWrite ? L("Write") : L("Not allowed")) : L("Read")).font(
-            .system(size: 11, weight: .medium)
+          Text(writes ? (allowWrite ? L("Write") : L("Not allowed")) : L("Read")).interfaceFont(
+            11, weight: .medium
           )
           .foregroundStyle(writes && allowWrite ? Color.orange : .secondary)
           .padding(.horizontal, 7).padding(.vertical, 2)
@@ -416,7 +416,7 @@ struct AgentSettings: View {
         ForEach(AgentKind.allCases, id: \.self) { Text($0.label).tag($0) }
       }
       VStack(alignment: .trailing, spacing: 8) {
-        Text(text).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+        Text(text).interfaceFont(11, design: .monospaced).textSelection(.enabled)
           .frame(maxWidth: .infinity, alignment: .leading).padding(10)
           .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 8))
         Button {

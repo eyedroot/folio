@@ -816,3 +816,7 @@
 "Time" = "Waktu";
 "Date and Time" = "Tanggal dan waktu";
 "Scientific" = "Ilmiah";
+"Interface" = "Antarmuka";
+"System Font" = "Font Sistem";
+"System Monospaced Font" = "Font Monospace Sistem";
+"Reset Fonts" = "Atur Ulang Font";

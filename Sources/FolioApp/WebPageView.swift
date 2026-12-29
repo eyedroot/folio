@@ -14,7 +14,7 @@ struct WebPageView: View {
       if let issue = page.issue {
         HStack {
           Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
-          Text(issue).lineLimit(2).font(.callout)
+          Text(issue).lineLimit(2).interfaceFont(.callout)
           Spacer()
           Button(L("Reload")) { page.reload() }
         }.padding(12).background(.orange.opacity(0.11))
@@ -91,7 +91,7 @@ struct WebPageView: View {
         Label(L("Open in Default App"), systemImage: "arrow.up.right.square").hitTarget(8)
       }.buttonStyle(.plain).fixedSize()
     }
-    .font(.system(size: 12)).foregroundStyle(.secondary)
+    .interfaceFont(12).foregroundStyle(.secondary)
     .padding(.horizontal, 23).frame(height: 41)
   }
 
@@ -148,12 +148,12 @@ struct DocumentLinkCard: View {
       HStack(spacing: 10) {
         FormatBadge(path: path, tint: tint)
         VStack(alignment: .leading, spacing: 2) {
-          Text(title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-          Text(path).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+          Text(title).interfaceFont(13, weight: .semibold).lineLimit(1)
+          Text(path).interfaceFont(11).foregroundStyle(.secondary).lineLimit(1)
             .truncationMode(.middle)
         }
         Spacer(minLength: 8)
-        Label(L("Open"), systemImage: "arrow.up.right").font(.system(size: 12))
+        Label(L("Open"), systemImage: "arrow.up.right").interfaceFont(12)
           .foregroundStyle(.secondary)
       }
       .padding(.horizontal, 13).padding(.vertical, 10).contentShape(Rectangle())

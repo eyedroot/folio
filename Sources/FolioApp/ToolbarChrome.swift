@@ -97,7 +97,7 @@ struct GlassChoice: View {
         Button {
           selection = index
         } label: {
-          Text(options[index]).font(.system(size: 12, weight: selected ? .semibold : .regular))
+          Text(options[index]).interfaceFont(12, weight: selected ? .semibold : .regular)
             .foregroundStyle(selected ? tint : Color.primary)
             .padding(.horizontal, 12).frame(height: 28)
             .background(tint.opacity(selected ? 0.17 : 0), in: Capsule())
@@ -163,7 +163,7 @@ struct NewFileMenu: View {
     } label: {
       HStack(spacing: 0) {
         ToolbarGlyph(symbol: "square.and.pencil")
-        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+        Image(systemName: "chevron.down").interfaceFont(9, weight: .semibold)
           .padding(.trailing, 10)
       }
       .contentShape(Capsule())
@@ -182,8 +182,8 @@ struct NoteSearchButton: View {
       model.perform(.quick)
     } label: {
       HStack(spacing: 7) {
-        Image(systemName: "magnifyingglass").font(.system(size: 14, weight: .medium))
-        Text(L("Search")).font(.system(size: 13))
+        Image(systemName: "magnifyingglass").interfaceFont(14, weight: .medium)
+        Text(L("Search")).interfaceFont(13)
         Spacer(minLength: 0)
       }
       .foregroundStyle(Color(nsColor: .secondaryLabelColor))

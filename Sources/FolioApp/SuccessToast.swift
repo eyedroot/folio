@@ -65,7 +65,7 @@ struct SuccessToastView: View {
             }.buttonStyle(.borderless).fontWeight(.semibold).hitTarget(7)
           }
         }
-        .font(.system(size: 13, weight: .medium))
+        .interfaceFont(13, weight: .medium)
         .padding(.horizontal, 18)
         .padding(.vertical, 11)
         .toolbarGlass(interactive: false)

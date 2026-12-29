@@ -74,7 +74,7 @@ struct VisualEditorView: View {
     }
     .sheet(isPresented: $editor.showLink) {
       VStack(alignment: .leading, spacing: 14) {
-        Text(L("Insert Link")).font(.headline)
+        Text(L("Insert Link")).interfaceFont(.headline)
         TextField(L("URL or path to a note"), text: $address).textFieldStyle(.roundedBorder)
         HStack {
           Spacer()
@@ -114,12 +114,16 @@ private struct VisualRow: View {
     switch block.kind {
     case .heading, .paragraph, .list, .quote:
       let toggle = { editor.edit(block.id, title: L("Change Checklist")) { $0.toggleTask() } }
-      TextBlockRow(block: block.kind, tint: preferences.tint, toggle: toggle, fold: fold) {
+      TextBlockRow(
+        block: block.kind, typography: preferences.typography, tint: preferences.tint,
+        toggle: toggle, fold: fold
+      ) {
         input(
-          font: block.kind.font, color: block.kind.textColor, isStruck: block.kind.isDone
+          font: block.kind.font(preferences.typography), color: block.kind.textColor,
+          isStruck: block.kind.isDone
         ).overlay(alignment: .leading) {
           if case .heading(let level, _) = block.kind, block.content.isEmpty {
-            Text(L("Title")).font(.system(size: NoteTypography.heading(level), weight: .bold))
+            Text(L("Title")).font(Font(preferences.typography.headingFont(level)))
               .foregroundStyle(.tertiary).allowsHitTesting(false)
           }
         }
@@ -128,8 +132,9 @@ private struct VisualRow: View {
       CalloutBox(callout: callout, editing: true) {
         RichTextBlock(
           id: editor.fieldID(block.id, row: -1, column: 0), markdown: block.calloutTitle ?? "",
-          controller: editor.controller, font: CalloutStyle.font,
-          accent: preferences.accent, highlight: preferences.marker,
+          controller: editor.controller, font: preferences.typography.calloutTitle,
+          typography: preferences.typography, accent: preferences.accent,
+          highlight: preferences.marker,
           linkColor: preferences.linkColor, color: callout.kind.color,
           onChange: { title in editor.edit(block.id) { $0.setTitle(title) } },
           onSplit: { _, _ in editor.focus(block.id, offset: 0) },
@@ -138,7 +143,8 @@ private struct VisualRow: View {
         .overlay(alignment: .leading) {
           if block.calloutTitle?.isEmpty != false {
             NoteText(
-              markdown: callout.displayTitle, preferences: preferences, font: CalloutStyle.font,
+              markdown: callout.displayTitle, preferences: preferences,
+              font: preferences.typography.calloutTitle,
               color: callout.kind.color, onLink: model.follow
             ).allowsHitTesting(false)
           }
@@ -165,7 +171,9 @@ private struct VisualRow: View {
           }
       ) {
         CodeText(wraps: preferences.wrapsCode) { width in
-          input(font: CodeStyle.font, language: block.language ?? "", minimumWidth: width)
+          input(
+            font: preferences.typography.codeFont, language: block.language ?? "",
+            minimumWidth: width)
         }
       }
       .simultaneousGesture(
@@ -183,7 +191,7 @@ private struct VisualRow: View {
           format: block.tableFormat, preferences: preferences, align: table.alignment,
           value: table.cell, onLink: model.follow, editor: editor, block: block.id)
       } else {
-        input(font: CodeStyle.font, language: "text")
+        input(font: preferences.typography.codeFont, language: "text")
       }
     }
   }
@@ -231,7 +239,7 @@ private struct VisualRow: View {
   }
 
   private func input(
-    font: NSFont = .systemFont(ofSize: NoteTypography.body),
+    font: NSFont? = nil,
     color: NSColor = NoteTypography.textColor, isStruck: Bool = false, language: String? = nil,
     minimumWidth: CGFloat = 0
   ) -> RichTextBlock {
@@ -246,7 +254,8 @@ private struct VisualRow: View {
       }
     return RichTextBlock(
       id: block.id, markdown: block.content, controller: editor.controller,
-      font: font, accent: preferences.accent, highlight: preferences.marker,
+      font: font ?? preferences.typography.bodyFont, typography: preferences.typography,
+      accent: preferences.accent, highlight: preferences.marker,
       linkColor: preferences.linkColor, color: color,
       isStruck: isStruck, codeLanguage: language, minimumWidth: minimumWidth,
       numbersLines: language != nil && preferences.numbersCode, slashEnabled: block.isSimple,

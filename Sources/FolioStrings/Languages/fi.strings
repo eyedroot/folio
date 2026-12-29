@@ -816,3 +816,7 @@
 "Time" = "Aika";
 "Date and Time" = "Päivämäärä ja aika";
 "Scientific" = "Tieteellinen";
+"Interface" = "Käyttöliittymä";
+"System Font" = "Järjestelmän fontti";
+"System Monospaced Font" = "Järjestelmän tasalevyinen fontti";
+"Reset Fonts" = "Palauta fontit";

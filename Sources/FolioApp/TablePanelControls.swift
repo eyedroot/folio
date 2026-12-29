@@ -13,7 +13,7 @@ struct TablePanelButton<Icon: View>: View {
       HStack(spacing: 8) {
         icon.frame(width: 30).accessibilityHidden(true)
         Text(title)
-          .font(.system(size: 12, weight: selected ? .semibold : .regular))
+          .interfaceFont(12, weight: selected ? .semibold : .regular)
           .fixedSize(horizontal: false, vertical: true)
           .multilineTextAlignment(.leading)
       }
@@ -44,7 +44,7 @@ struct TableColorButton: View {
         if let color {
           Circle().fill(color).frame(width: 18, height: 18)
         } else {
-          Image(systemName: emptySymbol).font(.system(size: 13))
+          Image(systemName: emptySymbol).interfaceFont(13)
         }
         if selected { Circle().strokeBorder(tint, lineWidth: 2) }
       }.frame(width: 24, height: 24).contentShape(Circle())

@@ -167,6 +167,7 @@ import Testing
     ]
     #expect(NoteListLayout(sections, previewLines: 1).rowHeight == 78)
     #expect(NoteListLayout(sections, previewLines: 3).rowHeight == 114)
+    #expect(NoteListLayout(sections, previewLines: 1, scale: 1.5).rowHeight == 102)
     let layout = NoteListLayout(sections)
     #expect(layout.height == 50 + 2 * 96 + 68 + 10_000 * 96)
     #expect(

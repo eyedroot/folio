@@ -816,3 +816,7 @@
 "Time" = "Saat";
 "Date and Time" = "Tarih ve saat";
 "Scientific" = "Bilimsel";
+"Interface" = "Arayüz";
+"System Font" = "Sistem Yazı Tipi";
+"System Monospaced Font" = "Sabit Genişlikli Sistem Yazı Tipi";
+"Reset Fonts" = "Yazı Tiplerini Sıfırla";

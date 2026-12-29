@@ -101,7 +101,7 @@ extension View {
         GeometryReader { proxy in
           ShortcutTipLayout(control: proxy[tip.anchor]) {
             Text(tip.text)
-              .font(.caption)
+              .interfaceFont(.caption)
               .foregroundStyle(.primary)
               .fixedSize(horizontal: false, vertical: true)
               .padding(.horizontal, 8).padding(.vertical, 5)

@@ -3,6 +3,7 @@ import FolioStrings
 import SwiftUI
 
 struct MermaidPreview: View {
+  @Environment(\.noteTypography) private var typography
   let source: String
   let editing: Bool
 
@@ -32,7 +33,7 @@ struct MermaidPreview: View {
     Group {
       if source.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
         Text(L("Type the text of the diagram."))
-          .font(.callout).foregroundStyle(.secondary)
+          .interfaceFont(.callout).foregroundStyle(.secondary)
           .frame(maxWidth: .infinity, alignment: .leading)
       } else if let result, result.request == request {
         if let image = result.image {
@@ -105,7 +106,7 @@ struct MermaidPreview: View {
       .overlay(alignment: .topTrailing) {
         if hovering {
           Image(systemName: "arrow.up.left.and.arrow.down.right")
-            .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+            .interfaceFont(12, weight: .medium).foregroundStyle(.secondary)
             .padding(6).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
             .allowsHitTesting(false)
         }
@@ -115,10 +116,10 @@ struct MermaidPreview: View {
   private func failure(_ message: String) -> some View {
     VStack(alignment: .leading, spacing: 9) {
       Label(message, systemImage: "exclamationmark.triangle")
-        .font(.callout).foregroundStyle(.secondary)
+        .interfaceFont(.callout).foregroundStyle(.secondary)
       if !editing {
         ScrollView(.horizontal) {
-          Text(source).font(.system(size: 14, design: .monospaced))
+          Text(source).font(Font(typography.codeFont))
             .textSelection(.enabled).fixedSize(horizontal: true, vertical: false)
         }
       }
@@ -189,7 +190,7 @@ private struct MermaidDetail: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 12) {
-        Text(L("Diagram")).font(.headline)
+        Text(L("Diagram")).interfaceFont(.headline)
         Spacer()
         Button(L("Fit")) { zoom = 1 }.help(L("Fit the diagram to the window"))
         Button {

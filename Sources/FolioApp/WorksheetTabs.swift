@@ -1,4 +1,5 @@
 import AppKit
+import FolioEditor
 import FolioStrings
 import SwiftUI
 
@@ -36,7 +37,7 @@ struct SheetTabs: View {
       Button {
         session.addSheet()
       } label: {
-        Image(systemName: "plus").font(.system(size: 12, weight: .medium))
+        Image(systemName: "plus").interfaceFont(12, weight: .medium)
           .frame(width: 26, height: 24).hitTarget(5)
       }
       .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -102,6 +103,7 @@ private struct SheetTab: NSViewRepresentable {
     control.session = session
     control.sheetName = name
     control.tint = tint
+    control.interface = context.environment.interfaceFont
     control.selected = index == session.activeSheet
     control.rename = rename
     control.requestDelete = delete
@@ -119,6 +121,7 @@ private struct SheetTab: NSViewRepresentable {
   var sheetName = ""
   var tint = NSColor.controlAccentColor
   var selected = false
+  var interface = InterfaceFont()
   var rename: (() -> Void)?
   var requestDelete: (() -> Void)?
   private var dropBefore: Bool?
@@ -126,7 +129,6 @@ private struct SheetTab: NSViewRepresentable {
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
     isBordered = false
-    font = .systemFont(ofSize: 12)
     target = self
     action = #selector(selectSheet)
     registerForDraggedTypes([Self.dragType])
@@ -135,7 +137,7 @@ private struct SheetTab: NSViewRepresentable {
   required init?(coder: NSCoder) { nil }
 
   override var intrinsicContentSize: NSSize {
-    let text = (title as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 12)])
+    let text = (title as NSString).size(withAttributes: [.font: interface.font(12)])
     return NSSize(width: max(42, ceil(text.width) + 24), height: 24)
   }
 
@@ -144,7 +146,7 @@ private struct SheetTab: NSViewRepresentable {
       tint.withAlphaComponent(0.15).setFill()
       NSBezierPath(roundedRect: bounds, xRadius: 7, yRadius: 7).fill()
     }
-    let textFont = NSFont.systemFont(ofSize: 12, weight: selected ? .semibold : .regular)
+    let textFont = interface.font(12, weight: selected ? .semibold : .regular)
     let color = selected ? tint : NSColor.secondaryLabelColor
     let text = NSAttributedString(
       string: title, attributes: [.font: textFont, .foregroundColor: color])
