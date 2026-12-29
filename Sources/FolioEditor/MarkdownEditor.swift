@@ -44,6 +44,15 @@ public enum EditorAction: Equatable {
     view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
     focus()
   }
+  package func revealHeading(at offset: Int) {
+    guard let view = textView, !view.hasMarkedText(), offset < view.string.utf16.count else {
+      return
+    }
+    let range = NSRange(location: offset, length: 0)
+    view.setSelectedRange(range)
+    view.scrollRangeToVisible(range)
+    focus()
+  }
   public func reveal(_ fragment: String) {
     guard let view = textView, !fragment.isEmpty else { return }
     let range = view.fragmentRange(fragment)

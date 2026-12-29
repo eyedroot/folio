@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Icône de Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Rédigez des notes Markdown et modifiez des classeurs Excel (<code>.xlsx</code>) dans une application native macOS.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Télécharger Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.7">v0.1.7</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Télécharger Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.8">v0.1.8</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · Français · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@ Dans le menu du crayon, choisissez une note Markdown ou un classeur Excel. Appuy
 
 ![Q4 Budget.xlsx dans Folio avec la formule de E8 et le total calculé](../../Docs/Images/spreadsheet.png)
 
-[Télécharger le classeur d’exemple (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.7/Q4-Budget.xlsx)
+[Télécharger le classeur d’exemple (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.8/Q4-Budget.xlsx)
 
 Dans les classeurs créés avec Folio, vous pouvez ajouter des feuilles, modifier la largeur des colonnes, mettre en forme les cellules et calculer des formules comme `SUM`, `AVERAGE` et `IF`. Les fichiers s’ouvrent aussi dans Excel et Numbers. Sélectionnez une plage et appuyez sur `⌘1` pour la mettre en forme ou choisissez Insérer → Graphique pour représenter les données.
 

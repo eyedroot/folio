@@ -277,6 +277,18 @@ struct Swatch: Identifiable {
   }
 }
 
+enum OutlinePosition: String, CaseIterable {
+  case left, right, off
+
+  var title: String {
+    switch self {
+    case .left: L("Left")
+    case .right: L("Right")
+    case .off: L("Off")
+    }
+  }
+}
+
 @MainActor @Observable
 final class Preferences {
   static let accents = [
@@ -327,6 +339,9 @@ final class Preferences {
   }
   var showFolders: Bool { didSet { defaults.set(showFolders, forKey: "showFolders") } }
   var sidebarOnRight: Bool { didSet { defaults.set(sidebarOnRight, forKey: "sidebarOnRight") } }
+  var outlinePosition: OutlinePosition {
+    didSet { defaults.set(outlinePosition.rawValue, forKey: "outlinePosition") }
+  }
   var folderWidth: Double { didSet { defaults.set(folderWidth, forKey: "folderWidth") } }
   var listWidth: Double { didSet { defaults.set(listWidth, forKey: "listWidth") } }
 
@@ -424,6 +439,8 @@ final class Preferences {
     saveImageURLsToVault = defaults.bool(forKey: "saveImageURLsToVault")
     showFolders = defaults.bool(forKey: "showFolders")
     sidebarOnRight = defaults.bool(forKey: "sidebarOnRight")
+    outlinePosition =
+      defaults.string(forKey: "outlinePosition").flatMap(OutlinePosition.init) ?? .right
     folderWidth = defaults.object(forKey: "folderWidth") as? Double ?? 223
     listWidth = defaults.object(forKey: "listWidth") as? Double ?? 290
     defaultMode = defaults.string(forKey: "defaultMode").flatMap(DocumentMode.init) ?? .reading

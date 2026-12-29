@@ -404,6 +404,7 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   }
 
   func testMovingSidebarKeepsEditorAndAdaptsToWindowWidthAndFocusMode() async throws {
+    model.preferences.outlinePosition = .off
     window.appearance = NSAppearance(named: .aqua)
     let prefs = model.preferences
     prefs.showFolders = true
@@ -1858,9 +1859,10 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
         try await capture(name + "-End")
         pages.append([top, try bitmap()])
       }
-      let list = model.preferences.listWidth
-      let column = min(width - list, model.preferences.contentWidth.points)
-      let left = list + (width - list - column) / 2 + 30
+      let scroll = try page()
+      let frame = scroll.convert(scroll.bounds, to: nil)
+      let column = min(frame.width, model.preferences.contentWidth.points)
+      let left = frame.midX - column / 2 + 30
       for (part, reading, visual) in zip(["top", "end"], zip(pages[0], pages[1])).map({
         ($0, $1.0, $1.1)
       }) {
@@ -2443,6 +2445,38 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
       }
       if folders { XCTAssertEqual(line(40), expected) }
     }
+  }
+
+  func testOutlineNavigatesDuplicateHeadings() async throws {
+    let text =
+      "# 여행 계획\n\n## 일정\n\n" + String(repeating: "기차와 숙소를 예약합니다.\n\n", count: 100)
+      + "## 일정\n\n마지막 날"
+    model.preferences.showFolders = true
+    try await open([("여행 계획.md", Data(text.utf8))], first: "여행 계획.md")
+    try await capture("Outline-Right")
+    let rightWidth = try page().frame.width
+    try await click(1160, 155)
+    XCTAssertGreaterThan(model.pageOffset, 500)
+    model.setMode(.source)
+    try await capture("Outline-Source")
+    try await click(1160, 185)
+    XCTAssertEqual(
+      model.editor.selection?.location,
+      (text as NSString).range(of: "## 일정", options: .backwards).location)
+    model.preferences.outlinePosition = .left
+    model.setMode(.visual)
+    window.appearance = NSAppearance(named: .darkAqua)
+    try await capture("Outline-Left")
+    XCTAssertEqual(try page().frame.width, rightWidth, accuracy: 1)
+    try await click(590, 155)
+    XCTAssertGreaterThan(model.pageOffset, 500)
+    model.preferences.outlinePosition = .off
+    try await capture("Outline-Off")
+    XCTAssertGreaterThan(try page().frame.width, rightWidth)
+    model.preferences.outlinePosition = .right
+    window.setContentSize(NSSize(width: 840, height: 540))
+    try await capture("Outline-Narrow")
+    XCTAssertEqual(model.session?.text, text)
   }
 
   func testHeadingsFoldFromTheMarginInBothModesAndOpenForLinksAndTheCursor() async throws {

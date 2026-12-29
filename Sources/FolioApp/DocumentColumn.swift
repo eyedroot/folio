@@ -55,6 +55,7 @@ struct DocumentColumn: View {
                 if id == session.documentID && model.visual == nil { session.edit(text) }
               }, onLink: model.follow
             )
+            .modifier(SourceOutline(model: model, session: session))
             .onAppear { [model] in
               model.editor.interfaceFont = { [preferences = model.preferences] in
                 preferences.interfaceFont
@@ -310,9 +311,12 @@ private struct StatusBar: View {
         Image(systemName: "checkmark.circle").help(L("Saved on this Mac"))
       }
       if let count {
-        Text(L("Characters: \(count)")).monospacedDigit().fixedSize().padding(.horizontal, 4)
+        if session.saving || session.dirty || session.path != nil { statusSeparator }
+        Text(L("Characters: \(count.formatted(.number.locale(Language.locale)))"))
+          .monospacedDigit().fixedSize()
       }
       if let path = session.path {
+        statusSeparator
         Button {
           Task { await model.showHistory() }
         } label: {
@@ -321,6 +325,7 @@ private struct StatusBar: View {
         .buttonStyle(.plain)
         .shortcutTip(model.preferences.help(.history))
         .accessibilityHint(L("See earlier versions of this note")).disabled(model.switching)
+        statusSeparator
         Button {
           model.showLinks = true
         } label: {
@@ -329,6 +334,7 @@ private struct StatusBar: View {
           LinksView(model: model, path: path)
         }
       }
+      if count != nil || session.path != nil || session.saving || session.dirty { statusSeparator }
       Menu {
         ForEach(DocumentMode.allCases) { mode in
           Button {
@@ -338,7 +344,7 @@ private struct StatusBar: View {
           }
         }
       } label: {
-        HStack(spacing: 5) {
+        HStack(spacing: 3) {
           Image(systemName: model.mode.symbol)
           Text(model.mode.title)
           Image(systemName: "chevron.down").interfaceFont(9, weight: .bold)
@@ -359,9 +365,17 @@ private struct StatusBar: View {
     }
   }
 
+  private var statusSeparator: some View {
+    Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1, height: 12)
+      .accessibilityHidden(true)
+  }
+
   private func actionLabel(_ title: String, symbol: String) -> some View {
     ViewThatFits(in: .horizontal) {
-      Label(title, systemImage: symbol).fixedSize()
+      HStack(spacing: 3) {
+        Image(systemName: symbol)
+        Text(title)
+      }.fixedSize()
       Image(systemName: symbol).frame(width: 18)
     }
     .hitTarget(6).accessibilityLabel(title)

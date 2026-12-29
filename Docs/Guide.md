@@ -74,6 +74,8 @@ If a note has no level 1 heading (`# Title`), its file name appears below the da
 
 The file name of a new note follows its title. Folio renames the file when you stop typing or open another note. An existing note is renamed too if its file was named after its title. When the name is taken, Folio adds a number, as in `Meeting 2.md`. The file keeps its name if you gave it one that differs from the title or if another note links to it.
 
+Use Settings > View and Appearance > Document > Table of Contents to choose Right (default), Left or Off. Click a heading to jump to it in reading, visual editing or Markdown source. When space is limited, open the list from the button at the selected edge. Notes with no headings or just a single level 1 heading keep the full width.
+
 In reading and visual editing, point to a heading to see an arrow on its left. Click it to fold the text up to the next heading of the same or a higher level, and click again to unfold it. Folio remembers folded headings per note on this Mac and never changes the Markdown file. Following a link into a folded part or moving the cursor there unfolds it. The first level 1 heading of a note does not fold.
 
 - Visual editing covers headings, paragraphs, lists, checkboxes, quotes and table cells. Tab and Shift+Tab move between table cells. The paragraph menu adds tables, code blocks, callouts and Mermaid diagrams.

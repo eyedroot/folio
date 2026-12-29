@@ -171,6 +171,9 @@ private struct ColorSettings: View {
         Picker(L("Open notes in"), selection: $prefs.defaultMode) {
           ForEach(DocumentMode.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
         }
+        Picker(L("Table of Contents"), selection: $prefs.outlinePosition) {
+          ForEach(OutlinePosition.allCases, id: \.self) { Text($0.title).tag($0) }
+        }.pickerStyle(.segmented)
         Picker(L("Content width"), selection: $prefs.contentWidth) {
           ForEach(ContentWidth.allCases, id: \.self) { Text($0.title).tag($0) }
         }.pickerStyle(.segmented)

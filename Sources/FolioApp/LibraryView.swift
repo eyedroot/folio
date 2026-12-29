@@ -606,7 +606,7 @@ private struct VaultMenu: View {
         Image(systemName: FolderSymbol.vault).accessibilityHidden(true)
         Text(model.name).lineLimit(1).truncationMode(.middle)
         Image(systemName: "chevron.up.chevron.down").interfaceFont(9)
-      }.foregroundStyle(model.preferences.tint).interfaceFont(13, weight: .semibold)
+      }.foregroundStyle(.primary).interfaceFont(13, weight: .semibold)
         .contentShape(Rectangle())
     }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize(
       horizontal: false, vertical: true

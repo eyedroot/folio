@@ -119,6 +119,12 @@ struct ReadingView: View {
         passedTitle = passed
         updateTitle()
       }
+      .modifier(
+        DocumentOutline(model: model, entries: outline) { index in
+          guard let document, document.records.indices.contains(index) else { return }
+          reveal(index, in: document, using: proxy)
+        }
+      )
       .onChange(of: session.documentID) { _, _ in
         passedTitle = false
         toolbarTitle = nil
@@ -173,19 +179,31 @@ struct ReadingView: View {
       default: return false
       }
     }) {
-      let folded = model.foldedHeadings(in: session.path)
-      let above = HeadingFolds(document).headings(above: i)
-      if folded.isDisjoint(with: above) {
-        proxy.scrollTo(i, anchor: .top)
-      } else {
-        model.setFoldedHeadings(folded.subtracting(above), in: session.path)
-        Task {
-          await Task.yield()
-          proxy.scrollTo(i, anchor: .top)
-        }
-      }
+      reveal(i, in: document, using: proxy)
     }
     model.fragment = nil
+  }
+
+  private var outline: [OutlineEntry] {
+    guard model.preferences.outlinePosition != .off, let document else { return [] }
+    return document.records.enumerated().compactMap { index, record in
+      guard case .heading(let level, let title) = record.block, !title.isEmpty else { return nil }
+      return OutlineEntry(target: index, level: level, title: title)
+    }
+  }
+
+  private func reveal(_ i: Int, in document: ReadingDocument, using proxy: ScrollViewProxy) {
+    let folded = model.foldedHeadings(in: session.path)
+    let above = HeadingFolds(document).headings(above: i)
+    if folded.isDisjoint(with: above) {
+      proxy.scrollTo(i, anchor: .top)
+    } else {
+      model.setFoldedHeadings(folded.subtracting(above), in: session.path)
+      Task {
+        await Task.yield()
+        proxy.scrollTo(i, anchor: .top)
+      }
+    }
   }
 }
 

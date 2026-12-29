@@ -10,6 +10,14 @@ struct VisualEditorView: View {
   @State private var address = ""
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  private var outline: [OutlineEntry] {
+    guard model.preferences.outlinePosition != .off else { return [] }
+    return editor.document.blocks.compactMap { block in
+      guard case .heading(let level, _) = block.kind, !block.content.isEmpty else { return nil }
+      return OutlineEntry(target: block.id, level: level, title: block.content)
+    }
+  }
+
   var body: some View {
     let blocks = editor.document.blocks
     let folds = HeadingFolds(editor.document)
@@ -33,6 +41,12 @@ struct VisualEditorView: View {
           .allowsHitTesting(false)
           .anchorPreference(key: NoteEnd.self, value: .top) { $0 }
       }
+      .modifier(
+        DocumentOutline(model: model, entries: outline) { id in
+          guard !editor.controller.isComposing else { return }
+          editor.scrollTarget = id
+        }
+      )
       .onChange(of: editor.scrollTarget, initial: true) { _, id in
         guard let id else { return }
         editor.scrollTarget = nil
