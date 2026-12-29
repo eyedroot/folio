@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Font Monospace Sistem";
 "Reset Fonts" = "Atur Ulang Font";
 "Table of Contents" = "Daftar isi";
+"New Tab" = "Tab Baru";
+"Close Tab" = "Tutup Tab";
+"Open in New Window" = "Buka di Jendela Baru";
+"Open in New Tab" = "Buka di Tab Baru";
+"Open to the Right" = "Buka di Sebelah Kanan";
+"Close Split" = "Tutup Panel Terpisah";
+"Drop to Split Right" = "Lepaskan untuk Membagi ke Kanan";
+"Select a note from the list." = "Pilih catatan dari daftar.";
+"Close the note in the other window or pane first." = "Tutup catatan di jendela atau panel lain terlebih dahulu.";

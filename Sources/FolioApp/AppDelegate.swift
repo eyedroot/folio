@@ -8,7 +8,12 @@ import SwiftUI
 import WebKit
 
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-  let preferences = Preferences()
+  let preferences: Preferences
+
+  init(preferences: Preferences = Preferences()) {
+    self.preferences = preferences
+    super.init()
+  }
   lazy var workspace = Workspace(preferences: preferences)
   var mainWindow: NSWindow?
   var settingsWindow: NSWindow?
@@ -27,8 +32,12 @@ import WebKit
     guard !terminating else { return .terminateLater }
     terminating = true
     Task {
-      let ready = await workspace.leaveDocument()
-      if ready { workspace.tearDown() } else { mainWindow?.makeKeyAndOrderFront(nil) }
+      let ready = await workspace.leaveAllDocuments()
+      if ready {
+        workspace.tearDown()
+      } else if !workspace.noteWindows.contains(where: { $0.model.showComparison }) {
+        mainWindow?.makeKeyAndOrderFront(nil)
+      }
       terminating = false
       sender.reply(toApplicationShouldTerminate: ready)
     }
@@ -54,6 +63,7 @@ extension AppDelegate: NSMenuItemValidation {
       backing: .buffered, defer: false)
     mainWindow = window
     workspace.mainWindow = window
+    window.tabbingMode = .disallowed
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
     window.title = "Folio"
@@ -78,7 +88,8 @@ extension AppDelegate: NSMenuItemValidation {
     workspace.openSettings = { [weak self] in self?.openSettings() }
     workspace.updates.start()
     buildMenu()
-    eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+    eventMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown]) {
+      [weak self] event in
       guard let self else { return event }
       return self.monitor(event)
     }
@@ -113,7 +124,39 @@ extension AppDelegate: NSMenuItemValidation {
     }
   }
 
-  private func monitor(_ event: NSEvent) -> NSEvent? {
+  private func activeEditor(in window: NSWindow?) -> Workspace? {
+    guard let window else { return nil }
+    if window === mainWindow { return workspace.focusedPane }
+    return workspace.noteWindows.first { $0.window === window }?.model
+  }
+
+  private func target(for action: FolioAction, in window: NSWindow? = NSApp.keyWindow) -> Workspace
+  {
+    if action.editorAction != nil
+      || [
+        .save, .history, .preview, .source, .pin, .newTab,
+        .absoluteReference, .cellFormat, .pdfZoomIn, .pdfZoomOut,
+      ].contains(action)
+    {
+      return activeEditor(in: window) ?? workspace
+    }
+    return workspace
+  }
+
+  func monitor(_ event: NSEvent) -> NSEvent? {
+    if event.type == .leftMouseDown {
+      if event.window === mainWindow, let right = workspace.rightPane {
+        for pane in [workspace, right] {
+          if let region = pane.paneRegion,
+            region.bounds.contains(region.convert(event.locationInWindow, from: nil))
+          {
+            pane.focusPane()
+            break
+          }
+        }
+      }
+      return event
+    }
     if let settingsWindow, event.window === settingsWindow {
       if let action = preferences.recording {
         if event.keyCode == 53 {
@@ -132,10 +175,11 @@ extension AppDelegate: NSMenuItemValidation {
         return nil
       }
     }
-    guard event.window === mainWindow, mainWindow?.attachedSheet == nil, NSApp.modalWindow == nil
+    guard let active = activeEditor(in: event.window), event.window?.attachedSheet == nil,
+      NSApp.modalWindow == nil
     else { return event }
-    if workspace.handleListCommand(event) { return nil }
-    if let visual = workspace.visual, workspace.search == nil,
+    if !active.isNoteWindow, workspace.handleListCommand(event) { return nil }
+    if let visual = active.visual, workspace.search == nil,
       event.keyCode == 6, event.modifierFlags.contains(.command),
       event.modifierFlags.intersection([.control, .option]).isEmpty,
       !visual.controller.isComposing, !visual.showLink
@@ -143,52 +187,54 @@ extension AppDelegate: NSMenuItemValidation {
       if event.modifierFlags.contains(.shift) { visual.undo.redo() } else { visual.undo.undo() }
       return nil
     }
-    if workspace.gallery != nil {
+    if active.gallery != nil {
       switch event.keyCode {
-      case 53, 49: workspace.gallery = nil
-      case 123: workspace.gallery?.move(-1)
-      case 124: workspace.gallery?.move(1)
+      case 53, 49: active.gallery = nil
+      case 123: active.gallery?.move(-1)
+      case 124: active.gallery?.move(1)
       default: return event.modifierFlags.contains(.command) ? event : nil
       }
       return nil
     }
-    if workspace.search != nil {
+    if !active.isNoteWindow, workspace.search != nil {
       if event.keyCode == 53, (event.window?.firstResponder as? NSTextView)?.hasMarkedText() != true
       {
         workspace.search = nil
-        workspace.editor.focus()
+        active.editor.focus()
         return nil
       }
       return event
     }
     if event.keyCode == 118,
       event.modifierFlags.isDisjoint(with: [.command, .option, .control, .shift]),
-      workspace.spreadsheet?.grid?.toggleReferenceLock() == true
+      active.spreadsheet?.grid?.toggleReferenceLock() == true
     {
       return nil
     }
-    if event.keyCode == 53, workspace.exitFocusModeIfPossible() { return nil }
-    if let delta = listMove(event) {
+    if !active.isNoteWindow, event.keyCode == 53, workspace.exitFocusModeIfPossible() { return nil }
+    if !active.isNoteWindow, let delta = listMove(event) {
       workspace.moveListSelection(delta, extending: event.modifierFlags.contains(.shift))
       return nil
     }
     guard let key = Shortcut(event: event),
       let action = preferences.action(
-        for: key, formatting: selectsFormattable, spreadsheet: workspace.spreadsheet != nil),
-      enabled(action)
+        for: key, formatting: selectsFormattable, spreadsheet: active.spreadsheet != nil),
+      enabled(action, in: event.window)
     else { return event }
     if [.pdfZoomIn, .pdfZoomOut].contains(action),
       (event.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
     {
       return event
     }
-    if !event.isARepeat { workspace.perform(action) }
+    if !event.isARepeat { target(for: action, in: event.window).perform(action) }
     return nil
   }
 
   private var selectsFormattable: Bool {
-    if let sheet = workspace.spreadsheet { return sheet.supportsFormatting }
-    guard let text = mainWindow?.firstResponder as? NSTextView, text.isEditable else {
+    if let sheet = activeEditor(in: NSApp.keyWindow)?.spreadsheet {
+      return sheet.supportsFormatting
+    }
+    guard let text = NSApp.keyWindow?.firstResponder as? NSTextView, text.isEditable else {
       return false
     }
     return text.selectedRange().length > 0
@@ -203,11 +249,18 @@ extension AppDelegate: NSMenuItemValidation {
     return event.keyCode == 125 ? 1 : -1
   }
 
-  private func enabled(_ action: FolioAction) -> Bool {
+  private func enabled(_ action: FolioAction, in window: NSWindow? = NSApp.keyWindow) -> Bool {
     if action == .preferences { return true }
-    guard NSApp.keyWindow === mainWindow, workspace.search == nil, workspace.gallery == nil,
-      mainWindow?.attachedSheet == nil
+    guard let active = activeEditor(in: window), active.gallery == nil,
+      active.isNoteWindow || workspace.search == nil, window?.attachedSheet == nil
     else { return false }
+    if active.isNoteWindow && action.editorAction == nil
+      && ![.save, .history, .source].contains(action)
+    {
+      return false
+    }
+    if action == .newTab { return active.canChangeTabs }
+    let workspace = target(for: action, in: window)
     if [.openNote, .openVault, .newVault, .newNote, .newWorkbook].contains(action) {
       return !workspace.switching
     }
@@ -253,12 +306,29 @@ extension AppDelegate: NSMenuItemValidation {
   @objc private func execute(_ sender: NSMenuItem) {
     guard let id = sender.representedObject as? String, let action = FolioAction(rawValue: id)
     else { return }
-    workspace.perform(action)
+    target(for: action).perform(action)
+  }
+
+  @objc private func closeDocument(_ sender: NSMenuItem) {
+    if let pane = activeEditor(in: NSApp.keyWindow), pane.showsTabs {
+      let id = pane.currentTab.id
+      Task { await pane.closeTab(id) }
+    } else {
+      NSApp.keyWindow?.performClose(sender)
+    }
   }
 
   func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    if menuItem.action == #selector(closeDocument(_:)) {
+      let pane = activeEditor(in: NSApp.keyWindow)
+      menuItem.title = pane?.showsTabs == true ? L("Close Tab") : L("Close Window")
+      return NSApp.keyWindow?.attachedSheet == nil
+        && NSApp.keyWindow?.styleMask.contains(.closable) == true
+    }
     if let id = menuItem.representedObject as? String, let action = FolioAction(rawValue: id) {
-      if action == .pin, let path = workspace.current { menuItem.title = workspace.pinTitle(path) }
+      if action == .pin, let path = target(for: action).current {
+        menuItem.title = workspace.pinTitle(path)
+      }
       if action == .trash {
         menuItem.title = workspace.trashTitle(count: workspace.listSelectionCount)
       }
@@ -313,13 +383,15 @@ extension AppDelegate: NSMenuItemValidation {
       withTitle: L("Quit Folio"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"
     )
     let file = menu(L("File"))
-    add(file, [.newNote, .newWorkbook, .newVault, .openVault, .openNote, .save, .history, .pin])
+    add(
+      file,
+      [.newNote, .newTab, .newWorkbook, .newVault, .openVault, .openNote, .save, .history, .pin])
     file.addItem(.separator())
     add(file, [.trash])
     file.addItem(.separator())
     file.addItem(
-      withTitle: L("Close Window"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"
-    )
+      withTitle: L("Close Window"), action: #selector(closeDocument(_:)), keyEquivalent: "w"
+    ).target = self
     let edit = menu(L("Edit"))
     edit.delegate = self
     edit.addItem(withTitle: L("Undo"), action: Selector(("undo:")), keyEquivalent: "z").tag = 1

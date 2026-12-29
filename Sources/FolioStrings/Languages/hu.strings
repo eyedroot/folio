@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Rögzített szélességű rendszerbetűtípus";
 "Reset Fonts" = "Betűtípusok visszaállítása";
 "Table of Contents" = "Tartalomjegyzék";
+"New Tab" = "Új lap";
+"Close Tab" = "Lap bezárása";
+"Open in New Window" = "Megnyitás új ablakban";
+"Open in New Tab" = "Megnyitás új lapon";
+"Open to the Right" = "Megnyitás jobb oldalon";
+"Close Split" = "Osztott ablaktáb bezárása";
+"Drop to Split Right" = "Húzza ide a jobb oldali felosztáshoz";
+"Select a note from the list." = "Válasszon egy jegyzetet a listából.";
+"Close the note in the other window or pane first." = "Először zárja be a jegyzetet a másik ablakban vagy ablaktáblában.";

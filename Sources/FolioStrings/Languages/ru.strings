@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Системный моноширинный шрифт";
 "Reset Fonts" = "Сбросить шрифты";
 "Table of Contents" = "Оглавление";
+"New Tab" = "Новая вкладка";
+"Close Tab" = "Закрыть вкладку";
+"Open in New Window" = "Открыть в новом окне";
+"Open in New Tab" = "Открыть в новой вкладке";
+"Open to the Right" = "Открыть справа";
+"Close Split" = "Закрыть разделённую панель";
+"Drop to Split Right" = "Отпустите, чтобы разделить справа";
+"Select a note from the list." = "Выберите заметку из списка.";
+"Close the note in the other window or pane first." = "Сначала закройте заметку в другом окне или панели.";

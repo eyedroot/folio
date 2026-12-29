@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Systemowa czcionka o stałej szerokości";
 "Reset Fonts" = "Wyzeruj czcionki";
 "Table of Contents" = "Spis treści";
+"New Tab" = "Nowa karta";
+"Close Tab" = "Zamknij kartę";
+"Open in New Window" = "Otwórz w nowym oknie";
+"Open in New Tab" = "Otwórz w nowej karcie";
+"Open to the Right" = "Otwórz po prawej";
+"Close Split" = "Zamknij podzielony panel";
+"Drop to Split Right" = "Upuść, aby podzielić po prawej";
+"Select a note from the list." = "Wybierz notatkę z listy.";
+"Close the note in the other window or pane first." = "Najpierw zamknij notatkę w drugim oknie lub panelu.";

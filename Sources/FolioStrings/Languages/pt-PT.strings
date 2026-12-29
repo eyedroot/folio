@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Fonte monoespaçada do sistema";
 "Reset Fonts" = "Repor fontes";
 "Table of Contents" = "Índice";
+"New Tab" = "Novo separador";
+"Close Tab" = "Fechar separador";
+"Open in New Window" = "Abrir numa nova janela";
+"Open in New Tab" = "Abrir num novo separador";
+"Open to the Right" = "Abrir à direita";
+"Close Split" = "Fechar painel dividido";
+"Drop to Split Right" = "Largue para dividir à direita";
+"Select a note from the list." = "Selecione uma nota da lista.";
+"Close the note in the other window or pane first." = "Feche primeiro a nota na outra janela ou painel.";

@@ -185,7 +185,9 @@ struct ReadingView: View {
   }
 
   private var outline: [OutlineEntry] {
-    guard model.preferences.outlinePosition != .off, let document else { return [] }
+    guard !model.isNoteWindow, model.preferences.outlinePosition != .off, let document else {
+      return []
+    }
     return document.records.enumerated().compactMap { index, record in
       guard case .heading(let level, let title) = record.block, !title.isEmpty else { return nil }
       return OutlineEntry(target: index, level: level, title: title)

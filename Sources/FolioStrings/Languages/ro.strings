@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Fontul monospațiat al sistemului";
 "Reset Fonts" = "Resetează fonturile";
 "Table of Contents" = "Cuprins";
+"New Tab" = "Filă nouă";
+"Close Tab" = "Închide fila";
+"Open in New Window" = "Deschide într-o fereastră nouă";
+"Open in New Tab" = "Deschide într-o filă nouă";
+"Open to the Right" = "Deschide în dreapta";
+"Close Split" = "Închide panoul divizat";
+"Drop to Split Right" = "Eliberează pentru a diviza în dreapta";
+"Select a note from the list." = "Selectează o notiță din listă.";
+"Close the note in the other window or pane first." = "Închide mai întâi notița din cealaltă fereastră sau din celălalt panou.";

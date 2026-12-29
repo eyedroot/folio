@@ -51,6 +51,17 @@ struct LinkChoice: Identifiable {
 
 @MainActor @Observable
 final class Workspace {
+  @ObservationIgnored weak var libraryOwner: Workspace?
+  var isNoteWindow = false
+  var noteWindows: [NoteEditorWindow] = []
+  var rightPane: Workspace?
+  var rightFocused = false
+  var draggingNote: String?
+  var openingAuxiliary = false
+  var tabs = [DocumentTab()]
+  var tabIndex = 0
+  var changingTabs = false
+  @ObservationIgnored var pendingSourceSelection: NSRange?
   let preferences: Preferences
   let successToast = SuccessToast()
   @ObservationIgnored var trashFile: DocumentChanges.Trash = { vault, file in try vault.trash(file)
@@ -127,6 +138,7 @@ final class Workspace {
   var confirmForget = false
   @ObservationIgnored var openSettings: () -> Void = {}
   @ObservationIgnored weak var mainWindow: NSWindow?
+  @ObservationIgnored weak var paneRegion: NSView?
   @ObservationIgnored private var changingPaths = false
   @ObservationIgnored private var lastUpdate: Task<Void, Never>?
   @ObservationIgnored private var listingRevision = 0
@@ -155,6 +167,42 @@ final class Workspace {
     chooseImage = { [filePicker] in try await filePicker.choose(.image) }
     editor.onMount = { [weak self] in self?.focusMountedSource($0) }
     editor.onAttachment = { [weak self] in self?.insertAttachments($0) }
+  }
+
+  func makeAuxiliary(item: OpenVault, window: Bool, draftID: UUID = UUID()) -> Workspace {
+    let pane = Workspace(preferences: preferences, support: support, isolated: isolated)
+    pane.libraryOwner = self
+    pane.isNoteWindow = window
+    pane.mainWindow = window ? nil : mainWindow
+    pane.activeVault = item
+    pane.browser = browser
+    pane.snapshot = snapshot
+    pane.rows = rows
+    pane.filter = filter
+    let session = NoteSession(
+      vault: item.vault, recoveryDirectory: support.appending(path: "Recovery"),
+      additionalDraftID: draftID)
+    pane.session = session
+    session.didSave = { [weak pane] document in
+      guard let pane, pane.activeVault != nil else { return }
+      pane.scheduleFileName()
+      pane.libraryOwner?.saved(document, fromAuxiliary: true)
+    }
+    return pane
+  }
+
+  func clearDocument() {
+    guard session?.dirty != true, session?.saving != true else { return }
+    landing = false
+    otherDocument = nil
+    session?.close()
+    setMode(.reading)
+    readingSnapshot = nil
+    readingHeader = nil
+    pageOffset = 0
+    carriedOffset = nil
+    pendingSourceSelection = nil
+    listSelection = NoteListSelection()
   }
 
   var vault: Vault? { session?.vault }
@@ -311,6 +359,7 @@ final class Workspace {
 
   /// A note that others link to by name keeps its file name, because Folio does not edit the links.
   private func canRename(_ path: String, in item: OpenVault) async -> Bool {
+    if let libraryOwner { return await libraryOwner.canRename(path, in: item) }
     let file = item.vault.root.appending(path: path).path
     guard let browser, !changingPaths,
       !openVaults.contains(where: { $0 !== item && file.hasPrefix($0.vault.root.path + "/") })
@@ -320,6 +369,11 @@ final class Workspace {
   }
 
   private func renamed(_ move: VaultMove, in item: OpenVault) {
+    if let libraryOwner {
+      libraryOwner.renamed(move, in: item)
+      return
+    }
+    updateTabPaths(move.relocated)
     item.settings.apply(move)
     item.persist(in: preferences.defaults)
     guard activeVault === item else { return }
@@ -399,7 +453,7 @@ final class Workspace {
   }
 
   private func activate(_ item: OpenVault, preferred: String? = nil, folder: String? = nil) async {
-    guard !switching else { return }
+    guard !switching, !openingAuxiliary, !changingTabs else { return }
     if activeVault === item {
       if let preferred {
         await select(preferred)
@@ -417,9 +471,10 @@ final class Workspace {
       }
       let next = NoteSession(vault: root, recoveryDirectory: support.appending(path: "Recovery"))
       let recovered = try await next.recoverIfNeeded()
-      guard await leaveDocument() else { return }
+      guard await leaveAllDocuments() else { return }
       if indexing || changeTask != nil { activeVault?.refreshFolders() }
       await lastUpdate?.value
+      guard readyToDetach else { return }
       detachEditor()
       if !openVaults.contains(where: { $0 === item }) {
         register(item)
@@ -461,7 +516,10 @@ final class Workspace {
             notes: cached, folders: Array(Set(cached.map(\.folder).filter { !$0.isEmpty })).sorted()
           ), partial: true)
       }
-      if browser === index { refresh() }
+      if browser === index {
+        await recoverAdditionalDrafts(in: item)
+        refresh()
+      }
     } catch { notice = message(for: error) }
   }
 
@@ -477,15 +535,17 @@ final class Workspace {
   }
 
   func disconnect(forget: Bool = false) async {
-    guard !switching, let browser, let closing = activeVault else { return }
+    guard !switching, !openingAuxiliary, !changingTabs, let browser, let closing = activeVault
+    else { return }
     if let next = openVaults.first(where: { $0 !== closing }) {
       await activate(next)
       guard activeVault === next else { return }
     } else {
       switching = true
       defer { switching = false }
-      guard await leaveDocument() else { return }
+      guard await leaveAllDocuments() else { return }
       await lastUpdate?.value
+      guard readyToDetach else { return }
       detachEditor()
     }
     if openVaults.count == 1 { wakeTask?.cancel() }
@@ -508,13 +568,22 @@ final class Workspace {
   }
 
   private func detachEditor() {
+    rightPane?.tearDown()
+    rightPane = nil
+    rightFocused = false
+    for window in noteWindows { window.finishClosing() }
+    noteWindows = []
+    draggingNote = nil
+    tabs = [DocumentTab()]
+    tabIndex = 0
+    pendingSourceSelection = nil
     listSelection = NoteListSelection()
     filePicker.cancel()
     imageInsertion = nil
     historyRequest = nil
     otherDocument = nil
     showWorkbookName = false
-    MermaidRenderer.shared.clear()
+    if libraryOwner == nil { MermaidRenderer.shared.clear() }
     listTarget = nil
     listTask?.cancel()
     listTask = nil
@@ -593,6 +662,10 @@ final class Workspace {
   }
 
   func refresh(rechecking: Bool = false) {
+    if let libraryOwner {
+      libraryOwner.refresh(rechecking: rechecking)
+      return
+    }
     guard !changingPaths, let browser else { return }
     if indexing {
       refreshRequested = true
@@ -607,6 +680,17 @@ final class Workspace {
           await session?.checkForExternalChange()
           if let session, mode == .visual && visual?.id != session.documentID {
             visual = VisualEditing(session: session)
+          }
+        }
+        for pane in auxiliaryEditors
+        where !pane.switching && !pane.editor.isComposing
+          && pane.visual?.controller.isComposing != true
+        {
+          await pane.session?.checkForExternalChange()
+          if let session = pane.session,
+            pane.mode == .visual && pane.visual?.id != session.documentID
+          {
+            pane.visual = VisualEditing(session: session)
           }
         }
         let library = try await browser.refresh { [weak self] done, total, first in
@@ -739,6 +823,11 @@ final class Workspace {
   private func makeRows() {
     rows = BrowserRows(
       snapshot: snapshot, filter: filter, pins: state.pins, options: state.options(for: filter))
+    for pane in auxiliaryEditors {
+      pane.snapshot = snapshot
+      pane.rows = rows
+      pane.filter = filter
+    }
     if listSelection.paths != nil {
       let visible = rows
       let scope = filter
@@ -753,11 +842,13 @@ final class Workspace {
     activeVault?.persist(in: preferences.defaults)
   }
 
-  private func saved(_ document: VaultDocument) {
+  private func saved(_ document: VaultDocument, fromAuxiliary: Bool = false) {
     guard let browser else { return }
-    scheduleFileName()
-    state.visit(document.path)
-    persist()
+    if !fromAuxiliary {
+      scheduleFileName()
+      state.visit(document.path)
+      persist()
+    }
     let previous = lastUpdate
     let previousListing = listingRevision
     lastUpdate = Task {
@@ -785,6 +876,7 @@ final class Workspace {
   }
 
   func togglePin(_ path: String, announces: Bool = true) {
+    if let libraryOwner { return libraryOwner.togglePin(path, announces: announces) }
     if state.pins.remove(path) == nil { state.pins.insert(path) }
     persist()
     makeRows()
@@ -796,10 +888,12 @@ final class Workspace {
   }
 
   func selectScope(_ scope: FolderScope) async {
-    guard !switching else { return }
+    if let libraryOwner { return await libraryOwner.selectScope(scope) }
+    guard !switching, !openingAuxiliary, !changingTabs else { return }
     switching = true
     let ready = await flush()
     switching = false
+    focusPane()
     guard ready else { return }
     listSelection = NoteListSelection()
     landing = false
@@ -825,6 +919,10 @@ final class Workspace {
   }
 
   private func recordVisit(_ path: String, scope: FolderScope?, listed: Bool = true) {
+    if let libraryOwner {
+      if !isNoteWindow { libraryOwner.recordVisit(path, scope: scope, listed: listed) }
+      return
+    }
     state.visit(path)
     if let scope {
       applyScope(scope)
@@ -860,6 +958,7 @@ final class Workspace {
   }
 
   func selectFromList(_ path: String, automatic: Bool = false) {
+    guard !openingAuxiliary, !focusedPane.changingTabs else { return }
     mainWindow?.makeFirstResponder(nil)
     listSelection = NoteListSelection()
     listTarget = (path, automatic)
@@ -869,7 +968,7 @@ final class Workspace {
       while let target = listTarget {
         listTarget = nil
         browsingList = true
-        await select(target.path, auto: target.automatic)
+        await openFromLibrary(target.path, automatic: target.automatic)
         browsingList = false
       }
       listTask = nil
@@ -893,9 +992,26 @@ final class Workspace {
 
   func select(
     _ path: String, fragment: String? = nil, auto: Bool = false,
-    opening: FileOpening = .preference, source: String? = nil, revealFolder: Bool = false
+    opening: FileOpening = .preference, source: String? = nil, revealFolder: Bool = false,
+    restoringTab: Bool = false
   ) async {
-    guard !switching, let session else { return }
+    guard !switching, !changingTabs || restoringTab, let session else { return }
+    if library.openingAuxiliary && (libraryOwner == nil || library.rightPane === self) { return }
+    if let libraryOwner,
+      (isNoteWindow && session.isOpen && path != current) || path.isOtherDocumentPath
+    {
+      libraryOwner.mainWindow?.makeKeyAndOrderFront(nil)
+      libraryOwner.focusPane()
+      await libraryOwner.select(
+        path, fragment: fragment, auto: auto, opening: opening, source: source,
+        revealFolder: revealFolder)
+      return
+    }
+    if opening != .defaultApp && focusOtherEditor(of: path) {
+      search = nil
+      return
+    }
+    focusPane()
     listSelection = NoteListSelection()
     landing = false
     search = nil
@@ -953,7 +1069,8 @@ final class Workspace {
     if current != path || preview != nil || session.issue != nil {
       let vault = session.vault
       do {
-        let mode = fragment == nil ? preferences.defaultMode : .reading
+        let mode: DocumentMode =
+          isNoteWindow ? .visual : (fragment == nil ? preferences.defaultMode : .reading)
         let (document, parsed, visual) = try await Task.detached(priority: .userInitiated) {
           let document = try vault.read(path)
           return (
@@ -961,7 +1078,9 @@ final class Workspace {
             mode == .visual ? VisualDocument(document.text) : nil
           )
         }.value
-        guard self.session === session else { return }
+        guard self.session === session, !session.dirty, !session.saving,
+          !focusOtherEditor(of: path)
+        else { return }
         otherDocument = nil
         session.open(document)
         setMode(mode, parsed: visual, takesFocus: false)
@@ -1098,7 +1217,8 @@ final class Workspace {
   }
 
   func newNote() async {
-    guard !switching else { return }
+    guard !switching, !changingTabs, !library.openingAuxiliary, !isNoteWindow else { return }
+    focusPane()
     guard let session else {
       chooseVault()
       return
@@ -1185,6 +1305,7 @@ final class Workspace {
     guard !switching, activeVault === item, !note.path.isOtherDocumentPath, title != note.title,
       let session
     else { return }
+    guard !blocksOpenEditor([note.path]) else { return }
     guard !title.isEmpty else {
       notice = L("Enter a valid name.")
       return
@@ -1279,6 +1400,8 @@ final class Workspace {
     _ files: [NoteSummary], in item: OpenVault, movingTo folder: String?, undo: DocumentUndo?
   ) async {
     guard let browser else { return }
+    let affected = undo?.changes.compactMap(\.destination) ?? files.map(\.path)
+    guard !blocksOpenEditor(affected) else { return }
     switching = true
     defer {
       switching = false
@@ -1316,6 +1439,11 @@ final class Workspace {
     landing = false
     let removedPaths = undo == nil ? originals : Set(changed.compactMap(\.destination))
     let openedItemChanged = original.map(removedPaths.contains) == true
+    updateTabPaths { path in
+      guard removedPaths.contains(path) else { return path }
+      let change = changed.first { undo == nil ? $0.original == path : $0.destination == path }
+      return undo == nil ? change?.destination : change?.original
+    }
     let restorePrevious = undo.flatMap { saved in
       saved.previous.flatMap { originals.contains($0) && current == saved.after ? $0 : nil }
     }
@@ -1429,6 +1557,7 @@ final class Workspace {
       }
     }
     let active = item === activeVault
+    if active && blocksOpenEditor([source]) { return }
     switching = true
     pendingFolder = PendingFolderChange(
       in: item, folders: active ? snapshot.folders : item.folders,
@@ -1465,6 +1594,7 @@ final class Workspace {
       }
       item.persist(in: preferences.defaults)
       if active {
+        updateTabPaths(move.relocated)
         listingRevision += 1
         if move.isDirectory {
           snapshot.folders = snapshot.folders.map(move.relocated)
@@ -1557,6 +1687,10 @@ final class Workspace {
   }
 
   func follow(_ target: String, from source: String) {
+    if isNoteWindow, let libraryOwner {
+      libraryOwner.follow(target, from: source)
+      return
+    }
     guard let vault else { return }
     if target.hasPrefix(NoteOutline.tagScheme) {
       return selectTag(String(target.dropFirst(NoteOutline.tagScheme.count)))
@@ -1739,6 +1873,10 @@ final class Workspace {
   }
 
   func focusMountedSource(_ documentID: String) {
+    if let range = pendingSourceSelection, mode == .source, session?.documentID == documentID {
+      pendingSourceSelection = nil
+      editor.restoreSelection(range)
+    }
     guard sourceFocusID == documentID, mode == .source, session?.documentID == documentID else {
       return
     }
@@ -1788,11 +1926,12 @@ final class Workspace {
 
   func perform(_ action: FolioAction) {
     switch action {
-    case .preferences: openSettings()
+    case .preferences: library.openSettings()
+    case .newTab: Task { await focusedPane.newTab() }
     case .openVault: chooseVault()
     case .newVault: chooseNewVault()
     case .openNote: chooseFile()
-    case .newNote: Task { await newNote() }
+    case .newNote: Task { await focusedPane.newNote() }
     case .newWorkbook:
       if vault == nil { chooseVault() } else { showWorkbookName = true }
     case .save:
@@ -1823,7 +1962,7 @@ final class Workspace {
         preferences.showFolders.toggle()
       }
     case .focus: focusMode.toggle()
-    case .preview: setMode(reading ? .visual : .reading)
+    case .preview: if !isNoteWindow { setMode(reading ? .visual : .reading) }
     case .source: setMode(mode == .source ? .visual : .source)
     case .absoluteReference: spreadsheet?.grid?.toggleReferenceLock()
     case .cellFormat:

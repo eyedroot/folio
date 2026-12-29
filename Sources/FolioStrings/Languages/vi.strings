@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Phông chữ đơn cách hệ thống";
 "Reset Fonts" = "Đặt lại phông chữ";
 "Table of Contents" = "Mục lục";
+"New Tab" = "Tab mới";
+"Close Tab" = "Đóng tab";
+"Open in New Window" = "Mở trong cửa sổ mới";
+"Open in New Tab" = "Mở trong tab mới";
+"Open to the Right" = "Mở bên phải";
+"Close Split" = "Đóng khung chia";
+"Drop to Split Right" = "Thả để chia sang phải";
+"Select a note from the list." = "Chọn một ghi chú từ danh sách.";
+"Close the note in the other window or pane first." = "Trước tiên, hãy đóng ghi chú trong cửa sổ hoặc khung khác.";

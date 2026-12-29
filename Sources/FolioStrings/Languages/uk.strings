@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Системний моноширинний шрифт";
 "Reset Fonts" = "Скинути шрифти";
 "Table of Contents" = "Зміст";
+"New Tab" = "Нова вкладка";
+"Close Tab" = "Закрити вкладку";
+"Open in New Window" = "Відкрити в новому вікні";
+"Open in New Tab" = "Відкрити в новій вкладці";
+"Open to the Right" = "Відкрити праворуч";
+"Close Split" = "Закрити розділену панель";
+"Drop to Split Right" = "Відпустіть, щоб розділити праворуч";
+"Select a note from the list." = "Виберіть нотатку зі списку.";
+"Close the note in the other window or pane first." = "Спочатку закрийте нотатку в іншому вікні або панелі.";

@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Järjestelmän tasalevyinen fontti";
 "Reset Fonts" = "Palauta fontit";
 "Table of Contents" = "Sisällysluettelo";
+"New Tab" = "Uusi välilehti";
+"Close Tab" = "Sulje välilehti";
+"Open in New Window" = "Avaa uudessa ikkunassa";
+"Open in New Tab" = "Avaa uudessa välilehdessä";
+"Open to the Right" = "Avaa oikealle";
+"Close Split" = "Sulje jaettu näkymä";
+"Drop to Split Right" = "Jaa oikealle pudottamalla";
+"Select a note from the list." = "Valitse muistiinpano luettelosta.";
+"Close the note in the other window or pane first." = "Sulje muistiinpano ensin toisessa ikkunassa tai ruudussa.";

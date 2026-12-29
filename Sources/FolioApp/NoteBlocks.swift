@@ -29,7 +29,10 @@ struct NoteLocationLine: View {
   var body: some View {
     let folders = session.folder.split(separator: "/").map(String.init)
     HStack(spacing: 7) {
-      if folders.isEmpty {
+      if model.isNoteWindow {
+        Text(verbatim: session.folder.isEmpty ? model.name : session.folder)
+          .truncationMode(.middle)
+      } else if folders.isEmpty {
         folderButton(model.name, path: "")
       } else {
         ViewThatFits(in: .horizontal) {
@@ -41,11 +44,18 @@ struct NoteLocationLine: View {
         }
       }
       Text("·").accessibilityHidden(true)
-      Text(
-        session.modified,
-        format: .dateTime.year().month(.wide).day().hour().minute().locale(Language.locale)
-      )
-      .layoutPriority(1)
+      if model.split {
+        Text(
+          session.modified, format: .dateTime.year().month(.twoDigits).day().locale(Language.locale)
+        )
+        .layoutPriority(1)
+      } else {
+        Text(
+          session.modified,
+          format: .dateTime.year().month(.wide).day().hour().minute().locale(Language.locale)
+        )
+        .layoutPriority(1)
+      }
     }
     .lineLimit(1).interfaceFont(14).foregroundStyle(.secondary)
     .frame(maxWidth: .infinity)

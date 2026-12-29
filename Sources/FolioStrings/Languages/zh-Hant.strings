@@ -821,3 +821,12 @@
 "System Monospaced Font" = "系統等寬字體";
 "Reset Fonts" = "重置字體";
 "Table of Contents" = "目錄";
+"New Tab" = "新增分頁";
+"Close Tab" = "關閉分頁";
+"Open in New Window" = "在新視窗中打開";
+"Open in New Tab" = "在新分頁中打開";
+"Open to the Right" = "在右側打開";
+"Close Split" = "關閉分割面板";
+"Drop to Split Right" = "放下以在右側分割";
+"Select a note from the list." = "從列表中選擇一則備忘錄。";
+"Close the note in the other window or pane first." = "請先關閉其他視窗或面板中的備忘錄。";

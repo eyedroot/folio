@@ -44,6 +44,13 @@ public enum EditorAction: Equatable {
     view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
     focus()
   }
+  package func restoreSelection(_ range: NSRange) {
+    guard let view = textView, !view.hasMarkedText(), range.location != NSNotFound,
+      NSMaxRange(range) <= view.string.utf16.count
+    else { return }
+    view.setSelectedRange(range)
+    view.scrollRangeToVisible(range)
+  }
   package func revealHeading(at offset: Int) {
     guard let view = textView, !view.hasMarkedText(), offset < view.string.utf16.count else {
       return
@@ -169,6 +176,9 @@ public struct MarkdownEditor: NSViewRepresentable {
     }
   }
   @MainActor public final class Coordinator: NSObject, NSTextViewDelegate {
+    // The window undo manager would mix edits from both sides of a split.
+    private let undo = UndoManager()
+    public func undoManager(for view: NSTextView) -> UndoManager? { undo }
     private weak var undoView: MarkdownTextView?
     var documentID: String?
     var onChange: (String) -> Void = { _ in }
@@ -206,7 +216,6 @@ public struct MarkdownEditor: NSViewRepresentable {
     }
     public func textDidChange(_ notification: Notification) {
       guard let view = notification.object as? MarkdownTextView else { return }
-      // The window's undo manager may still be nil when SwiftUI mounts the view.
       if undoView == nil, let manager = view.undoManager {
         undoView = view
         for name: Notification.Name in [.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {

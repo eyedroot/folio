@@ -8,10 +8,58 @@ struct DocumentColumn: View {
   let showsLibraryTools: Bool
   let windowInset: CGFloat
   @State private var toolbarTitle: String?
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var rightTitle: String?
+  @State private var proportion: CGFloat = 0.5
+
   var body: some View {
     VStack(spacing: 0) {
-      toolbar
+      DocumentToolbar(
+        model: model.focusedPane, showsLibraryTools: showsLibraryTools, windowInset: windowInset,
+        toolbarTitle: model.rightFocused ? rightTitle : toolbarTitle)
+      GeometryReader { geometry in
+        let width = max(0, geometry.size.width)
+        let minimum = min(width / 2, 290)
+        let left = min(width - minimum, max(minimum, width * proportion))
+        HStack(spacing: 0) {
+          DocumentPane(model: model, toolbarTitle: $toolbarTitle)
+            .frame(width: model.rightPane == nil ? width : left)
+          if let right = model.rightPane {
+            DocumentPane(model: right, toolbarTitle: $rightTitle)
+              .modifier(AuxiliaryPresentation(model: right))
+              .frame(width: max(0, width - left))
+          }
+        }
+        .overlay(alignment: .leading) {
+          if model.rightPane != nil, width > 0 {
+            ColumnGrip(
+              value: Binding(get: { left }, set: { proportion = $0 / width }),
+              limits: minimum...(width - minimum), onRight: false, inset: left)
+          }
+        }
+        .overlay { if model.draggingNote != nil { NoteSplitDrop(model: model) } }
+      }
+    }
+  }
+}
+
+private struct DocumentPane: View {
+  let model: Workspace
+  @Binding var toolbarTitle: String?
+
+  var body: some View {
+    VStack(spacing: 0) {
+      if model.showsTabs { DocumentTabBar(model: model) }
+      document.id(model.currentTab.id)
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background { if model.split && !model.isNoteWindow { PaneRegion(model: model) } }
+    .clipped()
+    .onChange(of: model.current) { toolbarTitle = nil }
+    .onDisappear { toolbarTitle = nil }
+  }
+
+  private var document: some View {
+    VStack(spacing: 0) {
       if let spreadsheet = model.spreadsheet {
         SpreadsheetView(model: model, session: spreadsheet)
       } else if let page = model.page {
@@ -77,7 +125,12 @@ struct DocumentColumn: View {
         Spacer()
         if model.indexing || model.switching {
           ProgressView().controlSize(.small)
-        } else {
+        } else if model.showsTabs {
+          Image(systemName: "doc.text").font(.system(size: 32, weight: .light)).foregroundStyle(
+            .tertiary)
+          Text(L("Select a note from the list.")).foregroundStyle(.secondary).padding(.vertical, 12)
+          Button(model.preferences.help(.quick)) { model.library.perform(.quick) }
+        } else if !model.isNoteWindow {
           Image(systemName: "square.and.pencil").font(.system(size: 38, weight: .light))
             .foregroundStyle(.tertiary)
           Text(L("Choose a note or write a new one.")).foregroundStyle(.secondary).padding(
@@ -89,10 +142,16 @@ struct DocumentColumn: View {
         Spacer()
       }
     }.frame(maxWidth: .infinity, maxHeight: .infinity)
-      .onChange(of: model.current) { toolbarTitle = nil }
   }
+}
 
-  private var toolbar: some View {
+private struct DocumentToolbar: View {
+  let model: Workspace
+  let showsLibraryTools: Bool
+  let windowInset: CGFloat
+  let toolbarTitle: String?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  var body: some View {
     GeometryReader { geometry in
       let width = geometry.size.width - windowInset
       let editing = !model.reading || model.spreadsheet != nil
@@ -101,11 +160,11 @@ struct DocumentColumn: View {
       ToolbarGlass {
         HStack(spacing: 0) {
           if showsLibraryTools {
-            NewFileMenu(model: model).padding(.trailing, ToolbarMetrics.spacing)
+            NewFileMenu(model: model.library).padding(.trailing, ToolbarMetrics.spacing)
           }
-          if model.focusMode {
+          if model.library.focusMode && !model.isNoteWindow {
             Button {
-              model.perform(.focus)
+              model.library.perform(.focus)
             } label: {
               Label(L("Leave Focus Mode"), systemImage: "arrow.down.right.and.arrow.up.left")
                 .interfaceFont(13, weight: .medium).padding(.horizontal, 13)
@@ -118,21 +177,23 @@ struct DocumentColumn: View {
             )
             .padding(.trailing, ToolbarMetrics.spacing)
           }
-          HStack(spacing: 0) {
-            if !model.focusMode {
-              ToolButton("rectangle.expand.vertical", model.preferences.help(.focus)) {
-                model.perform(.focus)
+          if !model.isNoteWindow {
+            HStack(spacing: 0) {
+              if !model.library.focusMode {
+                ToolButton("rectangle.expand.vertical", model.preferences.help(.focus)) {
+                  model.library.perform(.focus)
+                }
+              }
+              // The narrowest editing toolbar has no room; the list and View menu still offer it.
+              if !editing || !compact {
+                ToolButton("clock", model.preferences.help(.recent)) {
+                  model.library.perform(.recent)
+                }
               }
             }
-            // The narrowest editing toolbar has no room; the list and View menu still offer it.
-            if !editing || !compact {
-              ToolButton("clock", model.preferences.help(.recent)) {
-                model.perform(.recent)
-              }
-            }
+            .environment(\.toolbarGlyphWidth, itemWidth)
+            .toolbarCapsule()
           }
-          .environment(\.toolbarGlyphWidth, itemWidth)
-          .toolbarCapsule()
           Spacer(minLength: ToolbarMetrics.spacing)
           if let spreadsheet = model.spreadsheet {
             SheetTools(model: model, session: spreadsheet, itemWidth: itemWidth)
@@ -146,12 +207,12 @@ struct DocumentColumn: View {
             .toolbarCapsule()
           if showsLibraryTools {
             if !editing, toolbarTitle == nil, !compact {
-              NoteSearchButton(model: model)
+              NoteSearchButton(model: model.library)
                 .frame(width: min(326, width * 0.40))
                 .padding(.leading, ToolbarMetrics.spacing)
             } else {
               ToolButton("magnifyingglass", model.preferences.help(.quick)) {
-                model.perform(.quick)
+                model.library.perform(.quick)
               }.toolbarGlass().padding(.leading, ToolbarMetrics.spacing)
             }
           }
@@ -168,7 +229,7 @@ struct DocumentColumn: View {
         Text(toolbarTitle)
           .interfaceFont(13, weight: .semibold).lineLimit(1).truncationMode(.tail)
           .overlay(WindowHandle())
-          .padding(.horizontal, showsLibraryTools || model.focusMode ? 240 : 196)
+          .padding(.horizontal, showsLibraryTools || model.library.focusMode ? 240 : 196)
           .padding(.leading, windowInset)
           .help(toolbarTitle).accessibilityIdentifier("reading-toolbar-title")
           .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 6)))
@@ -224,7 +285,7 @@ struct DocumentColumn: View {
 
   private var documentActions: some View {
     HStack(spacing: 0) {
-      if let path = model.current {
+      if !model.isNoteWindow, let path = model.current {
         let pinned = model.state.pins.contains(path)
         ToolButton(
           pinned ? "pin.fill" : "pin",
@@ -237,7 +298,11 @@ struct DocumentColumn: View {
       if model.spreadsheet == nil, model.session?.isOpen == true {
         ModeSwitch(model: model)
       }
-      ToolButton("gearshape", model.preferences.help(.preferences)) { model.openSettings() }
+      if !model.isNoteWindow {
+        ToolButton("gearshape", model.preferences.help(.preferences)) {
+          model.library.openSettings()
+        }
+      }
     }
   }
 
@@ -252,7 +317,7 @@ private struct ModeSwitch: View {
   @Environment(\.toolbarGlyphWidth) private var width
   var body: some View {
     HStack(spacing: 0) {
-      ForEach(DocumentMode.allCases) { mode in
+      ForEach(DocumentMode.allCases.filter { !model.isNoteWindow || $0 != .reading }) { mode in
         let selected = model.mode == mode
         Button {
           if !selected { model.setMode(mode) }
@@ -295,8 +360,9 @@ private struct StatusBar: View {
   let session: NoteSession
   @State private var count: Int?
   var body: some View {
-    HStack(spacing: 7) {
-      Image(systemName: "folder")
+    let compact = model.split || model.isNoteWindow
+    HStack(spacing: compact ? 5 : 7) {
+      if !compact { Image(systemName: "folder") }
       Text(
         session.path ?? (session.folder.isEmpty ? model.name : session.folder) + " / "
           + L("New Note")
@@ -325,36 +391,42 @@ private struct StatusBar: View {
         .buttonStyle(.plain)
         .shortcutTip(model.preferences.help(.history))
         .accessibilityHint(L("See earlier versions of this note")).disabled(model.switching)
-        statusSeparator
-        Button {
-          model.showLinks = true
-        } label: {
-          actionLabel(L("Links"), symbol: "arrow.triangle.branch")
-        }.buttonStyle(.plain).shortcutTip(L("Links")).popover(isPresented: $model.showLinks) {
-          LinksView(model: model, path: path)
-        }
-      }
-      if count != nil || session.path != nil || session.saving || session.dirty { statusSeparator }
-      Menu {
-        ForEach(DocumentMode.allCases) { mode in
+        if !model.isNoteWindow {
+          statusSeparator
           Button {
-            model.setMode(mode)
+            model.showLinks = true
           } label: {
-            Label(mode.title, systemImage: model.mode == mode ? "checkmark" : mode.symbol)
+            actionLabel(L("Links"), symbol: "arrow.triangle.branch")
+          }.buttonStyle(.plain).shortcutTip(L("Links")).popover(isPresented: $model.showLinks) {
+            LinksView(model: model, path: path)
           }
         }
-      } label: {
-        HStack(spacing: 3) {
-          Image(systemName: model.mode.symbol)
-          Text(model.mode.title)
-          Image(systemName: "chevron.down").interfaceFont(9, weight: .bold)
-        }.interfaceFont(13, weight: .semibold).foregroundStyle(model.preferences.tint)
-          .contentShape(Rectangle())
       }
-      .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(
-        L("Choose reading or editing"))
+      if !compact {
+        if count != nil || session.path != nil || session.saving || session.dirty {
+          statusSeparator
+        }
+        Menu {
+          ForEach(DocumentMode.allCases) { mode in
+            Button {
+              model.setMode(mode)
+            } label: {
+              Label(mode.title, systemImage: model.mode == mode ? "checkmark" : mode.symbol)
+            }
+          }
+        } label: {
+          HStack(spacing: 3) {
+            Image(systemName: model.mode.symbol)
+            Text(model.mode.title)
+            Image(systemName: "chevron.down").interfaceFont(9, weight: .bold)
+          }.interfaceFont(13, weight: .semibold).foregroundStyle(model.preferences.tint)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize().help(
+          L("Choose reading or editing"))
+      }
     }
-    .interfaceFont(12).foregroundStyle(.secondary).padding(.horizontal, 23).frame(
+    .interfaceFont(12).foregroundStyle(.secondary).padding(.horizontal, compact ? 12 : 23).frame(
       height: ToolbarMetrics.footer
     )
     .task(id: session.revision) {
@@ -372,10 +444,12 @@ private struct StatusBar: View {
 
   private func actionLabel(_ title: String, symbol: String) -> some View {
     ViewThatFits(in: .horizontal) {
-      HStack(spacing: 3) {
-        Image(systemName: symbol)
-        Text(title)
-      }.fixedSize()
+      if !model.split {
+        HStack(spacing: 3) {
+          Image(systemName: symbol)
+          Text(title)
+        }.fixedSize()
+      }
       Image(systemName: symbol).frame(width: 18)
     }
     .hitTarget(6).accessibilityLabel(title)

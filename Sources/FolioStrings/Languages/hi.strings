@@ -821,3 +821,12 @@
 "System Monospaced Font" = "सिस्टम मोनोस्पेस फ़ॉन्ट";
 "Reset Fonts" = "फ़ॉन्ट रीसेट करें";
 "Table of Contents" = "विषय सूची";
+"New Tab" = "नया टैब";
+"Close Tab" = "टैब बंद करें";
+"Open in New Window" = "नई विंडो में खोलें";
+"Open in New Tab" = "नए टैब में खोलें";
+"Open to the Right" = "दाईं ओर खोलें";
+"Close Split" = "विभाजित पैन बंद करें";
+"Drop to Split Right" = "दाईं ओर विभाजित करने के लिए छोड़ें";
+"Select a note from the list." = "सूची से एक नोट चुनें।";
+"Close the note in the other window or pane first." = "पहले दूसरे विंडो या पैन में नोट बंद करें।";

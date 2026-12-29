@@ -48,6 +48,7 @@ Open Example creates a separate vault under Application Support. The samples are
 | --- | --- |
 | New vault / open vault / open file | ⌥⌘N / ⇧⌘O / ⌘O |
 | New note / new spreadsheet / save | ⌘N / ⇧⌘N / ⌘S |
+| New tab / close tab or window | ⌘T / ⌘W |
 | Pin or unpin the note | ⇧⌘P |
 | Select all in the list / move to Trash / undo | ⌘A / ⌘⌫ / ⌘Z |
 | Find note / find folder / recent notes | ⌘P / ⌘L / ⇧⌘E |
@@ -64,6 +65,13 @@ Hover over a toolbar button to see its name and assigned shortcut. Change shortc
 
 A message appears at the bottom of the window after pinning or unpinning, saving manually or as a copy, restoring a revision, creating a folder, vault or spreadsheet, adding attachments, copying code or paths, renaming or moving an item. Turn off Show success messages in Settings → View and Appearance to hide these messages. Conflicts and errors remain visible.
 
+## Tabs, split view and note windows
+
+- Press ⌘T, then choose a note from the list or press ⌘P to find one. The plus button adds another tab. Click a tab to switch back. Click its × or press ⌘W to close it.
+- Drag a note from the list to the highlighted area on the right of the document. Click either pane to direct the toolbar, shortcuts and note list to it. Each pane has its own tabs. Drag the center divider to resize the panes. Closing the last tab on one side leaves the other side open.
+- Command-click a Markdown note in the list to open it in a separate editing window without the folders or note list. If the note is already visible, its editor moves to the new window. Select it again to bring that window forward.
+- Right-click a note for the same opening options. Switching tabs saves the current edits first. If a save fails, resolve the conflict before leaving the note. Switching vaults saves open notes and closes their tabs and separate windows.
+
 ## Reading and editing
 
 Existing notes open in reading mode, or in the mode chosen in Settings. Reading and visual editing draw a note the same way. In a long note the title appears in the top bar once the first heading scrolls away. The book, pencil and `</>` buttons at the top switch between reading, visual editing and Markdown source, and the current mode is highlighted. A double-click on an empty part of the toolbar or on its title zooms or minimizes the window, as set for title bars in macOS.
@@ -74,7 +82,7 @@ If a note has no level 1 heading (`# Title`), its file name appears below the da
 
 The file name of a new note follows its title. Folio renames the file when you stop typing or open another note. An existing note is renamed too if its file was named after its title. When the name is taken, Folio adds a number, as in `Meeting 2.md`. The file keeps its name if you gave it one that differs from the title or if another note links to it.
 
-Use Settings > View and Appearance > Document > Table of Contents to choose Right (default), Left or Off. Click a heading to jump to it in reading, visual editing or Markdown source. Drag the divider between the note and the table of contents to change its width. Folio remembers the width on this Mac. When space is limited, open the list from the button at the selected edge. Notes with no headings or just a single level 1 heading keep the full width.
+Use Settings > View and Appearance > Document > Table of Contents to choose Right (default), Left or Off. Click a heading to jump to it in reading, visual editing or Markdown source. Drag the divider between the note and the table of contents to change its width. Drag it all the way to the outer edge to fold the list. Drag the short handle back toward the note or click it to restore the previous width. Folio remembers the width and folded state on this Mac. When space is limited, open the list from the button at the selected edge. Notes with no headings or just a single level 1 heading keep the full width.
 
 In reading and visual editing, point to a heading to see an arrow on its left. Click it to fold the text up to the next heading of the same or a higher level, and click again to unfold it. Folio remembers folded headings per note on this Mac and never changes the Markdown file. Following a link into a folded part or moving the cursor there unfolds it. The first level 1 heading of a note does not fold.
 
@@ -244,7 +252,7 @@ Click the arrow to the left of a folder to show or hide its subfolders. A line c
 The menu above the note list offers list, gallery and attachment views, sorting by edit date, creation date or title, sort order and date groups. View settings are saved per vault and folder. By default the most recently edited notes come first.
 
 - Control-click a folder to create a note, spreadsheet or subfolder there or to rename it. The sidebar shows a new or moved folder while the file operation runs. If the operation fails, the original tree returns. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent. These choices stay on this Mac.
-- In the list or gallery, Command-click to add or remove individual files, Shift-click or use Shift with ↑ or ↓ to select a range, and press ⌘A to select the entire current list. Esc clears a multiple selection.
+- In the list or gallery, Option-Command-click to add or remove individual files, Shift-click or use Shift with ↑ or ↓ to select a range, and press ⌘A to select the entire current list. Esc clears a multiple selection.
 - Drag the selection to a folder in the same vault or Control-click a selected item and choose Move to… or Move to Trash. Control-clicking an unselected item acts on that item alone. With the list focused, ⌘⌫ moves the selected files to the Mac’s Trash.
 - Drag a folder onto another folder in the same vault. Drop it on the vault name or All Notes to return it to the top level. You can also Control-click a file or folder and choose Move to, then search for a destination.
 - Click Undo in the message after a move or deletion to return each file to its original folder. If messages are off or the message has disappeared, press ⌘Z in the list or use the vault menu. While the vault stays open, you can undo up to 20 actions in reverse order, including file and folder moves, renames and file deletions. Folio leaves any new file at the original path untouched.

@@ -133,7 +133,7 @@ struct NoteList: View {
       let poolSize = max(Int(ceil(viewport / pageHeight)) + 4, slots.count)
       let selectedIndex =
         model.listSelection.paths == nil
-        ? neighbors.firstIndex(where: { $0.id == model.current }) : nil
+        ? neighbors.firstIndex(where: { $0.id == model.focusedPane.current }) : nil
       let aboveSelection: String? = selectedIndex.flatMap { index in
         guard index > 0, case .note = neighbors[index - 1].content else { return nil }
         return neighbors[index - 1].id

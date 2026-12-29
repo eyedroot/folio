@@ -67,7 +67,14 @@ struct NoteRowInput: NSViewRepresentable {
       let files = model.selectedDocuments(clicked: path)
       guard let first = files.first else { return }
       let source = FolderDragSource(model: model, item: vault, path: path, files: files)
-      source.onEnd = { [weak self] in self?.dragSource = nil }
+      let splitPath =
+        files.count == 1 && first.path == path
+          && path.vaultFileKind == .markdown ? path : nil
+      model.draggingNote = splitPath
+      source.onEnd = { [weak self, weak model] in
+        self?.dragSource = nil
+        if model?.draggingNote == splitPath { model?.draggingNote = nil }
+      }
       dragSource = source
       let payload = NSPasteboardItem()
       payload.setString(UUID().uuidString, forType: FolderDragSource.pasteboardType)

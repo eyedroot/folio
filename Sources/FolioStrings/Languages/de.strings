@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Systemschrift mit fester Breite";
 "Reset Fonts" = "Schriften zurücksetzen";
 "Table of Contents" = "Inhaltsverzeichnis";
+"New Tab" = "Neuer Tab";
+"Close Tab" = "Tab schließen";
+"Open in New Window" = "In neuem Fenster öffnen";
+"Open in New Tab" = "In neuem Tab öffnen";
+"Open to the Right" = "Rechts öffnen";
+"Close Split" = "Geteilten Bereich schließen";
+"Drop to Split Right" = "Zum Teilen rechts ablegen";
+"Select a note from the list." = "Wähle eine Notiz aus der Liste aus.";
+"Close the note in the other window or pane first." = "Schließe zuerst die Notiz im anderen Fenster oder Bereich.";

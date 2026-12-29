@@ -300,7 +300,7 @@ struct SearchPanel: View {
       let vault = model.activeVault
       Task {
         guard model.activeVault === vault else { return }
-        await model.select(note.path, revealFolder: mode == .quick)
+        await model.openFromLibrary(note.path, revealFolder: mode == .quick)
       }
     case .tag(let tag):
       model.search = nil

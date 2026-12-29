@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Sabit Genişlikli Sistem Yazı Tipi";
 "Reset Fonts" = "Yazı Tiplerini Sıfırla";
 "Table of Contents" = "İçindekiler";
+"New Tab" = "Yeni Sekme";
+"Close Tab" = "Sekmeyi Kapat";
+"Open in New Window" = "Yeni Pencerede Aç";
+"Open in New Tab" = "Yeni Sekmede Aç";
+"Open to the Right" = "Sağda Aç";
+"Close Split" = "Bölünmüş Bölmeyi Kapat";
+"Drop to Split Right" = "Sağa Bölmek İçin Bırak";
+"Select a note from the list." = "Listeden bir not seçin.";
+"Close the note in the other window or pane first." = "Önce diğer penceredeki veya bölmedeki notu kapatın.";

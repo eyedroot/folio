@@ -11,7 +11,7 @@ struct VisualEditorView: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var outline: [OutlineEntry] {
-    guard model.preferences.outlinePosition != .off else { return [] }
+    guard !model.isNoteWindow, model.preferences.outlinePosition != .off else { return [] }
     return editor.document.blocks.compactMap { block in
       guard case .heading(let level, _) = block.kind, !block.content.isEmpty else { return nil }
       return OutlineEntry(target: block.id, level: level, title: block.content)

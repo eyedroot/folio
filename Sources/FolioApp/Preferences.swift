@@ -5,7 +5,8 @@ import FolioStrings
 import SwiftUI
 
 enum FolioAction: String, CaseIterable, Codable {
-  case preferences, openVault, newVault, newNote, newWorkbook, openNote, save, history, pin, trash,
+  case preferences, openVault, newVault, newTab, newNote, newWorkbook, openNote, save, history, pin,
+    trash,
     quick,
     recent,
     vaultSearch,
@@ -19,6 +20,7 @@ enum FolioAction: String, CaseIterable, Codable {
     case .preferences: L("Settings…")
     case .openVault: L("Open Vault…")
     case .newVault: L("New Vault…")
+    case .newTab: L("New Tab")
     case .newNote: L("New Note")
     case .newWorkbook: L("New Spreadsheet…")
     case .openNote: L("Open File…")
@@ -76,6 +78,7 @@ enum FolioAction: String, CaseIterable, Codable {
   var standard: Shortcut {
     switch self {
     case .preferences: Shortcut(",")
+    case .newTab: Shortcut("t")
     case .newNote: Shortcut("n")
     case .newWorkbook: Shortcut("n", [.command, .shift])
     case .openNote: Shortcut("o")
@@ -340,8 +343,12 @@ final class Preferences {
   var showFolders: Bool { didSet { defaults.set(showFolders, forKey: "showFolders") } }
   var sidebarOnRight: Bool { didSet { defaults.set(sidebarOnRight, forKey: "sidebarOnRight") } }
   var outlinePosition: OutlinePosition {
-    didSet { defaults.set(outlinePosition.rawValue, forKey: "outlinePosition") }
+    didSet {
+      defaults.set(outlinePosition.rawValue, forKey: "outlinePosition")
+      if oldValue != outlinePosition { outlineFolded = false }
+    }
   }
+  var outlineFolded: Bool { didSet { defaults.set(outlineFolded, forKey: "outlineFolded") } }
   var folderWidth: Double { didSet { defaults.set(folderWidth, forKey: "folderWidth") } }
   var outlineWidth: Double? {
     didSet { defaults.set(outlineWidth, forKey: "outlineWidth") }
@@ -444,6 +451,7 @@ final class Preferences {
     sidebarOnRight = defaults.bool(forKey: "sidebarOnRight")
     outlinePosition =
       defaults.string(forKey: "outlinePosition").flatMap(OutlinePosition.init) ?? .right
+    outlineFolded = defaults.bool(forKey: "outlineFolded")
     folderWidth = defaults.object(forKey: "folderWidth") as? Double ?? 223
     outlineWidth = defaults.object(forKey: "outlineWidth") as? Double
     listWidth = defaults.object(forKey: "listWidth") as? Double ?? 290
@@ -513,6 +521,9 @@ final class Preferences {
     let matches = FolioAction.allCases.filter { shortcut($0) == key }
     if matches.count > 1, matches.contains(.bold) {
       return formatting ? .bold : matches.first { $0 != .bold }
+    }
+    if matches.contains(.newTab), matches.contains(.absoluteReference) {
+      return spreadsheet ? .absoluteReference : .newTab
     }
     if matches.contains(.cellFormat), matches.contains(.h1) {
       return spreadsheet ? .cellFormat : .h1

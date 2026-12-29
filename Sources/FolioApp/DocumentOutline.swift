@@ -28,7 +28,7 @@ struct SourceOutline: ViewModifier {
   @State private var revision: Int?
 
   func body(content: Content) -> some View {
-    let enabled = model.preferences.outlinePosition != .off
+    let enabled = !model.isNoteWindow && model.preferences.outlinePosition != .off
     content.modifier(
       DocumentOutline(model: model, entries: entries) { offset in
         guard revision == session.revision else { return }
@@ -57,12 +57,17 @@ struct DocumentOutline: ViewModifier {
   let entries: [OutlineEntry]
   let jump: (Int) -> Void
   @State private var hovered: OutlineEntry.ID?
+  @State private var dragStart: CGFloat?
+  @State private var dragOriginalWidth: Double?
+  @State private var dragWasFolded = false
   @Environment(\.interfaceFont) private var font
 
   func body(content: Content) -> some View {
     let prefs = model.preferences
     let position = prefs.outlinePosition
-    let visible = position != .off && (entries.count > 1 || (entries.first?.level ?? 1) > 1)
+    let visible =
+      !model.isNoteWindow && position != .off
+      && (entries.count > 1 || (entries.first?.level ?? 1) > 1)
     GeometryReader { geometry in
       let available = geometry.size.width - 510
       let minimum = 128.0
@@ -71,15 +76,56 @@ struct DocumentOutline: ViewModifier {
       let panel = min(maximum, max(minimum, preferred))
       let compact = available < minimum
       HStack(alignment: .top, spacing: 0) {
-        if visible && position == .left { outline(panel: panel, compact: compact) }
+        if visible && !prefs.outlineFolded && position == .left {
+          outline(panel: panel, compact: compact)
+        }
         content.frame(maxWidth: .infinity, maxHeight: .infinity)
-        if visible && position == .right { outline(panel: panel, compact: compact) }
+        if visible && !prefs.outlineFolded && position == .right {
+          outline(panel: panel, compact: compact)
+        }
       }
       .overlay(alignment: position == .right ? .trailing : .leading) {
-        if visible && !compact {
-          ColumnGrip(
-            value: Binding(get: { panel }, set: { prefs.outlineWidth = $0 }),
-            limits: minimum...maximum, onRight: position == .right, inset: panel)
+        if visible && (!compact || prefs.outlineFolded) {
+          let folded = prefs.outlineFolded
+          ZStack {
+            if folded {
+              Capsule().fill(.tertiary).frame(width: 3, height: 36)
+                .accessibilityHidden(true)
+            } else {
+              Rectangle().fill(.quaternary).frame(width: 1)
+            }
+          }
+          .frame(width: folded ? 24 : ColumnGrip.reach * 2, height: folded ? 72 : nil)
+          .contentShape(Rectangle())
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel(L("Table of Contents"))
+          .accessibilityAddTraits(.isButton)
+          .accessibilityAction { prefs.outlineFolded.toggle() }
+          .help(L("Table of Contents"))
+          .pointerStyle(.columnResize)
+          .gesture(
+            DragGesture(minimumDistance: 1, coordinateSpace: .global).onChanged { change in
+              if dragStart == nil {
+                dragOriginalWidth = prefs.outlineWidth
+                dragWasFolded = prefs.outlineFolded
+                dragStart = dragWasFolded ? 0 : panel
+              }
+              let delta =
+                position == .right ? -change.translation.width : change.translation.width
+              let width = (dragStart ?? 0) + delta
+              if dragWasFolded {
+                prefs.outlineFolded = delta < 40
+              } else if width < minimum / 2 {
+                prefs.outlineFolded = true
+                prefs.outlineWidth = dragOriginalWidth
+              } else {
+                prefs.outlineFolded = false
+                prefs.outlineWidth = min(maximum, max(minimum, width))
+              }
+            }.onEnded { _ in dragStart = nil }
+          )
+          .onTapGesture { if folded { prefs.outlineFolded = false } }
+          .offset(x: folded ? 0 : (panel - ColumnGrip.reach) * (position == .right ? -1 : 1))
         }
       }
     }

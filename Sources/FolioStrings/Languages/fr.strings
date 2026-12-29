@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Police système à chasse fixe";
 "Reset Fonts" = "Réinitialiser les polices";
 "Table of Contents" = "Table des matières";
+"New Tab" = "Nouvel onglet";
+"Close Tab" = "Fermer l’onglet";
+"Open in New Window" = "Ouvrir dans une nouvelle fenêtre";
+"Open in New Tab" = "Ouvrir dans un nouvel onglet";
+"Open to the Right" = "Ouvrir à droite";
+"Close Split" = "Fermer le volet divisé";
+"Drop to Split Right" = "Déposer pour scinder à droite";
+"Select a note from the list." = "Sélectionnez une note dans la liste.";
+"Close the note in the other window or pane first." = "Fermez d’abord la note dans l’autre fenêtre ou volet.";

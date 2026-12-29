@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Systémové neproporcionální písmo";
 "Reset Fonts" = "Obnovit výchozí písma";
 "Table of Contents" = "Obsah";
+"New Tab" = "Nový panel";
+"Close Tab" = "Zavřít panel";
+"Open in New Window" = "Otevřít v novém okně";
+"Open in New Tab" = "Otevřít v novém panelu";
+"Open to the Right" = "Otevřít vpravo";
+"Close Split" = "Zavřít rozdělený panel";
+"Drop to Split Right" = "Přetažením rozdělíte vpravo";
+"Select a note from the list." = "Vyberte poznámku ze seznamu.";
+"Close the note in the other window or pane first." = "Nejprve zavřete poznámku v druhém okně nebo panelu.";

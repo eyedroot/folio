@@ -113,13 +113,13 @@ import XCTest
     }
   }
 
-  func testCommandAndShiftClickAcrossNotesThenMoveAndUndoAsOneGroup() async throws {
+  func testOptionCommandAndShiftClickAcrossNotesThenMoveAndUndoAsOneGroup() async throws {
     let item = try XCTUnwrap(model.activeVault)
     model.togglePin(first, announces: false)
     let draft = text + "\r\n편집한 내용"
     model.session?.edit(draft)
     try await Task.sleep(for: .milliseconds(250))
-    try await selectRow(second, modifiers: .command)
+    try await selectRow(second, modifiers: [.option, .command])
     XCTAssertEqual(model.listSelection.paths, [first, second])
     XCTAssertEqual(model.selectedDocuments(clicked: third).map(\.path), [third])
     XCTAssertEqual(Set(model.selectedDocuments(clicked: second).map(\.path)), [first, second])
@@ -165,7 +165,7 @@ import XCTest
     let original = try vault.read(first)
     model.togglePin(first, announces: false)
     model.session?.edit(text + "변경")
-    model.clickInList(second, modifiers: .command)
+    model.clickInList(second, modifiers: [.option, .command])
     XCTAssertEqual(FolioAction.trash.standard.display, "⌘⌫")
     let event = try XCTUnwrap(
       NSEvent.keyEvent(
@@ -229,7 +229,7 @@ import XCTest
   func testInactiveRowAndDisabledToastKeepCurrentDocumentAndUndoAvailable() async throws {
     let item = try XCTUnwrap(model.activeVault)
     model.preferences.showSuccessMessages = false
-    model.clickInList(third, modifiers: .command)
+    model.clickInList(third, modifiers: [.option, .command])
     let paths = model.selectedDocuments(clicked: second)
     await model.changeDocuments(paths, in: item, movingTo: nil)
     XCTAssertNil(model.successToast.undo)
@@ -253,7 +253,7 @@ import XCTest
 
   func testCollisionAndConflictLeaveEverySourceInPlace() async throws {
     let item = try XCTUnwrap(model.activeVault)
-    model.clickInList(second, modifiers: .command)
+    model.clickInList(second, modifiers: [.option, .command])
     _ = try vault.create("보관/둘째.md", text: "기존 문서")
     await model.changeDocuments(model.selectedDocuments(), in: item, movingTo: folder)
     XCTAssertNotNil(model.notice)

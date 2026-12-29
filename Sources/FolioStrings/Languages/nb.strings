@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Systemskrift med fast bredde";
 "Reset Fonts" = "Tilbakestill skrifter";
 "Table of Contents" = "Innholdsfortegnelse";
+"New Tab" = "Ny fane";
+"Close Tab" = "Lukk fane";
+"Open in New Window" = "Åpne i nytt vindu";
+"Open in New Tab" = "Åpne i ny fane";
+"Open to the Right" = "Åpne til høyre";
+"Close Split" = "Lukk delt rute";
+"Drop to Split Right" = "Slipp for å dele til høyre";
+"Select a note from the list." = "Velg et notat fra listen.";
+"Close the note in the other window or pane first." = "Lukk først notatet i det andre vinduet eller den andre ruten.";

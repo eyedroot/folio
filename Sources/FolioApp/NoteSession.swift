@@ -108,9 +108,36 @@ final class NoteSession {
   @ObservationIgnored private let journal: DraftJournal
   @ObservationIgnored var didSave: (VaultDocument) -> Void = { _ in }
 
-  init(vault: Vault, recoveryDirectory: URL) {
+  init(vault: Vault, recoveryDirectory: URL, additionalDraftID: UUID? = nil) {
     self.vault = vault
-    journal = DraftJournal(location: recoveryDirectory.appending(path: vault.identifier + ".json"))
+    let suffix = additionalDraftID.map { "." + $0.uuidString } ?? ""
+    journal = DraftJournal(
+      location: recoveryDirectory.appending(path: vault.identifier + suffix + ".json"))
+  }
+
+  nonisolated static func additionalDraftIDs(vault: Vault, recoveryDirectory: URL) throws -> [UUID]
+  {
+    let files: [URL]
+    do {
+      files = try FileManager.default.contentsOfDirectory(
+        at: recoveryDirectory, includingPropertiesForKeys: [.isRegularFileKey])
+    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+      return []
+    }
+    let prefix = vault.identifier + "."
+    return try files.compactMap { file in
+      let name = file.lastPathComponent
+      guard name.hasPrefix(prefix), name.hasSuffix(".json") else { return nil }
+      let id = String(name.dropFirst(prefix.count).dropLast(".json".count))
+      guard let uuid = UUID(uuidString: id), uuid.uuidString == id,
+        try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true
+      else { return nil }
+      return uuid
+    }.sorted { $0.uuidString < $1.uuidString }
+  }
+
+  var savedDocument: VaultDocument? {
+    isOpen && !dirty && !saving && issue == nil ? original : nil
   }
 
   func open(_ document: VaultDocument) {

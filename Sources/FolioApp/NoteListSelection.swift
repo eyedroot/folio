@@ -67,16 +67,16 @@ extension Workspace {
       : L("Move to Trash")
   }
 
-  var listCursor: String? { listSelection.paths == nil ? current : listSelection.lead }
+  var listCursor: String? { listSelection.paths == nil ? focusedPane.current : listSelection.lead }
   var listOrder: [String] { visibleSections.flatMap { $0.notes.map(\.path) } }
   var listSelectionCount: Int { listSelection.paths?.count ?? 0 }
 
   func isSelectedInList(_ path: String) -> Bool {
-    listSelection.paths?.contains(path) ?? (current == path)
+    listSelection.paths?.contains(path) ?? (focusedPane.current == path)
   }
 
   func selectedDocuments(clicked: String? = nil) -> [NoteSummary] {
-    let targets = listSelection.targets(current: current, clicked: clicked)
+    let targets = listSelection.targets(current: focusedPane.current, clicked: clicked)
     guard !targets.isEmpty, state.options(for: filter).layout != .attachments else { return [] }
     if targets.count == 1, let path = targets.first, let note = rows.all[path],
       filter.contains(path, note: note, pins: state.pins)
@@ -88,13 +88,23 @@ extension Workspace {
 
   func clickInList(_ path: String, modifiers: NSEvent.ModifierFlags) {
     guard !switching else { return }
+    if path.vaultFileKind == .markdown,
+      modifiers.intersection([.command, .shift, .option, .control]) == .command
+    {
+      let item = activeVault
+      Task {
+        guard activeVault === item else { return }
+        await openNoteWindow(path)
+      }
+      return
+    }
     guard !modifiers.isDisjoint(with: [.command, .shift]) else {
       selectFromList(path)
       return
     }
     mainWindow?.makeFirstResponder(nil)
-    listSelection.click(path, current: current, order: listOrder, modifiers: modifiers)
-    if listSelectionCount == 1, let path = listCursor, current != path {
+    listSelection.click(path, current: focusedPane.current, order: listOrder, modifiers: modifiers)
+    if listSelectionCount == 1, let path = listCursor, focusedPane.current != path {
       selectFromList(path, automatic: true)
     }
   }
@@ -102,7 +112,7 @@ extension Workspace {
   func selectAllInList() {
     guard !switching, !focusMode, state.options(for: filter).layout != .attachments else { return }
     mainWindow?.makeFirstResponder(nil)
-    listSelection.selectAll(listOrder, current: current)
+    listSelection.selectAll(listOrder, current: focusedPane.current)
   }
 }
 
@@ -118,7 +128,7 @@ extension Workspace {
   var canTrashSelection: Bool {
     guard listAcceptsCommands, !openingListItem else { return false }
     if let paths = listSelection.paths { return !paths.isEmpty }
-    guard let current, let note = rows.all[current] else { return false }
+    guard let current = focusedPane.current, let note = rows.all[current] else { return false }
     return filter.contains(current, note: note, pins: state.pins)
   }
 

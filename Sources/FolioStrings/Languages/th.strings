@@ -821,3 +821,12 @@
 "System Monospaced Font" = "แบบอักษรความกว้างคงที่ของระบบ";
 "Reset Fonts" = "รีเซ็ตแบบอักษร";
 "Table of Contents" = "สารบัญ";
+"New Tab" = "แท็บใหม่";
+"Close Tab" = "ปิดแท็บ";
+"Open in New Window" = "เปิดในหน้าต่างใหม่";
+"Open in New Tab" = "เปิดในแท็บใหม่";
+"Open to the Right" = "เปิดทางด้านขวา";
+"Close Split" = "ปิดบานหน้าต่างที่แบ่ง";
+"Drop to Split Right" = "ปล่อยเพื่อแบ่งทางด้านขวา";
+"Select a note from the list." = "เลือกโน้ตจากรายการ";
+"Close the note in the other window or pane first." = "ปิดโน้ตในหน้าต่างหรือบานหน้าต่างอื่นก่อน";

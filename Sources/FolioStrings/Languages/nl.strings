@@ -821,3 +821,12 @@
 "System Monospaced Font" = "Systeemlettertype met vaste breedte";
 "Reset Fonts" = "Herstel lettertypen";
 "Table of Contents" = "Inhoudsopgave";
+"New Tab" = "Nieuw tabblad";
+"Close Tab" = "Sluit tabblad";
+"Open in New Window" = "Open in nieuw venster";
+"Open in New Tab" = "Open in nieuw tabblad";
+"Open to the Right" = "Open rechts";
+"Close Split" = "Sluit gesplitst paneel";
+"Drop to Split Right" = "Zet neer om rechts te splitsen";
+"Select a note from the list." = "Selecteer een notitie in de lijst.";
+"Close the note in the other window or pane first." = "Sluit eerst de notitie in het andere venster of paneel.";

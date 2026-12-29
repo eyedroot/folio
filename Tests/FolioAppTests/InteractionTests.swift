@@ -2447,6 +2447,328 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     }
   }
 
+  private func noteRow(_ path: String) throws -> NoteRowInput.Row {
+    func row(in view: NSView) -> NoteRowInput.Row? {
+      if let row = view as? NoteRowInput.Row, row.path == path { return row }
+      for child in view.subviews {
+        if let match = row(in: child) { return match }
+      }
+      return nil
+    }
+    return try XCTUnwrap(row(in: XCTUnwrap(window.contentView)))
+  }
+
+  private func clickNote(_ path: String, modifiers: NSEvent.ModifierFlags = []) async throws {
+    let row = try noteRow(path)
+    let frame = row.convert(row.bounds, to: nil)
+    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+      try mouse(type, frame.midX, window.frame.height - frame.midY, modifiers: modifiers)
+      try await Task.sleep(for: .milliseconds(40))
+    }
+  }
+
+  private func openTabSamples() async throws {
+    try await open(
+      [
+        ("계획.md", Data("# 주말 계획\n\n## 일정\n\n오전에는 산책을 하고 점심을 먹는다.\n\n## 준비물\n\n- 물병\n- 카메라".utf8)),
+        ("교통.md", Data("# 기차 시간표\n\n## 토요일\n\n서울역에서 9시 30분에 출발한다.\n\n## 일요일\n\n오후 6시에 돌아온다.".utf8)),
+        ("영수증.md", Data("# 여행 경비\n\n기차표 45,000원".utf8)),
+      ], first: "계획.md")
+  }
+
+  func testCommandClickOpensOnlyOneEditableNoteAndSavesOnClose() async throws {
+    try await openTabSamples()
+    try await clickNote("교통.md", modifiers: .command)
+    for _ in 0..<100 where model.noteWindows.isEmpty {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let separate = try XCTUnwrap(model.noteWindows.first)
+    XCTAssertEqual(model.current, "계획.md")
+    XCTAssertEqual(separate.model.current, "교통.md")
+    XCTAssertEqual(separate.model.mode, .visual)
+    XCTAssertNotNil(separate.model.visual)
+    XCTAssertNil(model.listSelection.paths)
+    try await capture("Window-Note", of: separate.window)
+    let host = try XCTUnwrap(separate.window.contentView)
+    func containsLibrary(_ view: NSView) -> Bool {
+      view is NoteRowInput.Row || view is FolderButton.Row
+        || view.subviews.contains(where: containsLibrary)
+    }
+    XCTAssertFalse(containsLibrary(host))
+    try await clickNote("교통.md", modifiers: .command)
+    XCTAssertEqual(model.noteWindows.count, 1)
+    let field = try XCTUnwrap(textViews(host).first { $0.string.hasPrefix("서울역") })
+    XCTAssertTrue(field.isEditable)
+    let old = try XCTUnwrap(separate.model.session?.text)
+    field.insertText("변경 ", replacementRange: NSRange(location: 0, length: 0))
+    let edited = old.replacingOccurrences(of: "서울역", with: "변경 서울역")
+    XCTAssertEqual(separate.model.session?.text, edited)
+    separate.window.performClose(nil)
+    for _ in 0..<120 where !model.noteWindows.isEmpty {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertTrue(model.noteWindows.isEmpty)
+    XCTAssertEqual(try model.vault?.read("교통.md").text, edited)
+    XCTAssertEqual(model.current, "계획.md")
+  }
+
+  func testFoldedOutlineCanReopenBesideTheListDivider() async throws {
+    try await openTabSamples()
+    let prefs = model.preferences
+    prefs.outlinePosition = .left
+    prefs.outlineWidth = 200
+    try await Task.sleep(for: .milliseconds(240))
+    func drag(_ from: CGFloat, _ to: CGFloat) async throws {
+      try mouse(.leftMouseDown, from, 415)
+      for step in 1...8 {
+        try mouse(.leftMouseDragged, from + (to - from) * CGFloat(step) / 8, 415)
+        try await Task.sleep(for: .milliseconds(25))
+      }
+      try mouse(.leftMouseUp, to, 415)
+      try await Task.sleep(for: .milliseconds(180))
+    }
+    let list = prefs.listWidth
+    try await drag(list + 200, list + 2)
+    XCTAssertTrue(prefs.outlineFolded)
+    try await capture("Folded-Left")
+    XCTAssertEqual(try page().frame.width, window.frame.width - list, accuracy: 1)
+    try await drag(list + 12, list + 100)
+    XCTAssertFalse(prefs.outlineFolded)
+    XCTAssertEqual(prefs.listWidth, list)
+    XCTAssertEqual(try page().frame.width, window.frame.width - list - 200, accuracy: 1)
+    prefs.outlinePosition = .right
+    try await Task.sleep(for: .milliseconds(180))
+    let edge = window.frame.width
+    try await drag(edge - 200, edge - 1)
+    try await capture("Folded-Right")
+    XCTAssertTrue(prefs.outlineFolded)
+    try await drag(edge - 12, edge - 96)
+    XCTAssertFalse(prefs.outlineFolded)
+    XCTAssertEqual(prefs.outlineWidth, 200)
+  }
+
+  func testDetachingTheCurrentNoteKeepsOneEditorAndRestoresItWhenClosed() async throws {
+    try await openTabSamples()
+    let original = try XCTUnwrap(model.session?.text)
+    model.session?.edit(original + "\n추가")
+    await model.openNoteWindow("계획.md")
+    let separate = try XCTUnwrap(model.noteWindows.first)
+    XCTAssertEqual(separate.model.session?.text, original + "\n추가")
+    XCTAssertNil(model.current)
+    await model.select("계획.md")
+    XCTAssertNil(model.current)
+    XCTAssertEqual(model.noteWindows.count, 1)
+    separate.model.session?.edit(original + "\n분리한 창")
+    separate.window.performClose(nil)
+    try await settle(on: "계획.md")
+    XCTAssertEqual(model.session?.text, original + "\n분리한 창")
+    XCTAssertTrue(model.noteWindows.isEmpty)
+  }
+
+  func testSeparateWindowRefusesToCloseOrSwitchVaultOnConflict() async throws {
+    try await openTabSamples()
+    let item = try XCTUnwrap(model.activeVault)
+    await model.openNoteWindow("교통.md")
+    let separate = try XCTUnwrap(model.noteWindows.first)
+    let disk = try item.vault.read("교통.md")
+    separate.model.session?.edit("새 창에서 편집")
+    _ = try item.vault.save("교통.md", text: "외부 편집", expectedVersion: disk.version)
+    separate.window.performClose(nil)
+    for _ in 0..<100 where !separate.model.showComparison {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertTrue(separate.model.showComparison)
+    XCTAssertEqual(model.noteWindows.count, 1)
+    let other = base.appending(path: "두번째")
+    try FileManager.default.createDirectory(at: other, withIntermediateDirectories: true)
+    await model.connect(other)
+    XCTAssertTrue(model.activeVault === item)
+    XCTAssertEqual(separate.model.session?.text, "새 창에서 편집")
+    XCTAssertEqual(try item.vault.read("교통.md").text, "외부 편집")
+    separate.model.showComparison = false
+  }
+
+  func testSourceUndoAndCompositionStayInTheFocusedPane() async throws {
+    try await openTabSamples()
+    await model.openOnRight("교통.md")
+    let right = try XCTUnwrap(model.rightPane)
+    model.focusPane()
+    let leftView = try await pasteTarget(in: .source)
+    let original = leftView.string
+    leftView.setMarkedText(
+      "기차", selectedRange: NSRange(location: 2, length: 0),
+      replacementRange: NSRange(location: 0, length: 0))
+    await model.newTab()
+    XCTAssertEqual(model.tabs.count, 1)
+    XCTAssertTrue(leftView.hasMarkedText())
+    leftView.unmarkText()
+    leftView.insertText("left ", replacementRange: NSRange(location: 0, length: 2))
+    leftView.breakUndoCoalescing()
+    try await Task.sleep(for: .milliseconds(100))
+    let editedLeft = leftView.string
+    XCTAssertEqual(editedLeft, "left " + original)
+    right.focusPane()
+    right.setMode(.source)
+    try await Task.sleep(for: .milliseconds(350))
+    XCTAssertTrue(right.editor.focus())
+    let rightView = try XCTUnwrap(window.firstResponder as? NSTextView)
+    XCTAssertFalse(rightView === leftView)
+    let oldRight = rightView.string
+    rightView.insertText("right ", replacementRange: NSRange(location: 0, length: 0))
+    rightView.breakUndoCoalescing()
+    try await Task.sleep(for: .milliseconds(100))
+    let editedRight = rightView.string
+    XCTAssertEqual(editedRight, "right " + oldRight)
+    model.focusPane()
+    XCTAssertTrue(model.editor.focus())
+    try XCTUnwrap(leftView.undoManager).undo()
+    try await Task.sleep(for: .milliseconds(150))
+    XCTAssertNotEqual(leftView.string, editedLeft)
+    XCTAssertEqual(rightView.string, editedRight)
+    XCTAssertEqual(right.session?.text, editedRight)
+    XCTAssertEqual(model.session?.text, leftView.string)
+  }
+
+  func testClosingAWindowWithDirtyDraftAndRecoveringAdditionalSessions() async throws {
+    try await openTabSamples()
+    let vault = try XCTUnwrap(model.vault)
+    let folder = base.appending(path: "Recovery")
+    let extra = NoteSession(vault: vault, recoveryDirectory: folder, additionalDraftID: UUID())
+    extra.open(try vault.read("교통.md"))
+    let lock = try vault.acquireEditLock("교통.md")
+    extra.edit("# 복구할 기차 시간표")
+    extra.waitForRecovery()
+    withExtendedLifetime(lock) {}
+    await model.disconnect()
+    XCTAssertNil(model.session)
+    await model.connect(vault.root, preferred: "계획.md")
+    try await settle(on: "계획.md")
+    let recovered = try XCTUnwrap(model.noteWindows.first?.model)
+    XCTAssertTrue(recovered.showComparison)
+    XCTAssertEqual(recovered.session?.text, "# 복구할 기차 시간표")
+    XCTAssertTrue(recovered.session?.dirty == true)
+    XCTAssertEqual(model.current, "계획.md")
+    let saved = await recovered.session?.saveCopy()
+    XCTAssertEqual(saved, true)
+    recovered.session?.waitForRecovery()
+    recovered.showComparison = false
+    XCTAssertTrue(
+      try NoteSession.additionalDraftIDs(vault: vault, recoveryDirectory: folder).isEmpty)
+    XCTAssertTrue(try vault.read("교통.md").text.hasPrefix("# 기차 시간표"))
+  }
+
+  func testSourceTabRestoresSelectionWithoutRevertingAnotherEditorsChanges() async throws {
+    try await openTabSamples()
+    let first = model.currentTab.id
+    let field = try await pasteTarget(in: .source)
+    let range = NSRange(location: 2, length: 2)
+    field.setSelectedRange(range)
+    await model.newTab(opening: "교통.md")
+    let vault = try XCTUnwrap(model.vault)
+    let original = try vault.read("계획.md")
+    let updated = original.text + "\n추가"
+    _ = try vault.save("계획.md", text: updated, expectedVersion: original.version)
+    await model.selectTab(first)
+    try await Task.sleep(for: .milliseconds(400))
+    XCTAssertEqual(model.mode, .source)
+    XCTAssertEqual(model.editor.text, updated)
+    XCTAssertEqual(model.editor.selection, range)
+  }
+
+  func testNewTabFromShortcutAndListSelection() async throws {
+    try await openTabSamples()
+    let delegate = AppDelegate(preferences: model.preferences)
+    delegate.mainWindow = window
+    delegate.workspace = model
+    let event = try XCTUnwrap(
+      NSEvent.keyEvent(
+        with: .keyDown, location: .zero, modifierFlags: .command,
+        timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+        context: nil,
+        characters: "t", charactersIgnoringModifiers: "t", isARepeat: false, keyCode: 17))
+    XCTAssertNil(delegate.monitor(event))
+    for _ in 0..<100 where model.tabs.count != 2 {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    XCTAssertEqual(model.tabs.count, 2)
+    XCTAssertEqual(model.tabIndex, 1)
+    XCTAssertNil(model.current)
+    try await capture("Tab-Empty")
+    try await clickNote("교통.md")
+    try await settle(on: "교통.md")
+    try await capture("Tab-Two")
+    XCTAssertEqual(model.tabs.count, 2)
+    try await click(model.preferences.listWidth + 42, 69)
+    try await settle(on: "계획.md")
+    XCTAssertEqual(model.tabIndex, 0)
+    XCTAssertEqual(try model.vault?.scan().files.count, 3)
+  }
+
+  func testDroppingANoteSplitsTheDocumentWithoutMovingFiles() async throws {
+    try await openTabSamples()
+    let item = try XCTUnwrap(model.activeVault)
+    let path = "교통.md"
+    let drag = LocalDrag()
+    defer { drag.draggingPasteboard.releaseGlobally() }
+    drag.draggingDestinationWindow = window
+    let file = try XCTUnwrap(model.rows.all[path])
+    drag.draggingSource = FolderDragSource(model: model, item: item, path: path, files: [file])
+    model.draggingNote = path
+    try await capture("Split-Drop")
+    func target(in view: NSView) -> NoteSplitDrop.DropView? {
+      if let drop = view as? NoteSplitDrop.DropView { return drop }
+      for child in view.subviews {
+        if let match = target(in: child) { return match }
+      }
+      return nil
+    }
+    let drop = try XCTUnwrap(target(in: XCTUnwrap(window.contentView)))
+    let rect = drop.convert(drop.bounds, to: nil)
+    XCTAssertEqual(rect.maxX, window.frame.width, accuracy: 1)
+    XCTAssertGreaterThan(rect.minX, window.frame.width / 2)
+    drag.draggingLocation = NSPoint(x: rect.midX, y: rect.midY)
+    XCTAssertEqual(drop.draggingEntered(drag), .move)
+    XCTAssertTrue(drop.performDragOperation(drag))
+    model.draggingNote = nil
+    for _ in 0..<100 where model.rightPane == nil {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    let right = try XCTUnwrap(model.rightPane)
+    XCTAssertEqual(model.current, "계획.md")
+    XCTAssertEqual(right.current, path)
+    XCTAssertTrue(model.focusedPane === right)
+    try await capture("Split-Reading")
+    let delegate = AppDelegate(preferences: model.preferences)
+    delegate.mainWindow = window
+    delegate.workspace = model
+    func focus(_ pane: Workspace) throws {
+      let region = try XCTUnwrap(pane.paneRegion)
+      let frame = region.convert(region.bounds, to: nil)
+      XCTAssertGreaterThan(frame.width, 200)
+      let event = try XCTUnwrap(
+        NSEvent.mouseEvent(
+          with: .leftMouseDown, location: NSPoint(x: frame.midX, y: frame.midY),
+          modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+          windowNumber: window.windowNumber,
+          context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+      XCTAssertNotNil(delegate.monitor(event))
+      XCTAssertTrue(model.focusedPane === pane)
+    }
+    try focus(model)
+    try await clickNote("영수증.md")
+    try await settle(on: "영수증.md")
+    XCTAssertEqual(right.current, path)
+    try focus(right)
+    right.setMode(.visual)
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.setContentSize(NSSize(width: 840, height: 540))
+    try await capture("Split-Narrow")
+    XCTAssertEqual(try model.vault?.scan().files.count, 3)
+    await model.closeRightPane()
+    XCTAssertNil(model.rightPane)
+    XCTAssertEqual(model.current, "영수증.md")
+  }
+
   func testOutlineResizesFromEitherSideAndRestoresAfterNarrowing() async throws {
     let text = "# 계획\n\n## 길게 작성한 첫 번째 제목과 세부 여행 일정\n\n### 기차 예약"
     try await open([("계획.md", Data(text.utf8))], first: "계획.md")
@@ -2703,7 +3025,12 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   func testDefaultKeysAreUniqueAndChosenKeysWin() {
     let groups = Dictionary(grouping: FolioAction.allCases) { $0.standard.display }
     let shared = groups.values.filter { $0.count > 1 }.map { Set($0) }
-    XCTAssertEqual(Set(shared), [Set([.folders, .bold]), Set([.cellFormat, .h1])])
+    XCTAssertEqual(
+      Set(shared),
+      [Set([.folders, .bold]), Set([.cellFormat, .h1]), Set([.newTab, .absoluteReference])])
+    XCTAssertEqual(model.preferences.action(for: Shortcut("t")), .newTab)
+    XCTAssertEqual(
+      model.preferences.action(for: Shortcut("t"), spreadsheet: true), .absoluteReference)
     XCTAssertEqual(FolioAction.preview.standard.display, "⌘E")
     XCTAssertEqual(FolioAction.focus.standard.display, "⇧⌘R")
     let prefs = model.preferences

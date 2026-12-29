@@ -34,6 +34,20 @@ struct NoteListItem<Content: View>: View {
       if !editingCurrentNote, let item = model.activeVault {
         let count = model.isSelectedInList(note.path) ? max(1, model.listSelectionCount) : 1
         if count == 1 {
+          if note.path.vaultFileKind == .markdown {
+            Button(L("Open in New Tab")) {
+              Task {
+                if model.activeVault === item { await model.focusedPane.newTab(opening: note.path) }
+              }
+            }
+            Button(L("Open in New Window")) {
+              Task { if model.activeVault === item { await model.openNoteWindow(note.path) } }
+            }
+            Button(L("Open to the Right")) {
+              Task { if model.activeVault === item { await model.openOnRight(note.path) } }
+            }
+            Divider()
+          }
           Button(
             model.preferences.opensExternally(note.path)
               ? L("Open in Folio") : L("Open in Default App")
