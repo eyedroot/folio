@@ -343,6 +343,9 @@ final class Preferences {
     didSet { defaults.set(outlinePosition.rawValue, forKey: "outlinePosition") }
   }
   var folderWidth: Double { didSet { defaults.set(folderWidth, forKey: "folderWidth") } }
+  var outlineWidth: Double? {
+    didSet { defaults.set(outlineWidth, forKey: "outlineWidth") }
+  }
   var listWidth: Double { didSet { defaults.set(listWidth, forKey: "listWidth") } }
 
   /// The mode a note opens in.
@@ -442,6 +445,7 @@ final class Preferences {
     outlinePosition =
       defaults.string(forKey: "outlinePosition").flatMap(OutlinePosition.init) ?? .right
     folderWidth = defaults.object(forKey: "folderWidth") as? Double ?? 223
+    outlineWidth = defaults.object(forKey: "outlineWidth") as? Double
     listWidth = defaults.object(forKey: "listWidth") as? Double ?? 290
     defaultMode = defaults.string(forKey: "defaultMode").flatMap(DocumentMode.init) ?? .reading
     contentWidth = defaults.string(forKey: "contentWidth").flatMap(ContentWidth.init) ?? .normal

@@ -1,7 +1,7 @@
 <p align="center"><img src="Resources/Folio-Mint.svg" width="112" alt="Folio icon"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Write Markdown notes and edit Excel workbooks (<code>.xlsx</code>) in one native macOS app.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Download Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.8">v0.1.8</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Download Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.9">v0.1.9</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center">English · <a href="Docs/README/README.ko.md">한국어</a> · <a href="Docs/README/README.ja.md">日本語</a> · <a href="Docs/README/README.zh-Hans.md">简体中文</a> · <a href="Docs/README/README.zh-Hant.md">繁體中文</a> · <a href="Docs/README/README.es.md">Español</a> · <a href="Docs/README/README.fr.md">Français</a> · <a href="Docs/README/README.de.md">Deutsch</a> · <a href="Docs/README/README.it.md">Italiano</a> · <a href="Docs/README/README.pt-BR.md">Português (Brasil)</a> · <a href="Docs/README/README.pt-PT.md">Português (Portugal)</a> · <a href="Docs/README/README.nl.md">Nederlands</a> · <a href="Docs/README/README.sv.md">Svenska</a> · <a href="Docs/README/README.da.md">Dansk</a> · <a href="Docs/README/README.nb.md">Norsk bokmål</a> · <a href="Docs/README/README.fi.md">Suomi</a> · <a href="Docs/README/README.pl.md">Polski</a> · <a href="Docs/README/README.cs.md">Čeština</a> · <a href="Docs/README/README.hu.md">Magyar</a> · <a href="Docs/README/README.ro.md">Română</a> · <a href="Docs/README/README.uk.md">Українська</a> · <a href="Docs/README/README.ru.md">Русский</a> · <a href="Docs/README/README.el.md">Ελληνικά</a> · <a href="Docs/README/README.tr.md">Türkçe</a> · <a href="Docs/README/README.vi.md">Tiếng Việt</a> · <a href="Docs/README/README.th.md">ไทย</a> · <a href="Docs/README/README.id.md">Bahasa Indonesia</a> · <a href="Docs/README/README.ms.md">Bahasa Melayu</a> · <a href="Docs/README/README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@ Use the pencil menu to choose a Markdown note or an Excel workbook. Press `⇧�
 
 ![Q4 Budget.xlsx in Folio with the formula for E8 and the calculated total](Docs/Images/spreadsheet.png)
 
-[Download the sample workbook (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.8/Q4-Budget.xlsx)
+[Download the sample workbook (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.9/Q4-Budget.xlsx)
 
 In workbooks you create in Folio, you can add sheets, resize columns, format cells and calculate formulas such as `SUM`, `AVERAGE` and `IF`. The files also open in Excel and Numbers. Select a range and press `⌘1` to format it, or choose Insert → Chart to plot the data.
 

@@ -1,5 +1,12 @@
 # Folio 검증 기록
 
+## Folio 0.1.9 빌드 16
+
+2026년 12월 29일 KST · Apple M4 Pro · macOS 27.4
+
+- 읽기, 위지윅, Markdown 원문에서 구분선 양쪽을 드래그해 목차 너비를 176pt에서 320pt로 늘렸다. 저장된 설정을 다시 읽어 너비를 확인했다. 창을 840pt로 좁히면 목록 버튼이 나타나고 1260pt로 넓히면 목차 너비가 320pt로 돌아왔다.
+- XCTest 652건과 Swift Testing 20건이 통과했다. 별도 환경이 필요한 XCTest 12건 중 번들 서버 연결 검사는 따로 실행해 통과했다. `make lint`, Python 테스트 13건, `make smoke`도 통과했다.
+
 ## Folio 0.1.8 빌드 15
 
 2026년 12월 29일 KST · Apple M4 Pro · macOS 27.4

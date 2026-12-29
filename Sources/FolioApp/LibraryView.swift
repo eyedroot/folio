@@ -180,7 +180,7 @@ struct LibraryView: View {
   }
 }
 
-private struct ColumnGrip: View {
+struct ColumnGrip: View {
   @Binding var value: Double
   let limits: ClosedRange<Double>
   let onRight: Bool

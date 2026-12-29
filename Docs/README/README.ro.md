@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Pictograma Folio"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Scrie notițe Markdown și editează registre Excel (<code>.xlsx</code>) într-o aplicație nativă macOS.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Descarcă Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.8">v0.1.8</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Descarcă Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.9">v0.1.9</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · Română · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@ Din meniul creionului, alege o notă Markdown sau un registru de lucru Excel. Ap
 
 ![Q4 Budget.xlsx în Folio cu formula pentru E8 și totalul calculat](../../Docs/Images/spreadsheet.png)
 
-[Descarcă registrul de lucru exemplu (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.8/Q4-Budget.xlsx)
+[Descarcă registrul de lucru exemplu (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.9/Q4-Budget.xlsx)
 
 În registrele create în Folio poți adăuga foi, redimensiona coloane, formata celule și calcula formule precum `SUM`, `AVERAGE` și `IF`. Fișierele se deschid și în Excel și Numbers. Selectează un interval și apasă `⌘1` pentru a-l formata sau alege Inserați → Grafic pentru a crea o diagramă.
 

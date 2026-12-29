@@ -2447,6 +2447,43 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     }
   }
 
+  func testOutlineResizesFromEitherSideAndRestoresAfterNarrowing() async throws {
+    let text = "# 계획\n\n## 길게 작성한 첫 번째 제목과 세부 여행 일정\n\n### 기차 예약"
+    try await open([("계획.md", Data(text.utf8))], first: "계획.md")
+    let prefs = model.preferences
+    prefs.showFolders = false
+    var expected = 176.0
+    for mode in [DocumentMode.reading, .visual, .source] {
+      model.setMode(mode)
+      let right = mode != .visual
+      prefs.outlinePosition = right ? .right : .left
+      try await Task.sleep(for: .milliseconds(500))
+      for side in [-6.0, 6.0] {
+        let edge = (right ? window.frame.width - expected : prefs.listWidth + expected) + side
+        try mouse(.leftMouseDown, edge, 380)
+        for step in 1...4 {
+          try await Task.sleep(for: .milliseconds(30))
+          try mouse(.leftMouseDragged, edge + Double(step) * (right ? -6 : 6), 380)
+        }
+        try mouse(.leftMouseUp, edge + (right ? -24 : 24), 380)
+        try await Task.sleep(for: .milliseconds(120))
+        expected += 24
+        XCTAssertEqual(try XCTUnwrap(prefs.outlineWidth), expected, accuracy: 1)
+      }
+      try await capture("Resize-Outline-" + mode.rawValue)
+    }
+    XCTAssertEqual(
+      try XCTUnwrap(Preferences(defaults: prefs.defaults).outlineWidth), expected, accuracy: 1)
+    model.setMode(.reading)
+    for width in [1000.0, 840, 1260] {
+      window.setContentSize(NSSize(width: width, height: 540))
+      try await capture("Resize-Outline-\(Int(width))")
+      let expectedPanel = width == 840 ? 34 : min(expected, width - prefs.listWidth - 510)
+      XCTAssertEqual(try page().frame.width, width - prefs.listWidth - expectedPanel, accuracy: 1)
+    }
+    XCTAssertEqual(model.session?.text, text)
+  }
+
   func testOutlineNavigatesDuplicateHeadings() async throws {
     let text =
       "# 여행 계획\n\n## 일정\n\n" + String(repeating: "기차와 숙소를 예약합니다.\n\n", count: 100)

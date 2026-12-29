@@ -60,65 +60,74 @@ struct DocumentOutline: ViewModifier {
   @Environment(\.interfaceFont) private var font
 
   func body(content: Content) -> some View {
-    let position = model.preferences.outlinePosition
+    let prefs = model.preferences
+    let position = prefs.outlinePosition
+    let visible = position != .off && (entries.count > 1 || (entries.first?.level ?? 1) > 1)
     GeometryReader { geometry in
+      let available = geometry.size.width - 510
+      let minimum = 128.0
+      let maximum = min(available, geometry.size.width / 2)
+      let preferred = prefs.outlineWidth ?? min(220, font.scaled(176))
+      let panel = min(maximum, max(minimum, preferred))
+      let compact = available < minimum
       HStack(alignment: .top, spacing: 0) {
-        if position == .left { outline(width: geometry.size.width) }
+        if visible && position == .left { outline(panel: panel, compact: compact) }
         content.frame(maxWidth: .infinity, maxHeight: .infinity)
-        if position == .right { outline(width: geometry.size.width) }
+        if visible && position == .right { outline(panel: panel, compact: compact) }
+      }
+      .overlay(alignment: position == .right ? .trailing : .leading) {
+        if visible && !compact {
+          ColumnGrip(
+            value: Binding(get: { panel }, set: { prefs.outlineWidth = $0 }),
+            limits: minimum...maximum, onRight: position == .right, inset: panel)
+        }
       }
     }
   }
 
-  @ViewBuilder private func outline(width: CGFloat) -> some View {
-    if entries.count > 1 || (entries.first?.level ?? 1) > 1 {
-      let title = L("Table of Contents")
-      let panel = min(220, font.scaled(176))
-      Group {
-        if width < 510 + panel {
-          Menu {
-            ForEach(entries) { entry in
-              Button(entry.title) { jump(entry.target) }
-            }
-          } label: {
-            Image(systemName: "list.bullet").hitTarget(6)
+  private func outline(panel: CGFloat, compact: Bool) -> some View {
+    let title = L("Table of Contents")
+    return Group {
+      if compact {
+        Menu {
+          ForEach(entries) { entry in
+            Button(entry.title) { jump(entry.target) }
           }
-          .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-          .help(title).accessibilityLabel(title).padding(.top, 6).frame(width: 34)
-        } else {
-          VStack(alignment: .leading, spacing: 8) {
-            Text(title).interfaceFont(12, weight: .semibold).foregroundStyle(.secondary)
-              .padding(.horizontal, 8)
-            ScrollView {
-              LazyVStack(alignment: .leading, spacing: 2) {
-                ForEach(entries) { entry in
-                  Button {
-                    jump(entry.target)
-                  } label: {
-                    Text(verbatim: entry.title).lineLimit(2).multilineTextAlignment(.leading)
-                      .interfaceFont(13, weight: entry.level == 1 ? .semibold : .regular)
-                      .padding(.leading, CGFloat(entry.level - 1) * 10)
-                      .frame(maxWidth: .infinity, alignment: .leading)
-                      .padding(.horizontal, 8).padding(.vertical, 5)
-                      .contentShape(Rectangle())
-                  }
-                  .buttonStyle(.plain).help(entry.title)
-                  .background(
-                    hovered == entry.id ? model.preferences.tint.opacity(0.12) : .clear,
-                    in: RoundedRectangle(cornerRadius: 6)
-                  )
-                  .onHover { inside in hovered = inside ? entry.id : nil }
+        } label: {
+          Image(systemName: "list.bullet").hitTarget(6)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .help(title).accessibilityLabel(title).padding(.top, 6).frame(width: 34)
+      } else {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(title).interfaceFont(12, weight: .semibold).foregroundStyle(.secondary)
+            .padding(.horizontal, 8)
+          ScrollView {
+            LazyVStack(alignment: .leading, spacing: 2) {
+              ForEach(entries) { entry in
+                Button {
+                  jump(entry.target)
+                } label: {
+                  Text(verbatim: entry.title).lineLimit(2).multilineTextAlignment(.leading)
+                    .interfaceFont(13, weight: entry.level == 1 ? .semibold : .regular)
+                    .padding(.leading, CGFloat(entry.level - 1) * 10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain).help(entry.title)
+                .background(
+                  hovered == entry.id ? model.preferences.tint.opacity(0.12) : .clear,
+                  in: RoundedRectangle(cornerRadius: 6)
+                )
+                .onHover { inside in hovered = inside ? entry.id : nil }
               }
             }
           }
-          .padding(10).frame(width: panel)
-          .overlay(alignment: model.preferences.outlinePosition == .left ? .trailing : .leading) {
-            Rectangle().fill(Color(nsColor: .separatorColor)).frame(width: 1)
-          }
         }
+        .padding(10).frame(width: panel)
       }
-      .disabled(model.switching)
     }
+    .disabled(model.switching)
   }
 }

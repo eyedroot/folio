@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folioのアイコン"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Markdownメモの作成とExcelブック（<code>.xlsx</code>）の編集ができるmacOSネイティブアプリ。</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folioをダウンロード</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.8">v0.1.8</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folioをダウンロード</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.9">v0.1.9</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · 日本語 · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@ MacのフォルダをFolioの保管庫として開きます。Obsidianの保管�
 
 ![Folioで開いたQ4 Budget.xlsxのE8の数式と計算された合計](../../Docs/Images/spreadsheet.png)
 
-[サンプルのブックをダウンロード (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.8/Q4-Budget.xlsx)
+[サンプルのブックをダウンロード (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.9/Q4-Budget.xlsx)
 
 Folioで作成したブックでは、シートの追加、列幅の変更、セルの書式設定、`SUM`、`AVERAGE`、`IF`などの数式の計算ができます。ファイルはExcelやNumbersでも開けます。範囲を選択して`⌘1`を押すとセルの書式を設定できます。「挿入」→「チャート」で選択範囲からグラフを作成できます。
 
