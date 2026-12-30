@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Déplacer l’onglet vers une nouvelle fenêtre";
 "Move Tab to Left Pane" = "Déplacer l’onglet vers le volet gauche";
 "Move Tab to Right Pane" = "Déplacer l’onglet vers le volet droit";
+"Tabs" = "Onglets";
+"Go to Tab {1}" = "Aller à l’onglet {1}";
+"Drop to Split Left" = "Déposer pour scinder à gauche";

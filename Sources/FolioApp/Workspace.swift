@@ -825,7 +825,7 @@ final class Workspace {
       }
       result += visibleFolderRows(
         folders, expanded: pending?.expanded ?? item.settings.expandedFolders, vaultID: item.id,
-        depth: multiple ? 1 : 0)
+        depth: multiple ? 1 : 0, folderOrder: item.settings.folderOrder)
       return result
     }
   }
@@ -1947,6 +1947,10 @@ final class Workspace {
     switch action {
     case .preferences: library.openSettings()
     case .newTab: Task { await focusedPane.newTab() }
+    case .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9:
+      guard let index = action.tabIndex, tabs.indices.contains(index), canChangeTabs else { return }
+      let id = tabs[index].id
+      Task { await selectTab(id) }
     case .openVault: chooseVault()
     case .newVault: chooseNewVault()
     case .openNote: chooseFile()

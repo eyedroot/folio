@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Mută fila într-o fereastră nouă";
 "Move Tab to Left Pane" = "Mută fila în panoul din stânga";
 "Move Tab to Right Pane" = "Mută fila în panoul din dreapta";
+"Tabs" = "File";
+"Go to Tab {1}" = "Accesează fila {1}";
+"Drop to Split Left" = "Eliberează pentru a diviza în stânga";

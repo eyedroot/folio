@@ -355,6 +355,73 @@ import XCTest
     }
   }
 
+  func testSidebarReordersSiblingsWithoutMovingFiles() async throws {
+    try await scenario { model, work, _ in
+      let item = try XCTUnwrap(model.activeVault)
+      model.preferences.showFolders = true
+      try work.createFolder("자료")
+      try work.createFolder("기록/회의")
+      model.refresh()
+      try await wait { !model.indexing && model.snapshot.folders.contains("기록/회의") }
+      if !item.settings.expandedFolders.contains("기록") {
+        model.toggleFolderExpansion("기록", in: item)
+      }
+      let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 1200, height: 720),
+        styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+      window.appearance = NSAppearance(named: .aqua)
+      let host = NSHostingView(rootView: LibraryView(model: model))
+      window.contentView = host
+      window.orderBackOnBuiltInDisplay()
+      defer {
+        window.orderOut(nil)
+        window.contentView = nil
+      }
+      @MainActor func button(_ path: String, in view: NSView) -> FolderButton.Row? {
+        if let row = view as? FolderButton.Row, row.path == path { return row }
+        for child in view.subviews {
+          if let row = button(path, in: child) { return row }
+        }
+        return nil
+      }
+      let drag = LocalDrag()
+      defer { drag.draggingPasteboard.releaseGlobally() }
+      drag.draggingDestinationWindow = window
+      @MainActor func drop(_ source: String, on target: String, above: Bool) async throws {
+        try await wait { button(target, in: host) != nil }
+        let row = try XCTUnwrap(button(target, in: host))
+        drag.draggingSource = FolderDragSource(model: model, item: item, path: source)
+        let y = above == row.isFlipped ? row.bounds.minY + 3 : row.bounds.maxY - 3
+        drag.draggingLocation = row.convert(NSPoint(x: row.bounds.midX, y: y), to: nil)
+        XCTAssertEqual(row.draggingEntered(drag), .move)
+        if let root = ProcessInfo.processInfo.environment["FOLIO_SNAPSHOTS"] {
+          let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+          host.cacheDisplay(in: host.bounds, to: bitmap)
+          try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: URL(filePath: root).appending(path: "FolderOrder-\(above).png"))
+        }
+        XCTAssertTrue(row.performDragOperation(drag))
+      }
+      try await drop("기록", on: "자료", above: false)
+      let expected = ["자료", "기록", "기록/일지", "기록/회의"]
+      XCTAssertEqual(model.folderTreeRows.map(\.path), expected)
+
+      window.appearance = NSAppearance(named: .darkAqua)
+      try await Task.sleep(for: .milliseconds(200))
+      try await drop("기록/회의", on: "기록/일지", above: true)
+      XCTAssertEqual(model.folderTreeRows.map(\.path), ["자료", "기록", "기록/회의", "기록/일지"])
+      let reopened = try OpenVault(
+        url: work.root, history: model.history, defaults: model.preferences.defaults, isolated: true
+      )
+      XCTAssertEqual(reopened.settings.folderOrder[""], ["자료", "기록"])
+      XCTAssertEqual(reopened.settings.folderOrder["기록"], ["기록/회의", "기록/일지"])
+      XCTAssertEqual(model.current, "기록/일지/오늘.md")
+      XCTAssertEqual(try work.read("기록/일지/오늘.md").text, "# 회사\n\n#회사")
+      await model.renameItem(in: item, path: "기록", name: "내 기록")
+      XCTAssertEqual(model.folderTreeRows.map(\.path), ["자료", "내 기록", "내 기록/회의", "내 기록/일지"])
+    }
+  }
+
   func testNativeFolderDropAndRootUndoFromTheSidebar() async throws {
     try await scenario { model, work, home in
       let item = try XCTUnwrap(model.activeVault)
@@ -390,6 +457,8 @@ import XCTest
       let drag = LocalDrag()
       defer { drag.draggingPasteboard.releaseGlobally() }
       drag.draggingDestinationWindow = window
+      drag.draggingLocation = destination.convert(
+        NSPoint(x: destination.bounds.midX, y: destination.bounds.midY), to: nil)
       XCTAssertEqual(destination.draggingEntered(drag), [])
       drag.draggingSource = FolderDragSource(model: model, item: other, path: "기록")
       XCTAssertEqual(destination.draggingEntered(drag), [])

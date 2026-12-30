@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Lap áthelyezése új ablakba";
 "Move Tab to Left Pane" = "Lap áthelyezése a bal oldali területre";
 "Move Tab to Right Pane" = "Lap áthelyezése a jobb oldali területre";
+"Tabs" = "Lapok";
+"Go to Tab {1}" = "Ugrás a(z) {1}. lapra";
+"Drop to Split Left" = "Húzza ide a bal oldali felosztáshoz";

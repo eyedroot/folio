@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "将标签页移到新窗口";
 "Move Tab to Left Pane" = "将标签页移到左侧区域";
 "Move Tab to Right Pane" = "将标签页移到右侧区域";
+"Tabs" = "标签页";
+"Go to Tab {1}" = "前往标签页 {1}";
+"Drop to Split Left" = "拖放以在左侧分栏";

@@ -132,7 +132,7 @@ extension AppDelegate: NSMenuItemValidation {
 
   private func target(for action: FolioAction, in window: NSWindow? = NSApp.keyWindow) -> Workspace
   {
-    if action.editorAction != nil
+    if action.editorAction != nil || action.tabIndex != nil
       || [
         .save, .history, .preview, .source, .pin, .newTab,
         .absoluteReference, .cellFormat, .pdfZoomIn, .pdfZoomOut,
@@ -222,9 +222,12 @@ extension AppDelegate: NSMenuItemValidation {
     }
     guard let key = Shortcut(event: event),
       let action = preferences.action(
-        for: key, formatting: selectsFormattable, spreadsheet: active.spreadsheet != nil),
-      enabled(action, in: event.window)
+        for: key, formatting: selectsFormattable, spreadsheet: active.spreadsheet != nil,
+        tabNavigation: active.usesTabShortcuts)
     else { return event }
+    guard enabled(action, in: event.window) else {
+      return action.tabIndex == nil ? event : nil
+    }
     if [.pdfZoomIn, .pdfZoomOut].contains(action),
       (event.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
     {
@@ -265,6 +268,10 @@ extension AppDelegate: NSMenuItemValidation {
       return false
     }
     if action == .newTab { return active.canChangeTabs }
+    if let index = action.tabIndex {
+      return active.usesTabShortcuts && active.tabs.indices.contains(index) && active.canChangeTabs
+        && !active.library.openingAuxiliary
+    }
     let workspace = target(for: action, in: window)
     if [.openNote, .openVault, .newVault, .newNote, .newWorkbook].contains(action) {
       return !workspace.switching
@@ -331,6 +338,14 @@ extension AppDelegate: NSMenuItemValidation {
         && NSApp.keyWindow?.styleMask.contains(.closable) == true
     }
     if let id = menuItem.representedObject as? String, let action = FolioAction(rawValue: id) {
+      let key = preferences.activeShortcut(
+        action, tabNavigation: activeEditor(in: NSApp.keyWindow)?.usesTabShortcuts == true)
+      let equivalent = key?.key ?? ""
+      let modifiers = key?.modifiers ?? []
+      if menuItem.keyEquivalent != equivalent || menuItem.keyEquivalentModifierMask != modifiers {
+        menuItem.keyEquivalent = equivalent
+        menuItem.keyEquivalentModifierMask = modifiers
+      }
       if action == .pin, let path = target(for: action).current {
         menuItem.title = workspace.pinTitle(path)
       }
@@ -424,6 +439,10 @@ extension AppDelegate: NSMenuItemValidation {
     add(format, [.cellFormat, .absoluteReference])
     let view = menu(L("View"))
     add(view, [.quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source])
+    let tabsItem = view.addItem(withTitle: L("Tabs"), action: nil, keyEquivalent: "")
+    let tabsMenu = NSMenu(title: L("Tabs"))
+    tabsItem.submenu = tabsMenu
+    add(tabsMenu, FolioAction.numberedTabs)
     view.addItem(.separator())
     add(view, [.pdfZoomIn, .pdfZoomOut])
     view.addItem(.separator())

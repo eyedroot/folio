@@ -61,7 +61,9 @@ struct FolderButton: NSViewRepresentable {
     weak var item: OpenVault?
     var path = ""
     private var dragSource: FolderDragSource?
-    private var dropHighlighted = false
+    private var placement: FolderDrop.Placement? {
+      didSet { if oldValue != placement { needsDisplay = true } }
+    }
 
     override func mouseDown(with event: NSEvent) {
       guard let window else { return }
@@ -93,25 +95,44 @@ struct FolderButton: NSViewRepresentable {
       draggingUpdated(sender)
     }
 
+    private func dropPlacement(_ sender: NSDraggingInfo, source: FolderDragSource)
+      -> FolderDrop.Placement
+    {
+      guard source.files.isEmpty,
+        (source.path as NSString).deletingLastPathComponent
+          == (path as NSString).deletingLastPathComponent
+      else { return .inside }
+      let y = convert(sender.draggingLocation, from: nil).y
+      let fromTop = isFlipped ? y - bounds.minY : bounds.maxY - y
+      if fromTop < bounds.height / 4 { return .before }
+      if fromTop > bounds.height * 0.75 { return .after }
+      return .inside
+    }
+
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
-      let valid =
-        model.flatMap { model in
-          item.flatMap { FolderDrop.source(sender, model: model, item: $0, destination: path) }
-        } != nil
-      dropHighlighted = valid
-      needsDisplay = true
-      return valid ? .move : []
+      guard let model, let item,
+        let source = FolderDrop.source(sender, model: model, item: item, destination: path)
+      else {
+        placement = nil
+        return []
+      }
+      placement = dropPlacement(sender, source: source)
+      return .move
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
-      dropHighlighted = false
-      needsDisplay = true
+      placement = nil
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-      dropHighlighted = false
-      needsDisplay = true
-      guard let model, let item else { return false }
+      placement = nil
+      guard let model, let item,
+        let source = FolderDrop.source(sender, model: model, item: item, destination: path)
+      else { return false }
+      let position = dropPlacement(sender, source: source)
+      if position != .inside {
+        return FolderDrop.reorder(source, relativeTo: path, placement: position)
+      }
       return FolderDrop.perform(sender, model: model, item: item, destination: path)
     }
 
@@ -122,9 +143,16 @@ struct FolderButton: NSViewRepresentable {
         NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.13 : 0.085).setFill()
         NSBezierPath(roundedRect: bounds, xRadius: 8, yRadius: 8).fill()
       }
-      if dropHighlighted {
-        (model?.preferences.accent ?? .controlAccentColor).setStroke()
-        NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8).stroke()
+      if let placement {
+        let accent = model?.preferences.accent ?? .controlAccentColor
+        if placement == .inside {
+          accent.setStroke()
+          NSBezierPath(roundedRect: bounds.insetBy(dx: 1, dy: 1), xRadius: 8, yRadius: 8).stroke()
+        } else {
+          accent.setFill()
+          let y = (placement == .before) == isFlipped ? bounds.minY : bounds.maxY - 2
+          NSRect(x: bounds.minX, y: y, width: bounds.width, height: 2).fill()
+        }
       }
       if let icon {
         let size = icon.size

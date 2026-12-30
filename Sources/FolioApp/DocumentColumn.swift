@@ -29,10 +29,10 @@ struct DocumentColumn: View {
               .frame(width: min(width, SplitLayout.dividerWidth))
             DocumentPane(model: right, toolbarTitle: $rightTitle)
               .modifier(AuxiliaryPresentation(model: right))
-              .frame(width: layout.available - layout.left)
+              .frame(width: layout.right)
           }
         }
-        .overlay { if model.draggingNote != nil { NoteSplitDrop(model: model) } }
+        .overlay { DocumentDropOverlay(model: model, layout: layout) }
       }
     }
   }
@@ -49,14 +49,6 @@ private struct DocumentPane: View {
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .background { if model.showsTabs { PaneRegion(model: model) } }
-    .overlay {
-      if model.showsTabs, let drag = model.library.draggingTab, let destination = drag.destination {
-        let origin = model.tabs.contains { $0.id == drag.id }
-        if !model.split || (destination == .window) == origin {
-          TabDragHint(model: model, destination: destination)
-        }
-      }
-    }
     .clipped()
     .onChange(of: model.current) { toolbarTitle = nil }
     .onDisappear { toolbarTitle = nil }
@@ -249,7 +241,9 @@ private struct DocumentToolbar: View {
       format("italic", .italic)
       Menu {
         ForEach([FolioAction.paragraph, .h1, .h2, .h3, .h4, .h5, .h6], id: \.self) { action in
-          Button(model.preferences.help(action)) { model.perform(action) }
+          Button(model.preferences.help(action, tabNavigation: model.usesTabShortcuts)) {
+            model.perform(action)
+          }
         }
         Divider()
         Button(L("Bulleted List")) { model.performEditor(.bulletList) }

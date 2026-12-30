@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "將分頁移至新視窗";
 "Move Tab to Left Pane" = "將分頁移至左側區域";
 "Move Tab to Right Pane" = "將分頁移至右側區域";
+"Tabs" = "分頁";
+"Go to Tab {1}" = "前往分頁 {1}";
+"Drop to Split Left" = "放下以在左側分割";

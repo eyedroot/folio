@@ -9,6 +9,8 @@ struct DocumentTabBar: View {
   @Environment(\.interfaceFont) private var font
   @State private var hovered: UUID?
 
+  static func height(for font: InterfaceFont) -> CGFloat { max(34, font.scaled(34)) }
+
   var body: some View {
     let selected = model.currentTab.id
     HStack(spacing: 0) {
@@ -40,7 +42,7 @@ struct DocumentTabBar: View {
         .buttonStyle(.plain).help(L("Close Split")).accessibilityLabel(L("Close Split"))
       }
     }
-    .frame(height: max(34, font.scaled(34)))
+    .frame(height: Self.height(for: font))
     .background(Color(nsColor: .windowBackgroundColor))
     .overlay(alignment: .bottom) { Divider() }
     .disabled(model.switching || model.changingTabs)

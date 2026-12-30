@@ -14,6 +14,13 @@ enum FolioAction: String, CaseIterable, Codable {
     preview, source, pdfZoomIn, pdfZoomOut, absoluteReference, cellFormat
   case find, next, previous, bold, italic, strike, link, highlight, checkbox, indent, outdent
   case paragraph, h1, h2, h3, h4, h5, h6
+  case tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9
+
+  static let numberedTabs: [FolioAction] = [
+    .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9,
+  ]
+
+  var tabIndex: Int? { Self.numberedTabs.firstIndex(of: self) }
 
   var title: String {
     switch self {
@@ -53,6 +60,8 @@ enum FolioAction: String, CaseIterable, Codable {
     case .outdent: L("Outdent")
     case .paragraph: L("Body")
     case .h1, .h2, .h3, .h4, .h5, .h6: L("Heading \(String(rawValue.suffix(1)))")
+    case .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9:
+      L("Go to Tab \(String(rawValue.suffix(1)))")
     }
   }
 
@@ -113,6 +122,8 @@ enum FolioAction: String, CaseIterable, Codable {
     case .outdent: Shortcut("[")
     case .paragraph: Shortcut("0")
     case .h1, .h2, .h3, .h4, .h5, .h6: Shortcut(String(rawValue.suffix(1)))
+    case .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9:
+      Shortcut(String(rawValue.suffix(1)))
     }
   }
 }
@@ -511,14 +522,35 @@ final class Preferences {
     defaults.set([], forKey: "externalFileExtensions")
   }
   func shortcut(_ action: FolioAction) -> Shortcut { overrides[action.rawValue] ?? action.standard }
+
+  func activeShortcut(_ action: FolioAction, tabNavigation: Bool) -> Shortcut? {
+    if !tabNavigation && action.tabIndex != nil { return nil }
+    if let assigned = overrides[action.rawValue] { return assigned }
+    let key = action.standard
+    guard tabNavigation, key.modifiers == .command, let number = Int(key.key),
+      FolioAction.numberedTabs.indices.contains(number - 1)
+    else { return key }
+    let tab = FolioAction.numberedTabs[number - 1]
+    let binding =
+      action != tab && shortcut(tab) == key ? Shortcut(key.key, [.command, .option]) : key
+    return overrides.values.contains(binding) ? nil : binding
+  }
+
   /// An explicit assignment takes precedence over defaults shared by different editor contexts.
-  func action(for key: Shortcut, formatting: Bool = false, spreadsheet: Bool = false)
+  func action(
+    for key: Shortcut, formatting: Bool = false, spreadsheet: Bool = false,
+    tabNavigation: Bool = false
+  )
     -> FolioAction?
   {
-    if let chosen = FolioAction.allCases.first(where: { overrides[$0.rawValue] == key }) {
+    if let chosen = FolioAction.allCases.first(where: {
+      overrides[$0.rawValue] == key && (tabNavigation || $0.tabIndex == nil)
+    }) {
       return chosen
     }
-    let matches = FolioAction.allCases.filter { shortcut($0) == key }
+    let matches = FolioAction.allCases.filter {
+      activeShortcut($0, tabNavigation: tabNavigation) == key
+    }
     if matches.count > 1, matches.contains(.bold) {
       return formatting ? .bold : matches.first { $0 != .bold }
     }
@@ -536,7 +568,13 @@ final class Preferences {
     }
     return key == Shortcut("s", [.control, .command]) ? .folders : nil
   }
-  func help(_ action: FolioAction) -> String { "\(action.title)  \(shortcut(action).display)" }
+
+  func help(_ action: FolioAction, tabNavigation: Bool = false) -> String {
+    guard let key = activeShortcut(action, tabNavigation: tabNavigation) else {
+      return action.title
+    }
+    return "\(action.title)  \(key.display)"
+  }
 
   func assign(_ key: Shortcut, to action: FolioAction) {
     if let conflict = FolioAction.allCases.first(where: {

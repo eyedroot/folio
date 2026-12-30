@@ -18,6 +18,7 @@ extension Workspace {
   var focusedPane: Workspace { rightFocused ? rightPane ?? self : self }
   var split: Bool { !isNoteWindow && library.rightPane != nil }
   var showsTabs: Bool { !isNoteWindow && (split || tabs.count > 1) }
+  var usesTabShortcuts: Bool { !isNoteWindow && tabs.count > 1 }
   var currentTab: DocumentTab { tabs[tabIndex] }
   var canChangeTabs: Bool {
     !isNoteWindow && session != nil && !switching && !changingTabs && !library.switching

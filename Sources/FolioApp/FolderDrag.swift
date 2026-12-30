@@ -31,6 +31,34 @@ import SwiftUI
 }
 
 @MainActor enum FolderDrop {
+  enum Placement { case before, inside, after }
+
+  static func reorder(
+    _ source: FolderDragSource, relativeTo target: String, placement: Placement
+  ) -> Bool {
+    let item = source.item
+    let model = source.model
+    let parent = (target as NSString).deletingLastPathComponent
+    guard model.pendingFolder == nil, source.files.isEmpty, placement != .inside,
+      source.path != target, (source.path as NSString).deletingLastPathComponent == parent
+    else { return false }
+    var siblings = model.folderTreeRows.compactMap { row -> String? in
+      guard row.vaultID == item.id, !row.path.isEmpty,
+        (row.path as NSString).deletingLastPathComponent == parent
+      else { return nil }
+      return row.path
+    }
+    guard let start = siblings.firstIndex(of: source.path) else { return false }
+    let path = siblings.remove(at: start)
+    guard let index = siblings.firstIndex(of: target) else { return false }
+    let insertion = placement == .before ? index : index + 1
+    guard insertion != start else { return true }
+    siblings.insert(path, at: insertion)
+    item.settings.folderOrder[parent] = siblings
+    item.persist(in: model.preferences.defaults)
+    return true
+  }
+
   static func accepts(source: String, destination: String) -> Bool {
     let source = source.precomposedStringWithCanonicalMapping
     let destination = destination.precomposedStringWithCanonicalMapping

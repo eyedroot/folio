@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio-Symbol"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Schreibe Markdown-Notizen und bearbeite Excel-Arbeitsmappen (<code>.xlsx</code>) in einer nativen macOS-App.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio herunterladen</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.11">v0.1.11</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio herunterladen</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.12">v0.1.12</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · Deutsch · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@ Wählen Sie im Menü mit dem Stiftsymbol eine Markdown-Notiz oder eine Excel-Arb
 
 ![Q4 Budget.xlsx in Folio mit der Formel für E8 und der berechneten Summe](../../Docs/Images/spreadsheet.png)
 
-[Beispielarbeitsmappe herunterladen (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.11/Q4-Budget.xlsx)
+[Beispielarbeitsmappe herunterladen (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.12/Q4-Budget.xlsx)
 
 In Arbeitsmappen, die du in Folio erstellst, kannst du Blätter hinzufügen, Spaltenbreiten ändern, Zellen formatieren und Formeln wie `SUM`, `AVERAGE` und `IF` berechnen. Die Dateien lassen sich auch in Excel und Numbers öffnen. Markieren Sie einen Bereich und drücken Sie `⌘1`, um ihn zu formatieren. Mit Einfügen → Diagramm erstellen Sie ein Diagramm.
 

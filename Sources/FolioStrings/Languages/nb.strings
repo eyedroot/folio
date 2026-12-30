@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Flytt fane til nytt vindu";
 "Move Tab to Left Pane" = "Flytt fane til venstre område";
 "Move Tab to Right Pane" = "Flytt fane til høyre område";
+"Tabs" = "Faner";
+"Go to Tab {1}" = "Gå til fane {1}";
+"Drop to Split Left" = "Slipp for å dele til venstre";

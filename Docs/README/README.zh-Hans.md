@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio 图标"></p>
 <h1 align="center">Folio</h1>
 <p align="center">在原生 macOS 应用中编写 Markdown 笔记和编辑 Excel 工作簿（<code>.xlsx</code>）。</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>下载 Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.11">v0.1.11</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>下载 Folio</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.12">v0.1.12</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · 简体中文 · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@
 
 ![Folio 中的 Q4 Budget.xlsx，显示 E8 的公式和计算出的总计](../../Docs/Images/spreadsheet.png)
 
-[下载示例工作簿 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.11/Q4-Budget.xlsx)
+[下载示例工作簿 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.12/Q4-Budget.xlsx)
 
 在 Folio 创建的工作簿中，可以添加工作表、调整列宽、设置单元格格式，并计算 `SUM`、`AVERAGE` 和 `IF` 等公式。文件也可在 Excel 和 Numbers 中打开。选中单元格区域，按 `⌘1` 设置格式，或选择“插入”→“图表”生成图表。
 

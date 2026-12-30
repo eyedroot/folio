@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Tabblad naar nieuw venster verplaatsen";
 "Move Tab to Left Pane" = "Tabblad naar linkergebied verplaatsen";
 "Move Tab to Right Pane" = "Tabblad naar rechtergebied verplaatsen";
+"Tabs" = "Tabbladen";
+"Go to Tab {1}" = "Ga naar tabblad {1}";
+"Drop to Split Left" = "Zet neer om links te splitsen";

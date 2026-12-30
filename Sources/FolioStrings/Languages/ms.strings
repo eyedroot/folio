@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Alihkan Tab ke Tetingkap Baharu";
 "Move Tab to Left Pane" = "Alihkan Tab ke Anak Tetingkap Kiri";
 "Move Tab to Right Pane" = "Alihkan Tab ke Anak Tetingkap Kanan";
+"Tabs" = "Tab";
+"Go to Tab {1}" = "Pergi ke Tab {1}";
+"Drop to Split Left" = "Lepaskan untuk Pisah ke Kiri";

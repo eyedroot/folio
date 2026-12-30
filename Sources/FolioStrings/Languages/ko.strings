@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "탭을 새 윈도우로 이동";
 "Move Tab to Left Pane" = "탭을 왼쪽 영역으로 이동";
 "Move Tab to Right Pane" = "탭을 오른쪽 영역으로 이동";
+"Tabs" = "탭";
+"Go to Tab {1}" = "{1}번 탭으로 이동";
+"Drop to Split Left" = "놓아서 왼쪽으로 분할";

@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Sekmeyi Yeni Pencereye Taşı";
 "Move Tab to Left Pane" = "Sekmeyi Sol Bölmeye Taşı";
 "Move Tab to Right Pane" = "Sekmeyi Sağ Bölmeye Taşı";
+"Tabs" = "Sekmeler";
+"Go to Tab {1}" = "{1}. Sekmeye Git";
+"Drop to Split Left" = "Sola Bölmek İçin Bırak";

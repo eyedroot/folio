@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Mover aba para nova janela";
 "Move Tab to Left Pane" = "Mover aba para o painel esquerdo";
 "Move Tab to Right Pane" = "Mover aba para o painel direito";
+"Tabs" = "Abas";
+"Go to Tab {1}" = "Ir para a Aba {1}";
+"Drop to Split Left" = "Solte para Dividir à Esquerda";

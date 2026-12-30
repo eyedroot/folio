@@ -184,6 +184,7 @@ struct VaultSettings: Codable {
   var currentFolder: String?
   var lastNote: String?
   var folderOptions: [String: LibraryOptions] = [:]
+  var folderOrder: [String: [String]] = [:]
   var expandedFolders: Set<String> = []
   var tagsExpanded = false
   var displayName: String?
@@ -192,7 +193,7 @@ struct VaultSettings: Codable {
   var foldedHeadings: [String: Set<String>] = [:]
 
   private enum CodingKeys: String, CodingKey {
-    case displayName, appearances
+    case displayName, appearances, folderOrder
     case pins, recent, currentFolder, lastNote, folderOptions, expandedFolders, tagsExpanded,
       pageAccess, foldedHeadings
   }
@@ -208,6 +209,7 @@ struct VaultSettings: Codable {
     lastNote = try values.decodeIfPresent(String.self, forKey: .lastNote)
     folderOptions =
       try values.decodeIfPresent([String: LibraryOptions].self, forKey: .folderOptions) ?? [:]
+    folderOrder = try values.decodeIfPresent([String: [String]].self, forKey: .folderOrder) ?? [:]
     expandedFolders = try values.decodeIfPresent(Set<String>.self, forKey: .expandedFolders) ?? []
     tagsExpanded = try values.decodeIfPresent(Bool.self, forKey: .tagsExpanded) ?? false
     pageAccess = try values.decodeIfPresent([String: PageAccess].self, forKey: .pageAccess) ?? [:]

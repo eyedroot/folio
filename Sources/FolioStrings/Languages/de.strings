@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Tab in neues Fenster bewegen";
 "Move Tab to Left Pane" = "Tab in linken Bereich bewegen";
 "Move Tab to Right Pane" = "Tab in rechten Bereich bewegen";
+"Tabs" = "Tabs";
+"Go to Tab {1}" = "Zu Tab {1} wechseln";
+"Drop to Split Left" = "Zum Teilen links ablegen";

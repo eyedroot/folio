@@ -21,7 +21,8 @@ struct FolderTreeRow: Identifiable, Equatable {
 }
 
 func visibleFolderRows(
-  _ folders: [String], expanded: Set<String>, vaultID: String = "", depth: Int = 0
+  _ folders: [String], expanded: Set<String>, vaultID: String = "", depth: Int = 0,
+  folderOrder: [String: [String]] = [:]
 ) -> [FolderTreeRow] {
   var children: [String: [String]] = [:]
   var paths = Set(folders)
@@ -37,7 +38,14 @@ func visibleFolderRows(
     children[parent, default: []].append(path)
   }
   for key in children.keys {
-    children[key]?.sort { $0.localizedStandardCompare($1) == .orderedAscending }
+    guard let order = folderOrder[key] else {
+      children[key]?.sort { $0.localizedStandardCompare($1) == .orderedAscending }
+      continue
+    }
+    var remaining = Set(children[key] ?? [])
+    let ordered = order.compactMap { remaining.remove($0) }
+    children[key] =
+      ordered + remaining.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
   }
   var result: [FolderTreeRow] = []
   func append(_ parent: String, depth: Int, guides: [Int]) {

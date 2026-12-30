@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Přesunout panel do nového okna";
 "Move Tab to Left Pane" = "Přesunout panel do levé části";
 "Move Tab to Right Pane" = "Přesunout panel do pravé části";
+"Tabs" = "Panely";
+"Go to Tab {1}" = "Přejít na panel {1}";
+"Drop to Split Left" = "Přetažením rozdělíte vlevo";

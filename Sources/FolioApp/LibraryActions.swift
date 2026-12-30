@@ -43,6 +43,13 @@ extension VaultSettings {
     lastNote = lastNote.map(move.relocated)
     currentFolder = currentFolder.map(move.relocated)
     expandedFolders = Set(expandedFolders.map(move.relocated))
+    if move.isDirectory {
+      let parent = (move.source as NSString).deletingLastPathComponent
+      folderOrder = remap(folderOrder).mapValues { $0.map(move.relocated) }
+      if parent != (move.destination as NSString).deletingLastPathComponent {
+        folderOrder[parent]?.removeAll { $0 == move.destination }
+      }
+    }
     appearances = remap(appearances)
     foldedHeadings = remap(foldedHeadings)
     for (key, options) in folderOptions where key.hasPrefix("folder:") {

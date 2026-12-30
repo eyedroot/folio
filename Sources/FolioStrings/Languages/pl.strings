@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Przenieś kartę do nowego okna";
 "Move Tab to Left Pane" = "Przenieś kartę do lewego panelu";
 "Move Tab to Right Pane" = "Przenieś kartę do prawego panelu";
+"Tabs" = "Karty";
+"Go to Tab {1}" = "Przejdź do karty {1}";
+"Drop to Split Left" = "Upuść, aby podzielić po lewej";

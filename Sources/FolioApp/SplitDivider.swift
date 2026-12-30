@@ -3,10 +3,14 @@ import SwiftUI
 
 struct SplitLayout {
   static let dividerWidth: CGFloat = 12
+  static let tabClearance: CGFloat = 8
+
+  static func edgeWidth(for width: CGFloat) -> CGFloat { width * 0.35 }
 
   let available: CGFloat
   let minimum: CGFloat
   let left: CGFloat
+  var right: CGFloat { available - left }
 
   init(width: CGFloat, proportion: CGFloat) {
     let paneWidth = max(0, width - Self.dividerWidth)

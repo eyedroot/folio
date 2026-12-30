@@ -49,6 +49,7 @@ Open Example creates a separate vault under Application Support. The samples are
 | New vault / open vault / open file | ⌥⌘N / ⇧⌘O / ⌘O |
 | New note / new spreadsheet / save | ⌘N / ⇧⌘N / ⌘S |
 | New tab / close tab or window | ⌘T / ⌘W |
+| Select a tab in the active pane | ⌘1–9 with two or more tabs |
 | Pin or unpin the note | ⇧⌘P |
 | Select all in the list / move to Trash / undo | ⌘A / ⌘⌫ / ⌘Z |
 | Find note / find folder / recent notes | ⌘P / ⌘L / ⇧⌘E |
@@ -58,7 +59,8 @@ Open Example creates a separate vault under Application Support. The samples are
 | Reading or visual editing / Markdown source | ⌘E / ⇧⌘M |
 | Bold / italic / strikethrough | ⌘B / ⌘I / ⇧⌘X |
 | Link / highlight / checklist | ⌘K / ⌃⌘H / ⇧⌘L |
-| Heading 1–6 / body | ⌘1–6 / ⌘0 |
+| Heading 1–6 | ⌘1–6 with one tab, ⌥⌘1–6 with two or more tabs |
+| Body text | ⌘0 |
 | Settings | ⌘, |
 
 Hover over a toolbar button to see its name and assigned shortcut. Change shortcuts under Keyboard Shortcuts in Settings. ⌘B makes text bold while text is selected in an editor or cells are selected in a spreadsheet, and toggles the sidebar otherwise. ⌃⌘S also toggles the sidebar. ⌘H hides Folio and ⌥⌘H hides other apps. Both shortcuts are reserved for macOS. The file name of a new note follows its first heading. Pinned and recent notes are kept per device.
@@ -68,8 +70,9 @@ A message appears at the bottom of the window after pinning or unpinning, saving
 ## Tabs, split view and note windows
 
 - Press ⌘T, then choose a note from the list or press ⌘P to find one. The plus button adds another tab. Click a tab to switch back. Click its × or press ⌘W to close it.
+- With two or more tabs, press ⌘1 through ⌘9 to select a tab by its position from the left. In split view, only the active pane switches tabs. If the number is out of range, the current note and its formatting stay unchanged. You can also choose View → Tabs.
 - Drag a tab by its title. Drop it in the middle of the document or outside the window to open a separate window. Drop it at the left or right edge to split the view, or in the opposite pane to move it there. Press Esc to cancel. The same commands are available when you right-click the tab.
-- Drag a note from the list to the highlighted area on the right of the document. Click either pane to direct the toolbar, shortcuts and note list to it. Each pane has its own tabs. Move the pointer over the center divider. When the divider lights up and the pointer becomes a horizontal arrow, drag to resize the panes. Closing the last tab on one side leaves the other side open.
+- Drag a note from the list or a tab to the right edge of the document. Both show the same preview of the new pane. Drop when the border lights up. If the view is already split, the note opens in the existing right pane. Click either pane to direct the toolbar, shortcuts and note list to it. Each pane has its own tabs. Move the pointer over the center divider. When the divider lights up and the pointer becomes a horizontal arrow, drag to resize the panes. Closing the last tab on one side leaves the other side open.
 - Command-click a Markdown note in the list to open it in a separate editing window without the folders or note list. If the note is already visible, its editor moves to the new window. Select it again to bring that window forward.
 - Right-click a note for the same opening options. Switching tabs saves the current edits first. If a save fails, resolve the conflict before leaving the note. Switching vaults saves open notes and closes their tabs and separate windows.
 
@@ -208,7 +211,7 @@ Use the pencil menu in the toolbar to choose New Note (`.md`) or New Spreadsheet
 
 - Click a row number or column letter to select it. Drag across headers or Shift-click to extend the selection. Control-click to insert, delete or clear contents. Deleting rows or columns shifts the remaining cells. Clearing contents keeps their positions and formatting.
 - Drag a header boundary to change row height or column width. Double-click the right edge of a column header to fit its contents.
-- Select a range and press ⌘1 or Control-click and choose Cell Format. Set the font, size, underline, strikethrough, alignment, wrapping, number format, text color and fill. Under Borders, choose the outer edges, inner lines or individual sides and set the line style and color. After you click Apply, ⌘Z undoes the changes together. Number formats include grouped integers, date, time, date and time, and scientific notation. These change how a number appears and leave its value intact.
+- Select a range, then Control-click and choose Cell Format. The shortcut is ⌘1 with one tab in the active pane or ⌥⌘1 with two or more tabs. Set the font, size, underline, strikethrough, alignment, wrapping, number format, text color and fill. Under Borders, choose the outer edges, inner lines or individual sides and set the line style and color. After you click Apply, ⌘Z undoes the changes together. Number formats include grouped integers, date, time, date and time, and scientific notation. These change how a number appears and leave its value intact.
 
 ### Sheets, images and charts
 
@@ -256,7 +259,8 @@ The menu above the note list offers list, gallery and attachment views, sorting 
 - Control-click a folder to create a note, spreadsheet or subfolder there or to rename it. The sidebar shows a new or moved folder while the file operation runs. If the operation fails, the original tree returns. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent. These choices stay on this Mac.
 - In the list or gallery, Option-Command-click to add or remove individual files, Shift-click or use Shift with ↑ or ↓ to select a range, and press ⌘A to select the entire current list. Esc clears a multiple selection.
 - Drag the selection to a folder in the same vault or Control-click a selected item and choose Move to… or Move to Trash. Control-clicking an unselected item acts on that item alone. With the list focused, ⌘⌫ moves the selected files to the Mac’s Trash.
-- Drag a folder onto another folder in the same vault. Drop it on the vault name or All Notes to return it to the top level. You can also Control-click a file or folder and choose Move to, then search for a destination.
+- To reorder folders with the same parent, including top-level folders, drag to the top or bottom edge of another row and release when the insertion line appears. Folio remembers the order for each vault on this Mac. Folder paths in Finder stay the same.
+- Drop a folder on the center of another folder’s row in the same vault to move it inside. Drop it on the vault name or All Notes to return it to the top level. You can also Control-click a file or folder and choose Move to, then search for a destination.
 - Click Undo in the message after a move or deletion to return each file to its original folder. If messages are off or the message has disappeared, press ⌘Z in the list or use the vault menu. While the vault stays open, you can undo up to 20 actions in reverse order, including file and folder moves, renames and file deletions. Folio leaves any new file at the original path untouched.
 - Links to a renamed or moved item may break. Folio leaves links in other notes untouched.
 - Control-click an item in the list or gallery and choose Rename File to edit the name while keeping the extension. For Markdown, Change Title edits the first level 1 heading or adds one if missing. Press Return to apply or Esc to cancel.

@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Sposta pannello in una nuova finestra";
 "Move Tab to Left Pane" = "Sposta pannello nel riquadro sinistro";
 "Move Tab to Right Pane" = "Sposta pannello nel riquadro destro";
+"Tabs" = "Pannelli";
+"Go to Tab {1}" = "Vai al pannello {1}";
+"Drop to Split Left" = "Rilascia per dividere a sinistra";

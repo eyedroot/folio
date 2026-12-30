@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Mover separador para uma nova janela";
 "Move Tab to Left Pane" = "Mover separador para o painel esquerdo";
 "Move Tab to Right Pane" = "Mover separador para o painel direito";
+"Tabs" = "Separadores";
+"Go to Tab {1}" = "Ir para o separador {1}";
+"Drop to Split Left" = "Largue para dividir à esquerda";

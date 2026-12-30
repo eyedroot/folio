@@ -303,6 +303,7 @@ private struct ShortcutSettings: View {
     ),
     (L("Spreadsheet"), [.cellFormat, .absoluteReference]),
     (L("Paragraph"), [.paragraph, .h1, .h2, .h3, .h4, .h5, .h6]),
+    (L("Tabs"), [.newTab] + FolioAction.numberedTabs),
   ]
 
   var body: some View {

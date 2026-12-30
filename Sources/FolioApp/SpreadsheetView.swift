@@ -272,7 +272,10 @@ struct SheetTools: View {
         ToolbarGlyph(symbol: "square.grid.2x2")
       }
       .modifier(ToolMenu(name: L("Borders"), width: itemWidth))
-      ToolButton("paintpalette", model.preferences.help(.cellFormat)) {
+      ToolButton(
+        "paintpalette",
+        model.preferences.help(.cellFormat, tabNavigation: model.usesTabShortcuts)
+      ) {
         model.perform(.cellFormat)
       }
       .popover(isPresented: $session.showingFormat, arrowEdge: .bottom) {

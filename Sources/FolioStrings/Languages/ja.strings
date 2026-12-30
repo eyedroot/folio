@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "タブを新規ウインドウに移動";
 "Move Tab to Left Pane" = "タブを左のペインに移動";
 "Move Tab to Right Pane" = "タブを右のペインに移動";
+"Tabs" = "タブ";
+"Go to Tab {1}" = "タブ{1}に移動";
+"Drop to Split Left" = "ドロップして左側に分割";

@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio 아이콘"></p>
 <h1 align="center">Folio</h1>
 <p align="center">Folio는 Markdown 메모와 Excel 통합 문서(<code>.xlsx</code>)를 한곳에서 편집하는 macOS 앱입니다.</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio 다운로드</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.11">v0.1.11</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio 다운로드</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.12">v0.1.12</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · 한국어 · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · <a href="README.hi.md">हिन्दी</a></p>
 
@@ -15,7 +15,7 @@ Mac에서 메모를 보관하는 폴더를 열면 됩니다. Obsidian 보관함�
 
 ![Folio에서 연 Q4 Budget.xlsx의 E8 셀과 수식 입력줄, 계산된 합계](../../Docs/Images/spreadsheet.png)
 
-[예제 통합 문서 다운로드 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.11/Q4-Budget.xlsx)
+[예제 통합 문서 다운로드 (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.12/Q4-Budget.xlsx)
 
 Folio에서 만든 통합 문서에는 시트를 추가하고 열 너비와 셀 서식을 지정할 수 있습니다. `SUM`, `AVERAGE`, `IF` 같은 수식을 계산하며 저장한 파일은 Excel과 Numbers에서도 열립니다. 범위를 선택하고 `⌘1`을 누르면 셀 서식을 바꿀 수 있습니다. ‘삽입’ → ‘차트’에서 선택한 데이터를 차트로 만들 수 있습니다.
 

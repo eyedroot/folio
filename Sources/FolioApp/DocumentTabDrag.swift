@@ -37,9 +37,9 @@ struct TabDrag {
       }
     }
     if frame.contains(point) {
-      guard point.y < bar.minY - 8 else { return nil }
+      guard point.y < bar.minY - SplitLayout.tabClearance else { return nil }
       if !model.split {
-        let reach = min(240, frame.width * 0.28)
+        let reach = SplitLayout.edgeWidth(for: frame.width)
         if point.x <= frame.minX + reach { return .left }
         if point.x >= frame.maxX - reach { return .right }
       }
@@ -47,38 +47,6 @@ struct TabDrag {
       return nil
     }
     return .window
-  }
-}
-
-struct TabDragHint: View {
-  let model: Workspace
-  let destination: TabDestination
-
-  var body: some View {
-    let accent = model.preferences.tint
-    let window = destination == .window
-    let side = destination == .left ? Alignment.leading : .trailing
-    GeometryReader { geometry in
-      ZStack {
-        if !window {
-          RoundedRectangle(cornerRadius: 10)
-            .fill(accent.opacity(0.12)).strokeBorder(accent.opacity(0.85), lineWidth: 2)
-            .padding(6)
-        }
-        Label(destination.label, systemImage: destination.symbol)
-          .interfaceFont(13, weight: .medium).multilineTextAlignment(.center)
-          .padding(.horizontal, 14).padding(.vertical, 9)
-          .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
-          .shadow(color: .black.opacity(0.12), radius: 4, y: 1)
-          .padding(10)
-      }
-      .frame(
-        width: !model.split && !window ? geometry.size.width / 2 : geometry.size.width,
-        height: geometry.size.height
-      )
-      .frame(maxWidth: .infinity, alignment: side)
-    }
-    .allowsHitTesting(false)
   }
 }
 

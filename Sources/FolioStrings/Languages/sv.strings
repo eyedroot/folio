@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Flytta flik till nytt fönster";
 "Move Tab to Left Pane" = "Flytta flik till vänster område";
 "Move Tab to Right Pane" = "Flytta flik till höger område";
+"Tabs" = "Flikar";
+"Go to Tab {1}" = "Gå till flik {1}";
+"Drop to Split Left" = "Släpp för att dela till vänster";

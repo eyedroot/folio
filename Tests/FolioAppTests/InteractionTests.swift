@@ -2849,6 +2849,110 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     separate.window.performClose(nil)
   }
 
+  private func noteDropTarget(in view: NSView) -> NoteSplitDrop.DropView? {
+    if let drop = view as? NoteSplitDrop.DropView { return drop }
+    for child in view.subviews {
+      if let match = noteDropTarget(in: child) { return match }
+    }
+    return nil
+  }
+
+  func testListAndTabDragsPreviewTheSameRightPane() async throws {
+    window.setContentSize(NSSize(width: 840, height: 540))
+    window.appearance = NSAppearance(named: .aqua)
+    try await openTabSamples()
+    await model.newTab(opening: "교통.md")
+    try await Task.sleep(for: .milliseconds(300))
+    let item = try XCTUnwrap(model.activeVault)
+    let file = try XCTUnwrap(model.rows.all["영수증.md"])
+    let drag = LocalDrag()
+    defer { drag.draggingPasteboard.releaseGlobally() }
+    drag.draggingDestinationWindow = window
+    drag.draggingSource = FolderDragSource(model: model, item: item, path: file.path, files: [file])
+    let host = try XCTUnwrap(window.contentView)
+    let tab = try tabInput(model.currentTab.id)
+    let bar = tab.convert(tab.bounds, to: nil)
+    let pane = try XCTUnwrap(model.paneRegion)
+    let area = pane.convert(pane.bounds, to: nil)
+    let plain = try bitmap()
+    model.draggingNote = file.path
+    try await Task.sleep(for: .milliseconds(150))
+    let drop = try XCTUnwrap(noteDropTarget(in: host))
+    let target = drop.convert(drop.bounds, to: nil)
+    let inside = CGPoint(x: target.minX + 2, y: area.midY)
+    let outside = CGPoint(x: target.minX - 2, y: area.midY)
+    XCTAssertEqual(TabDrag.destination(at: inside, from: model, bar: bar), .right)
+    XCTAssertEqual(TabDrag.destination(at: outside, from: model, bar: bar), .window)
+    let top = CGPoint(x: target.midX, y: target.maxY - 2)
+    XCTAssertEqual(TabDrag.destination(at: top, from: model, bar: bar), .right)
+    XCTAssertFalse(target.contains(CGPoint(x: target.midX, y: bar.midY)))
+    drag.draggingLocation = CGPoint(x: target.midX, y: area.midY)
+    XCTAssertEqual(drop.draggingEntered(drag), .move)
+    try await capture("Split-List-Active")
+    let list = try bitmap()
+    drop.draggingExited(drag)
+    model.draggingNote = nil
+    try await Task.sleep(for: .milliseconds(250))
+
+    let x = target.midX
+    let y = window.frame.height - area.midY
+    try mouse(.leftMouseDown, bar.midX, window.frame.height - bar.midY)
+    try mouse(.leftMouseDragged, x, y)
+    XCTAssertEqual(model.draggingTab?.destination, .right)
+    try await capture("Split-Tab-Active")
+    let tabs = try bitmap()
+    try mouse(.leftMouseUp, x, y)
+    try await Task.sleep(for: .milliseconds(350))
+    let right = try XCTUnwrap(model.rightPane?.paneRegion)
+    let result = right.convert(right.bounds, to: nil)
+    let scale = CGFloat(plain.pixelsWide) / window.frame.width
+    func changedColumns(_ image: NSBitmapImageRep) throws -> [Int] {
+      let row = plain.pixelsHigh / 3
+      return try (Int(area.minX)..<Int(area.maxX)).filter { column in
+        let pixel = Int(CGFloat(column) * scale)
+        let a = try XCTUnwrap(plain.colorAt(x: pixel, y: row))
+        let b = try XCTUnwrap(image.colorAt(x: pixel, y: row))
+        return abs(a.redComponent - b.redComponent) + abs(a.greenComponent - b.greenComponent)
+          + abs(a.blueComponent - b.blueComponent) > 0.04
+      }
+    }
+    let fromList = try changedColumns(list)
+    let fromTab = try changedColumns(tabs)
+    XCTAssertEqual(try XCTUnwrap(fromList.first), try XCTUnwrap(fromTab.first), accuracy: 1)
+    XCTAssertEqual(try XCTUnwrap(fromList.last), try XCTUnwrap(fromTab.last), accuracy: 1)
+    XCTAssertEqual(fromList.count, fromTab.count, accuracy: 2)
+    XCTAssertEqual(CGFloat(try XCTUnwrap(fromList.first)), result.minX, accuracy: 10)
+    XCTAssertEqual(CGFloat(try XCTUnwrap(fromList.last)), result.maxX, accuracy: 10)
+    XCTAssertGreaterThan(CGFloat(fromList.count), result.width - 20)
+
+    model.draggingNote = file.path
+    try await Task.sleep(for: .milliseconds(180))
+    let existing = try XCTUnwrap(noteDropTarget(in: host))
+    let existingTarget = existing.convert(existing.bounds, to: nil)
+    XCTAssertEqual(existingTarget.minX, result.minX, accuracy: 1)
+    XCTAssertEqual(existingTarget.maxX, result.maxX, accuracy: 1)
+    model.draggingNote = nil
+
+    await model.closeRightPane()
+    await model.newTab(opening: "교통.md")
+    window.appearance = NSAppearance(named: .darkAqua)
+    window.setContentSize(NSSize(width: 1660, height: 820))
+    model.draggingNote = file.path
+    try await capture("Split-List-Wide")
+    let wide = try XCTUnwrap(model.paneRegion)
+    let frame = wide.convert(wide.bounds, to: nil)
+    let rightCenter = CGPoint(x: frame.minX + 0.75 * frame.width, y: frame.midY)
+    let wideDrop = try XCTUnwrap(noteDropTarget(in: host))
+    XCTAssertTrue(wideDrop.convert(wideDrop.bounds, to: nil).contains(rightCenter))
+    let wideTab = try tabInput(model.currentTab.id)
+    let wideBar = wideTab.convert(wideTab.bounds, to: nil)
+    XCTAssertEqual(TabDrag.destination(at: rightCenter, from: model, bar: wideBar), .right)
+    XCTAssertEqual(
+      TabDrag.destination(at: CGPoint(x: frame.midX, y: frame.midY), from: model, bar: wideBar),
+      .window)
+    model.draggingNote = nil
+  }
+
   func testDroppingANoteSplitsTheDocumentWithoutMovingFiles() async throws {
     try await openTabSamples()
     let item = try XCTUnwrap(model.activeVault)
@@ -2860,14 +2964,7 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     drag.draggingSource = FolderDragSource(model: model, item: item, path: path, files: [file])
     model.draggingNote = path
     try await capture("Split-Drop")
-    func target(in view: NSView) -> NoteSplitDrop.DropView? {
-      if let drop = view as? NoteSplitDrop.DropView { return drop }
-      for child in view.subviews {
-        if let match = target(in: child) { return match }
-      }
-      return nil
-    }
-    let drop = try XCTUnwrap(target(in: XCTUnwrap(window.contentView)))
+    let drop = try XCTUnwrap(noteDropTarget(in: XCTUnwrap(window.contentView)))
     let rect = drop.convert(drop.bounds, to: nil)
     XCTAssertEqual(rect.maxX, window.frame.width, accuracy: 1)
     XCTAssertGreaterThan(rect.minX, window.frame.width / 2)
@@ -3172,7 +3269,11 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     let shared = groups.values.filter { $0.count > 1 }.map { Set($0) }
     XCTAssertEqual(
       Set(shared),
-      [Set([.folders, .bold]), Set([.cellFormat, .h1]), Set([.newTab, .absoluteReference])])
+      [
+        Set([.folders, .bold]), Set([.cellFormat, .h1, .tab1]),
+        Set([.h2, .tab2]), Set([.h3, .tab3]), Set([.h4, .tab4]),
+        Set([.h5, .tab5]), Set([.h6, .tab6]), Set([.newTab, .absoluteReference]),
+      ])
     XCTAssertEqual(model.preferences.action(for: Shortcut("t")), .newTab)
     XCTAssertEqual(
       model.preferences.action(for: Shortcut("t"), spreadsheet: true), .absoluteReference)
@@ -3181,6 +3282,15 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
     let prefs = model.preferences
     XCTAssertEqual(prefs.action(for: Shortcut("1")), .h1)
     XCTAssertEqual(prefs.action(for: Shortcut("1"), spreadsheet: true), .cellFormat)
+    XCTAssertEqual(prefs.action(for: Shortcut("1"), tabNavigation: true), .tab1)
+    XCTAssertEqual(prefs.action(for: Shortcut("2"), tabNavigation: true), .tab2)
+    XCTAssertEqual(prefs.action(for: Shortcut("9"), tabNavigation: true), .tab9)
+    let format = Shortcut("1", [.command, .option])
+    XCTAssertEqual(prefs.action(for: format, tabNavigation: true), .h1)
+    XCTAssertEqual(prefs.action(for: format, spreadsheet: true, tabNavigation: true), .cellFormat)
+    XCTAssertTrue(prefs.help(.h1, tabNavigation: true).contains(format.display))
+    XCTAssertTrue(prefs.help(.cellFormat, tabNavigation: true).contains(format.display))
+    XCTAssertTrue(prefs.help(.h1).contains("⌘1"))
     prefs.assign(Shortcut("1", [.option, .command]), to: .cellFormat)
     XCTAssertEqual(prefs.action(for: Shortcut("1")), .h1)
     XCTAssertEqual(

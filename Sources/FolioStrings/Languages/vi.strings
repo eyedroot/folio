@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Chuyển tab sang cửa sổ mới";
 "Move Tab to Left Pane" = "Chuyển tab sang khung bên trái";
 "Move Tab to Right Pane" = "Chuyển tab sang khung bên phải";
+"Tabs" = "Các tab";
+"Go to Tab {1}" = "Đi đến tab {1}";
+"Drop to Split Left" = "Thả để chia sang trái";

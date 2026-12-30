@@ -835,3 +835,6 @@
 "Move Tab to New Window" = "Mover pestaña a una ventana nueva";
 "Move Tab to Left Pane" = "Mover pestaña al panel izquierdo";
 "Move Tab to Right Pane" = "Mover pestaña al panel derecho";
+"Tabs" = "Pestañas";
+"Go to Tab {1}" = "Ir a la pestaña {1}";
+"Drop to Split Left" = "Suelta para dividir a la izquierda";
