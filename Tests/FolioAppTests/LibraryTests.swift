@@ -175,14 +175,14 @@ import Testing
         "section:오늘", "a0.md", "a1.md", "section:작년", "b0.md",
       ])
     #expect(layout.slots(from: 0, to: 350).map(\.y) == [0, 50, 146, 242, 310])
-    let last = layout.position(of: "b9999.md")
+    let last = layout.frame(of: "b9999.md")?.y
     #expect(last == layout.height - 96)
     let end = layout.slots(from: layout.height - 600, to: layout.height)
     #expect(end.count == 7)
     #expect(end.last?.id == "b9999.md")
-    #expect(layout.offset(revealing: 100, current: 80, viewport: 300) == nil)
-    #expect(layout.offset(revealing: 40, current: 80, viewport: 300) == 40)
-    #expect(layout.offset(revealing: 400, current: 80, viewport: 300) == 196)
+    #expect(layout.offset(revealing: "a1.md", current: 80, viewport: 300) == nil)
+    #expect(layout.offset(revealing: "a0.md", current: 80, viewport: 300) == 50)
+    #expect(layout.offset(revealing: "b1.md", current: 80, viewport: 300) == 202)
   }
 
   @Test func folderPathsKeepTheirDeepestComponentsAndRespectTheCurrentScope() {
@@ -223,6 +223,25 @@ import Testing
     #expect(NoteFolderPath.candidates("회의") == ["회의"])
   }
 
+  @Test func directNotesUseCompactRowsBetweenSubfolderBadges() {
+    let notes = ["생활/여행/A.md", "생활/B.md", "생활/자동차/C.md", "생활/D.md"].map {
+      NoteSummary(
+        path: $0, title: ($0 as NSString).lastPathComponent, preview: "", modified: .distantPast)
+    }
+    let rows = BrowserRows(
+      snapshot: LibrarySnapshot(notes: notes), filter: .folder("생활"), pins: [],
+      options: LibraryOptions(sort: .title, ascending: true))
+    let layout = NoteListLayout(rows.sections, showsFolderPaths: true)
+    #expect(layout.slots(from: 0, to: layout.height).map(\.height) == [120, 96, 120, 96])
+    #expect(layout.height == 432)
+    #expect(layout.slots(from: 120, to: 216).map(\.id) == ["생활/B.md"])
+    #expect(layout.slots(from: 215, to: 217).map(\.y) == [120, 216])
+    #expect(layout.offset(revealing: "생활/B.md", current: 0, viewport: 216) == nil)
+    #expect(layout.offset(revealing: "생활/자동차/C.md", current: 0, viewport: 216) == 120)
+    #expect(layout.offset(revealing: "생활/D.md", current: 0, viewport: 216) == 216)
+    #expect(NoteListLayout(rows.sections).height == 384)
+  }
+
   @Test func folderPathRowsKeepVirtualizedScrollPositions() {
     let notes = (0..<10_000).map {
       NoteSummary(path: "폴더/\($0).md", title: "", preview: "", modified: .distantPast)
@@ -230,10 +249,10 @@ import Testing
     let sections = [NoteSection(id: "오늘", notes: notes)]
     let expanded = NoteListLayout(sections, previewLines: 2, showsFolderPaths: true)
     let compact = NoteListLayout(sections, previewLines: 2, showsFolderPaths: false)
-    #expect(expanded.rowHeight == 114)
+    #expect(expanded.rowHeight == 120)
     #expect(compact.rowHeight == 96)
-    #expect(expanded.position(of: "폴더/9999.md") == expanded.height - expanded.rowHeight)
-    #expect(expanded.slots(from: expanded.height - 600, to: expanded.height).count == 6)
+    #expect(expanded.frame(of: "폴더/9999.md")?.y == expanded.height - expanded.rowHeight)
+    #expect(expanded.slots(from: expanded.height - 600, to: expanded.height).count == 5)
     #expect(
       expanded.slots(from: expanded.height - 600, to: expanded.height).last?.id
         == "폴더/9999.md")

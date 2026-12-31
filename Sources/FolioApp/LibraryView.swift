@@ -1,4 +1,5 @@
 import FolioCore
+import FolioEditor
 import FolioStrings
 import SwiftUI
 
@@ -1042,6 +1043,7 @@ struct NoteRow: View {
   let note: NoteSummary
   let showsDivider: Bool
   let showsFolderPaths: Bool
+  let rowHeight: Double
   @State private var hovered = false
   @Environment(\.interfaceFont) private var interface
 
@@ -1080,6 +1082,15 @@ struct NoteRow: View {
     .interfaceFont(11).monospacedDigit().foregroundStyle(.secondary)
   }
 
+  private func folderText(_ path: String) -> Text {
+    let folderColor = Color.primary.opacity(0.68)
+    guard let separator = path.range(of: " › ", options: .backwards) else {
+      return Text(verbatim: path).foregroundColor(folderColor)
+    }
+    return Text(verbatim: String(path[..<separator.upperBound])).foregroundColor(.secondary)
+      + Text(verbatim: String(path[separator.upperBound...])).foregroundColor(folderColor)
+  }
+
   var body: some View {
     let selected = model.isSelectedInList(note.path)
     let date =
@@ -1087,26 +1098,32 @@ struct NoteRow: View {
     NoteListItem(model: model, note: note) { title in
       HStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 5) {
-          if showsFolderPaths {
+          if showsFolderPaths,
             let folder = NoteFolderPath.label(
               folder: note.folder, scope: model.filter, vaultName: model.name)
+          {
+            let appearance = model.state.appearances[note.folder] ?? FolderAppearance()
+            let tint = Color(nsColor: appearance.tint(model.preferences))
             HStack(spacing: 4) {
-              if let folder {
-                Image(systemName: "folder").accessibilityHidden(true)
-                let candidates = NoteFolderPath.candidates(folder)
-                ViewThatFits(in: .horizontal) {
-                  ForEach(Array(candidates.dropLast().enumerated()), id: \.offset) { _, candidate in
-                    Text(verbatim: candidate).fixedSize(horizontal: true, vertical: false)
-                  }
-                  Text(verbatim: candidates.last ?? folder).lineLimit(1).truncationMode(.middle)
+              Image(systemName: note.folder.isEmpty ? FolderSymbol.vault : appearance.symbol)
+                .foregroundStyle(tint).accessibilityHidden(true)
+              let candidates = NoteFolderPath.candidates(folder)
+              ViewThatFits(in: .horizontal) {
+                ForEach(Array(candidates.dropLast().enumerated()), id: \.offset) { _, candidate in
+                  folderText(candidate).fixedSize(
+                    horizontal: true, vertical: false)
                 }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(Text(verbatim: folder))
-                .accessibilityIdentifier("note-folder-" + note.path)
+                folderText(candidates.last ?? folder)
+                  .lineLimit(1).truncationMode(.middle)
               }
             }
-            .interfaceFont(11).foregroundStyle(.secondary)
-            .frame(height: 13 * interface.lineScale, alignment: .leading)
+            .interfaceFont(11)
+            .padding(.horizontal, 4).padding(.vertical, 1)
+            .background(tint.opacity(0.06), in: RoundedRectangle(cornerRadius: 4))
+            .frame(height: 15 * interface.lineScale + 4, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: folder))
+            .accessibilityIdentifier("note-folder-" + note.path)
           }
           HStack(spacing: 6) {
             title.interfaceFont(14, weight: .semibold)
@@ -1144,9 +1161,7 @@ struct NoteRow: View {
         }
       }.lineLimit(1).padding(.horizontal, 12).frame(
         maxWidth: .infinity,
-        minHeight: NoteListLayout.rowHeight(
-          previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths,
-          scale: interface.lineScale),
+        minHeight: rowHeight,
         alignment: .leading
       )
       .background {

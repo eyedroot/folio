@@ -65,7 +65,7 @@ import XCTest
     model.preferences.showFolders = true
     window.titleVisibility = .hidden
     window.titlebarAppearsTransparent = true
-    let host = NSHostingView(rootView: LibraryView(model: model))
+    let host = LibraryView.hostingView(for: model)
     window.contentView = host
     window.orderBackOnBuiltInDisplay()
     await model.connect(root, preferred: note)
@@ -75,6 +75,10 @@ import XCTest
     }
     XCTAssertEqual(model.current, note)
     XCTAssertTrue(model.preferences.showFolderPaths)
+    let item = try XCTUnwrap(model.activeVault)
+    model.setAppearance(FolderAppearance(symbol: "briefcase", colorID: "보라"), for: deep, in: item)
+    model.setAppearance(
+      FolderAppearance(symbol: "house", colorID: "분홍"), for: "개인/2026/회의", in: item)
     try FileManager.default.createDirectory(
       at: URL(fileURLWithPath: output), withIntermediateDirectories: true)
 
@@ -128,5 +132,7 @@ import XCTest
     await model.selectScope(.folder("엔지니어"))
     XCTAssertEqual(model.filter, .folder("엔지니어"))
     try await capture("Subfolders")
+    model.preferences.interfaceText.size = 17
+    try await capture("Large")
   }
 }

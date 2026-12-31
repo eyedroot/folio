@@ -981,7 +981,7 @@ final class Workspace {
     guard state.options(for: filter).layout == .attachments else { return rows.sections }
     return rows.sections.compactMap { section in
       let attached = section.notes.filter { !$0.attachments.isEmpty }
-      return attached.isEmpty ? nil : NoteSection(id: section.id, notes: attached)
+      return attached.isEmpty ? nil : NoteSection(id: section.id, notes: attached, scope: filter)
     }
   }
 
