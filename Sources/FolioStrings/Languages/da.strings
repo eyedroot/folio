@@ -838,3 +838,8 @@
 "Tabs" = "Faner";
 "Go to Tab {1}" = "Gå til fane {1}";
 "Drop to Split Left" = "Slip for at opdele til venstre";
+"Sync Vault Settings" = "Synkroniser indstillinger for arkiv";
+"Settings Sync Failed. Retry" = "Synkronisering mislykkedes. Prøv igen";
+"Restore Previous Vault Settings…" = "Gendan tidligere arkivindstillinger…";
+"Restore previous vault settings?" = "Gendan tidligere arkivindstillinger?";
+"This restores the last backup of the vault settings." = "Dette gendanner den seneste sikkerhedskopi af arkivindstillingerne.";

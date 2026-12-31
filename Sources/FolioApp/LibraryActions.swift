@@ -201,6 +201,7 @@ struct VaultContextActions: View {
     Button(L("Rename Vault…")) {
       model.fileAction = FileAction(kind: .rename, item: item, path: "")
     }
+    VaultSettingsSyncActions(model: model, item: item)
     if let undo = item.latestUndo, model.activeVault === item || item.lastMove != nil {
       Button(undo.title) { Task { await model.undoMove(in: item, id: undo.id) } }
     }
@@ -208,6 +209,36 @@ struct VaultContextActions: View {
     Button(L("Show in Finder")) { NSWorkspace.shared.open(item.vault.root) }
     Divider()
     Button(L("Close Vault")) { Task { await model.closeVault(item) } }
+  }
+}
+
+struct VaultSettingsSyncActions: View {
+  let model: Workspace
+  let item: OpenVault
+
+  var body: some View {
+    Toggle(
+      L("Sync Vault Settings"),
+      isOn: Binding(get: { item.syncEnabled }, set: { item.setSyncEnabled($0) })
+    )
+    if item.syncFailed {
+      Button(L("Settings Sync Failed. Retry")) { item.retrySettingsSync() }
+    }
+    if item.canRestoreSettings {
+      Button(L("Restore Previous Vault Settings…")) {
+        Task {
+          let alert = NSAlert()
+          alert.messageText = L("Restore previous vault settings?")
+          alert.informativeText = L("This restores the last backup of the vault settings.")
+          alert.addButton(withTitle: L("Restore"))
+          alert.addButton(withTitle: L("Cancel"))
+          guard let window = model.mainWindow, window.attachedSheet == nil,
+            await alert.beginSheetModal(for: window) == .alertFirstButtonReturn
+          else { return }
+          item.restoreSettings()
+        }
+      }
+    }
   }
 }
 

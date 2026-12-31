@@ -838,3 +838,8 @@
 "Tabs" = "タブ";
 "Go to Tab {1}" = "タブ{1}に移動";
 "Drop to Split Left" = "ドロップして左側に分割";
+"Sync Vault Settings" = "保管庫の設定を同期";
+"Settings Sync Failed. Retry" = "設定の同期に失敗しました。再試行";
+"Restore Previous Vault Settings…" = "以前の保管庫設定を復元…";
+"Restore previous vault settings?" = "以前の保管庫設定を復元しますか？";
+"This restores the last backup of the vault settings." = "保管庫設定の最後のバックアップを復元します。";

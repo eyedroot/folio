@@ -838,3 +838,8 @@
 "Tabs" = "टैब";
 "Go to Tab {1}" = "टैब {1} पर जाएँ";
 "Drop to Split Left" = "बाईं ओर विभाजित करने के लिए छोड़ें";
+"Sync Vault Settings" = "वॉल्ट सेटिंग सिंक करें";
+"Settings Sync Failed. Retry" = "सेटिंग सिंक नहीं हुईं। पुनः प्रयास करें";
+"Restore Previous Vault Settings…" = "पिछली वॉल्ट सेटिंग बहाल करें…";
+"Restore previous vault settings?" = "पिछली वॉल्ट सेटिंग बहाल करें?";
+"This restores the last backup of the vault settings." = "इससे वॉल्ट सेटिंग का पिछला बैकअप बहाल होगा।";

@@ -249,6 +249,11 @@ final class Workspace {
 
   private func register(_ item: OpenVault) {
     openVaults.append(item)
+    item.settingsChanged = { [weak self, weak item] in
+      guard let self, let item, self.activeVault === item else { return }
+      self.preferences.useStyle(of: item)
+      self.makeRows()
+    }
     item.watch { [weak self, weak item] in
       guard let self, let item, self.openVaults.contains(where: { $0 === item }) else { return }
       if self.activeVault === item { self.scheduleRefresh() } else { item.refreshFolders() }
@@ -493,6 +498,7 @@ final class Workspace {
       item.cancelScan()
       item.isExpanded = true
       activeVault = item
+      preferences.useStyle(of: item)
       let cache =
         isolated
         ? support.appending(path: "Index/\(item.id)") : NoteIndex.directory(for: root)
@@ -564,6 +570,7 @@ final class Workspace {
     rememberOpenVaults()
     if forget {
       preferences.defaults.removeObject(forKey: closing.settingsKey)
+      preferences.defaults.removeObject(forKey: closing.settingsKey + ".sync")
       do { try await browser.removeCache() } catch {
         notice = L("Could not erase the search index.") + " " + message(for: error)
       }
@@ -624,6 +631,7 @@ final class Workspace {
     session = nil
     browser = nil
     activeVault = nil
+    if libraryOwner == nil { preferences.useStyle(of: nil) }
     filter = .all
     focusMode = false
     mode = .reading
@@ -637,6 +645,7 @@ final class Workspace {
   }
 
   func refreshOnActivation() {
+    for item in openVaults { item.retrySettingsSync() }
     scheduleRefresh()
     for item in openVaults where item !== activeVault { item.refreshFolders() }
   }
@@ -656,6 +665,7 @@ final class Workspace {
   }
 
   private func refreshOpenVaults(rechecking: Bool = false) {
+    for item in openVaults { item.retrySettingsSync() }
     changeTask?.cancel()
     changeTask = nil
     refresh(rechecking: rechecking)

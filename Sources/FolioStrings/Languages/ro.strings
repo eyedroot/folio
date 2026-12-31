@@ -838,3 +838,8 @@
 "Tabs" = "File";
 "Go to Tab {1}" = "Accesează fila {1}";
 "Drop to Split Left" = "Eliberează pentru a diviza în stânga";
+"Sync Vault Settings" = "Sincronizează configurările seifului";
+"Settings Sync Failed. Retry" = "Sincronizarea a eșuat. Reîncearcă";
+"Restore Previous Vault Settings…" = "Restaurează configurările anterioare ale seifului…";
+"Restore previous vault settings?" = "Restabiliți configurările anterioare ale seifului?";
+"This restores the last backup of the vault settings." = "Se va restaura ultima copie de rezervă a configurărilor seifului.";

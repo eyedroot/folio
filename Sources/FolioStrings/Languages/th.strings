@@ -838,3 +838,8 @@
 "Tabs" = "แท็บ";
 "Go to Tab {1}" = "ไปที่แท็บ {1}";
 "Drop to Split Left" = "ปล่อยเพื่อแบ่งทางด้านซ้าย";
+"Sync Vault Settings" = "ซิงค์การตั้งค่าคลัง";
+"Settings Sync Failed. Retry" = "ซิงค์การตั้งค่าไม่สำเร็จ ลองอีกครั้ง";
+"Restore Previous Vault Settings…" = "กู้คืนการตั้งค่าคลังก่อนหน้า…";
+"Restore previous vault settings?" = "กู้คืนการตั้งค่าคลังก่อนหน้าหรือไม่";
+"This restores the last backup of the vault settings." = "การดำเนินการนี้จะกู้คืนข้อมูลสำรองการตั้งค่าคลังล่าสุด";

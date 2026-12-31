@@ -256,10 +256,10 @@ Click the arrow to the left of a folder to show or hide its subfolders. A line c
 
 The menu above the note list offers list, gallery and attachment views, sorting by edit date, creation date or title, sort order and date groups. View settings are saved per vault and folder. By default the most recently edited notes come first.
 
-- Control-click a folder to create a note, spreadsheet or subfolder there or to rename it. The sidebar shows a new or moved folder while the file operation runs. If the operation fails, the original tree returns. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent. These choices stay on this Mac.
+- Control-click a folder to create a note, spreadsheet or subfolder there or to rename it. The sidebar shows a new or moved folder while the file operation runs. If the operation fails, the original tree returns. Choose Change Icon and Color to search for an icon and pick a color. Reset restores the folder symbol and app accent.
 - In the list or gallery, Option-Command-click to add or remove individual files, Shift-click or use Shift with ↑ or ↓ to select a range, and press ⌘A to select the entire current list. Esc clears a multiple selection.
 - Drag the selection to a folder in the same vault or Control-click a selected item and choose Move to… or Move to Trash. Control-clicking an unselected item acts on that item alone. With the list focused, ⌘⌫ moves the selected files to the Mac’s Trash.
-- To reorder folders with the same parent, including top-level folders, drag to the top or bottom edge of another row and release when the insertion line appears. Folio remembers the order for each vault on this Mac. Folder paths in Finder stay the same.
+- To reorder folders with the same parent, including top-level folders, drag to the top or bottom edge of another row and release when the insertion line appears. Folio remembers the order for each vault. Folder paths in Finder stay the same.
 - Drop a folder on the center of another folder’s row in the same vault to move it inside. Drop it on the vault name or All Notes to return it to the top level. You can also Control-click a file or folder and choose Move to, then search for a destination.
 - Click Undo in the message after a move or deletion to return each file to its original folder. If messages are off or the message has disappeared, press ⌘Z in the list or use the vault menu. While the vault stays open, you can undo up to 20 actions in reverse order, including file and folder moves, renames and file deletions. Folio leaves any new file at the original path untouched.
 - Links to a renamed or moved item may break. Folio leaves links in other notes untouched.
@@ -268,6 +268,16 @@ The menu above the note list offers list, gallery and attachment views, sorting 
 - The line below the title shows the file format and modification date, or the creation date when sorted by date created. The attachment count and file size appear on the right when space permits.
 
 Press ⌘L to find a folder by name or path. Without a query the panel shows the whole tree, and results name the parent folders so that folders with the same name can be told apart.
+
+### Vault settings sync
+
+**Sync Vault Settings** in the vault menu starts on for each vault on this Mac. It shares folder icons, colors and order, pinned notes, list views, sorting, grouping and the vault display name. The app accent and the font families and sizes for the interface, document text and code blocks also sync. Expanded folders, recent and open notes, folded headings and HTML permissions stay on this Mac.
+
+The first time you open a vault, Folio imports the accent and fonts from this Mac. The active vault controls the appearance of the app. Close all vaults to return to the original Mac preferences. Font names and sizes sync independently. Folio keeps the name of a missing font and uses a system font until you install it. It does not copy font files. The System accent follows each Mac’s own accent.
+
+Each Mac writes its own `.folio/settings-<UUID>.json` inside the vault. Anyone with access to the vault can read these settings, including relative paths. Your file sync service must transfer the hidden folder. Turning sync off leaves existing files in place. When you turn it back on, Folio loads the shared settings and keeps a local backup of your previous choices.
+
+Folio backs up existing custom settings before migration. Defaults alone create no file. Changes to different folders and pins merge independently. For the same setting or sibling order, the later edit wins. Choose **Restore Previous Vault Settings…** to reapply the last local backup across the vault. If a file is unreadable, Folio keeps the local settings. After downloading or repairing the file, choose **Settings Sync Failed. Retry**.
 
 ## Tags
 
@@ -288,9 +298,9 @@ Press ⇧⌘H or Revision History below a document to see earlier versions. The 
 
 - Notes are saved 500 ms after you stop typing or when you switch notes. Folio compares the original version again before saving.
 - Autosave stops on a conflict. Check the content under Compare and Recover and save a copy. If the original folder is not writable, save to another folder. A note saved on the Mac may not have reached your other devices through iCloud yet.
-- In `~/Library/Application Support/Folio/`, `Index` can contain note text for search, `Recovery` unsaved drafts and `History` earlier versions. These files are not encrypted separately. Close and Erase Local Index in the vault menu removes the index, recent notes and pins.
+- In `~/Library/Application Support/Folio/`, `Index` can contain note text for search, `Recovery` unsaved drafts and `History` earlier versions. These files are not encrypted separately. Close and Erase Local Index in the vault menu removes the index, recent notes and local settings. Shared pins and other synced settings return when you reopen the vault.
 - Do not connect one folder to two sync services at the same time. Files that are not downloaded may be missing from search.
-- Folio does not run Obsidian plugins and leaves `.obsidian` and hidden files alone. Plugin-specific syntax and editing of Canvas and Bases files are not supported.
+- Folio does not run Obsidian plugins and leaves `.obsidian` and hidden files outside its own settings alone. Plugin-specific syntax and editing of Canvas and Bases files are not supported.
 - Markdown notes that are not valid UTF-8 open read-only. Notes over 200,000 UTF-16 code units are edited without syntax highlighting.
 
 ## Connecting agents

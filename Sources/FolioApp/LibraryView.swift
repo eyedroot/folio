@@ -588,6 +588,7 @@ private struct VaultMenu: View {
         Button(L("Rename Vault…")) {
           model.fileAction = FileAction(kind: .rename, item: item, path: "")
         }
+        VaultSettingsSyncActions(model: model, item: item)
         if let undo = item.latestUndo {
           Button(undo.title) { Task { await model.undoMove(in: item, id: undo.id) } }
         }
@@ -597,7 +598,10 @@ private struct VaultMenu: View {
       }
       Button(L("New Spreadsheet…")) { model.perform(.newWorkbook) }
       Button(L("New Folder…")) { model.newFolder = true }
-      Button(L("Refresh")) { model.refresh() }
+      Button(L("Refresh")) {
+        model.activeVault?.retrySettingsSync()
+        model.refresh()
+      }
       Divider()
       Button(L("Close Vault")) { Task { await model.disconnect() } }
       Button(L("Close and Erase Local Index…")) { model.confirmForget = true }

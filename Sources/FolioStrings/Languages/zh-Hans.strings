@@ -838,3 +838,8 @@
 "Tabs" = "标签页";
 "Go to Tab {1}" = "前往标签页 {1}";
 "Drop to Split Left" = "拖放以在左侧分栏";
+"Sync Vault Settings" = "同步资料库设置";
+"Settings Sync Failed. Retry" = "设置同步失败。重试";
+"Restore Previous Vault Settings…" = "恢复之前的资料库设置…";
+"Restore previous vault settings?" = "恢复之前的资料库设置？";
+"This restores the last backup of the vault settings." = "这将恢复资料库设置的上一次备份。";

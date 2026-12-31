@@ -838,3 +838,8 @@
 "Tabs" = "Tabs";
 "Go to Tab {1}" = "Zu Tab {1} wechseln";
 "Drop to Split Left" = "Zum Teilen links ablegen";
+"Sync Vault Settings" = "Vault-Einstellungen synchronisieren";
+"Settings Sync Failed. Retry" = "Synchronisierung fehlgeschlagen. Erneut versuchen";
+"Restore Previous Vault Settings…" = "Vorherige Vault-Einstellungen wiederherstellen…";
+"Restore previous vault settings?" = "Vorherige Vault-Einstellungen wiederherstellen?";
+"This restores the last backup of the vault settings." = "Die letzte Sicherung der Vault-Einstellungen wird wiederhergestellt.";

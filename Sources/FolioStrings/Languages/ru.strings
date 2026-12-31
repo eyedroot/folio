@@ -838,3 +838,8 @@
 "Tabs" = "Вкладки";
 "Go to Tab {1}" = "Перейти на вкладку {1}";
 "Drop to Split Left" = "Отпустите, чтобы разделить слева";
+"Sync Vault Settings" = "Синхронизировать настройки хранилища";
+"Settings Sync Failed. Retry" = "Сбой синхронизации. Повторить";
+"Restore Previous Vault Settings…" = "Восстановить прежние настройки хранилища…";
+"Restore previous vault settings?" = "Восстановить прежние настройки хранилища?";
+"This restores the last backup of the vault settings." = "Будет восстановлена последняя резервная копия настроек хранилища.";

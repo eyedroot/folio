@@ -838,3 +838,8 @@
 "Tabs" = "Pannelli";
 "Go to Tab {1}" = "Vai al pannello {1}";
 "Drop to Split Left" = "Rilascia per dividere a sinistra";
+"Sync Vault Settings" = "Sincronizza impostazioni archivio";
+"Settings Sync Failed. Retry" = "Sincronizzazione non riuscita. Riprova";
+"Restore Previous Vault Settings…" = "Ripristina impostazioni precedenti archivio…";
+"Restore previous vault settings?" = "Ripristinare le impostazioni precedenti dell’archivio?";
+"This restores the last backup of the vault settings." = "Verrà ripristinato l’ultimo backup delle impostazioni dell’archivio.";

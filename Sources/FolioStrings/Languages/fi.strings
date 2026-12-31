@@ -838,3 +838,8 @@
 "Tabs" = "Välilehdet";
 "Go to Tab {1}" = "Siirry välilehdelle {1}";
 "Drop to Split Left" = "Jaa vasemmalle pudottamalla";
+"Sync Vault Settings" = "Synkronoi holvin asetukset";
+"Settings Sync Failed. Retry" = "Asetusten synkronointi epäonnistui. Yritä uudelleen";
+"Restore Previous Vault Settings…" = "Palauta holvin aiemmat asetukset…";
+"Restore previous vault settings?" = "Palautetaanko holvin aiemmat asetukset?";
+"This restores the last backup of the vault settings." = "Tämä palauttaa holvin asetusten viimeisimmän varmuuskopion.";

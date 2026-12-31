@@ -838,3 +838,8 @@
 "Tabs" = "Καρτέλες";
 "Go to Tab {1}" = "Μετάβαση στην καρτέλα {1}";
 "Drop to Split Left" = "Αφήστε για διαχωρισμό στα αριστερά";
+"Sync Vault Settings" = "Συγχρονισμός ρυθμίσεων θησαυροφυλακίου";
+"Settings Sync Failed. Retry" = "Ο συγχρονισμός απέτυχε. Δοκιμή ξανά";
+"Restore Previous Vault Settings…" = "Επαναφορά προηγούμενων ρυθμίσεων…";
+"Restore previous vault settings?" = "Επαναφορά προηγούμενων ρυθμίσεων;";
+"This restores the last backup of the vault settings." = "Επαναφέρει το τελευταίο αντίγραφο ασφαλείας των ρυθμίσεων.";

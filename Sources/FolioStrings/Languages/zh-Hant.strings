@@ -838,3 +838,8 @@
 "Tabs" = "分頁";
 "Go to Tab {1}" = "前往分頁 {1}";
 "Drop to Split Left" = "放下以在左側分割";
+"Sync Vault Settings" = "同步資料庫設定";
+"Settings Sync Failed. Retry" = "設定同步失敗。重試";
+"Restore Previous Vault Settings…" = "還原先前的資料庫設定…";
+"Restore previous vault settings?" = "還原先前的資料庫設定？";
+"This restores the last backup of the vault settings." = "這會還原資料庫設定的上次備份。";

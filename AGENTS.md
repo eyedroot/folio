@@ -58,7 +58,7 @@ Optional environment variables for tests:
 - A save records the previous content in `NoteHistory` first. Only an editor that continues its own text may pass `continuing`, which leaves out saves within the chosen interval. Restoring a revision, an agent's change, a change from another app and a large deletion always record.
 - Preserve bytes the user did not edit: line endings, YAML front matter, callout case, comments and unknown syntax.
 - New file names are created in NFC. Compare paths with Unicode normalization in mind, because macOS and iCloud can return NFD.
-- Leave `.obsidian` and hidden files alone.
+- Leave `.obsidian` and hidden files alone except for Folio’s own `.folio/settings-<UUID>.json` files, managed through `Vault`.
 - `.xlsx` must be a real Open XML workbook. Never save CSV under that extension. When a workbook has parts Folio cannot edit safely, such as shared or array formulas, refuse the edit and keep the original.
 - Folio data outside the vault lives in `~/Library/Application Support/Folio/`: `Index`, `Recovery` and `History`.
 

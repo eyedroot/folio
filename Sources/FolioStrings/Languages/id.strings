@@ -838,3 +838,8 @@
 "Tabs" = "Tab";
 "Go to Tab {1}" = "Buka Tab {1}";
 "Drop to Split Left" = "Lepaskan untuk Membagi ke Kiri";
+"Sync Vault Settings" = "Sinkronkan Pengaturan Vault";
+"Settings Sync Failed. Retry" = "Sinkronisasi Gagal. Coba Lagi";
+"Restore Previous Vault Settings…" = "Pulihkan Pengaturan Vault Sebelumnya…";
+"Restore previous vault settings?" = "Pulihkan pengaturan vault sebelumnya?";
+"This restores the last backup of the vault settings." = "Ini memulihkan cadangan terakhir pengaturan vault.";

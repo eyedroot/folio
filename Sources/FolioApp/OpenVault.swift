@@ -50,6 +50,16 @@ final class OpenVault: Identifiable {
   let bookmark: Data?
   let settingsKey: String
   var settings: VaultSettings
+  private let defaults: UserDefaults
+  private var sync: LocalSettingsSync
+  private(set) var syncFailed = false
+  var syncEnabled: Bool { sync.enabled }
+  var canRestoreSettings: Bool { sync.backup != nil }
+  @ObservationIgnored private var exchange: Task<Void, Never>?
+  @ObservationIgnored private var settingsWatcher: SettingsWatcher?
+  @ObservationIgnored private var refreshAgain = false
+  @ObservationIgnored var settingsChanged: (() -> Void)?
+
   var isExpanded = true
   var folders: [String] = []
   var folderCounts: [String: Int] = [:]
@@ -73,10 +83,14 @@ final class OpenVault: Identifiable {
       vault = root
       id = root.identifier
       settingsKey = "vault." + id
-      settings =
+      var local =
         defaults.data(forKey: settingsKey).flatMap {
           try? JSONDecoder().decode(VaultSettings.self, from: $0)
         } ?? VaultSettings()
+      if local.style == nil { local.style = VaultStyle(defaults: defaults) }
+      settings = local
+      self.defaults = defaults
+      sync = LocalSettingsSync.load(defaults, key: settingsKey, settings: local)
       scopedURL = scoped ? url : nil
       bookmark =
         isolated
@@ -106,14 +120,29 @@ final class OpenVault: Identifiable {
   }
 
   func watch(_ changed: @escaping @MainActor @Sendable () -> Void) {
-    let presenter = VaultPresenter(root: vault.root) {
-      Task { @MainActor in changed() }
-    }
+    let presenter = VaultPresenter(
+      root: vault.root,
+      settingsChanged: { [weak self] in
+        Task { @MainActor in self?.retrySettingsSync() }
+      },
+      notify: { Task { @MainActor in changed() } })
     watcher = presenter
     NSFileCoordinator.addFilePresenter(presenter)
+    if sync.enabled { startSettingsSync() }
+  }
+
+  private func startSettingsSync() {
+    settingsWatcher = SettingsWatcher(root: vault.root) { [weak self] in
+      self?.retrySettingsSync()
+    }
+    retrySettingsSync()
   }
 
   func close() {
+    settingsWatcher = nil
+    // Let the last write finish while the security-scoped URL is still open.
+    exchange = nil
+    settingsChanged = nil
     cancelScan()
     if let watcher { NSFileCoordinator.removeFilePresenter(watcher) }
     watcher = nil
@@ -158,7 +187,85 @@ final class OpenVault: Identifiable {
   }
 
   func persist(in defaults: UserDefaults) {
-    defaults.set(try? JSONEncoder().encode(settings), forKey: settingsKey)
+    let next = SharedSettings(settings)
+    if sync.enabled, next != sync.snapshot {
+      sync.record(next)
+      saveSync()
+      exchange?.cancel()
+      exchange = nil
+      retrySettingsSync()
+    }
+    saveLocalSettings(in: defaults)
+  }
+
+  private func saveLocalSettings(in defaults: UserDefaults) {
+    if let data = try? JSONEncoder().encode(settings) {
+      defaults.set(data, forKey: settingsKey)
+    }
+  }
+
+  private func saveSync() {
+    if let data = try? JSONEncoder().encode(sync) {
+      defaults.set(data, forKey: settingsKey + ".sync")
+    }
+  }
+
+  func setSyncEnabled(_ enabled: Bool) {
+    guard sync.enabled != enabled else { return }
+    sync.enabled = enabled
+    exchange?.cancel()
+    exchange = nil
+    syncFailed = false
+    settingsWatcher = nil
+    sync.snapshot = SharedSettings(settings)
+    saveSync()
+    if enabled { startSettingsSync() }
+  }
+
+  func restoreSettings() {
+    guard let backup = sync.backup else { return }
+    sync.backup = SharedSettings(settings)
+    backup.apply(to: &settings)
+    saveSync()
+    persist(in: defaults)
+    settingsChanged?()
+  }
+
+  func retrySettingsSync() {
+    guard sync.enabled, watcher != nil else { return }
+    guard exchange == nil else {
+      refreshAgain = true
+      return
+    }
+    refreshAgain = false
+    exchange = Task { [self, replica = sync.replica, device = sync.device] in
+      do {
+        let result = try await replica.exchange(in: vault, device: device)
+        guard !Task.isCancelled, watcher != nil else { return }
+        self.syncFailed = false
+        let previous = SharedSettings(self.settings)
+        let next = result.snapshot
+        if previous != next, previous != SharedSettings() || self.sync.replica != SettingsReplica()
+        {
+          self.sync.backup = previous
+        }
+        if self.sync.replica != result || self.sync.snapshot != next {
+          self.sync.replica = result
+          self.sync.snapshot = next
+          self.saveSync()
+        }
+        if previous != next {
+          next.apply(to: &self.settings)
+          self.saveLocalSettings(in: defaults)
+          self.settingsChanged?()
+        }
+      } catch {
+        guard !Task.isCancelled, watcher != nil else { return }
+        self.syncFailed = true
+      }
+      self.exchange = nil
+      if self.refreshAgain { self.retrySettingsSync() }
+    }
   }
 }
 

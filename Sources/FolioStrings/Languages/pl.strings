@@ -838,3 +838,8 @@
 "Tabs" = "Karty";
 "Go to Tab {1}" = "Przejdź do karty {1}";
 "Drop to Split Left" = "Upuść, aby podzielić po lewej";
+"Sync Vault Settings" = "Synchronizuj ustawienia sejfu";
+"Settings Sync Failed. Retry" = "Synchronizacja nie powiodła się. Spróbuj ponownie";
+"Restore Previous Vault Settings…" = "Przywróć poprzednie ustawienia sejfu…";
+"Restore previous vault settings?" = "Przywrócić poprzednie ustawienia sejfu?";
+"This restores the last backup of the vault settings." = "Zostanie przywrócona ostatnia kopia ustawień sejfu.";

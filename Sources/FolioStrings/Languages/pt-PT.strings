@@ -838,3 +838,8 @@
 "Tabs" = "Separadores";
 "Go to Tab {1}" = "Ir para o separador {1}";
 "Drop to Split Left" = "Largue para dividir à esquerda";
+"Sync Vault Settings" = "Sincronizar definições do cofre";
+"Settings Sync Failed. Retry" = "A sincronização falhou. Tentar novamente";
+"Restore Previous Vault Settings…" = "Restaurar definições anteriores do cofre…";
+"Restore previous vault settings?" = "Restaurar definições anteriores do cofre?";
+"This restores the last backup of the vault settings." = "Será restaurada a última cópia de segurança das definições do cofre.";

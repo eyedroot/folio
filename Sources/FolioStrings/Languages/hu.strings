@@ -838,3 +838,8 @@
 "Tabs" = "Lapok";
 "Go to Tab {1}" = "Ugrás a(z) {1}. lapra";
 "Drop to Split Left" = "Húzza ide a bal oldali felosztáshoz";
+"Sync Vault Settings" = "Tároló beállításainak szinkronizálása";
+"Settings Sync Failed. Retry" = "A szinkronizálás sikertelen. Újrapróbálás";
+"Restore Previous Vault Settings…" = "Korábbi tárolóbeállítások visszaállítása…";
+"Restore previous vault settings?" = "Visszaállítja a korábbi tárolóbeállításokat?";
+"This restores the last backup of the vault settings." = "A tárolóbeállítások legutóbbi biztonsági mentése áll vissza.";

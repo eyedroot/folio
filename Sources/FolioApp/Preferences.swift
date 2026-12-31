@@ -168,11 +168,11 @@ enum ContentWidth: String, CaseIterable {
 }
 
 /// A nil family is the system font.
-struct FontChoice: Equatable {
+struct FontChoice: Equatable, Sendable {
   var family: String?
   var size: Int
 
-  enum Use: String {
+  enum Use: String, CaseIterable {
     case interface, content, code
 
     var sizes: ClosedRange<Int> {
@@ -206,6 +206,39 @@ struct FontChoice: Equatable {
   fileprivate func save(_ use: Use, in defaults: UserDefaults) {
     defaults.set(family, forKey: use.rawValue + "FontFamily")
     defaults.set(size, forKey: use.rawValue + "FontSize")
+  }
+}
+
+struct VaultStyle: Codable, Equatable, Sendable {
+  static let defaultAccent = "비취"
+  var names: [String: String] = [:]
+  var sizes: [String: Int] = [:]
+
+  init() {}
+
+  init(defaults: UserDefaults) {
+    accent = defaults.string(forKey: "accent") ?? Self.defaultAccent
+    for use in FontChoice.Use.allCases { self[use] = FontChoice(use, from: defaults) }
+  }
+
+  var accent: String {
+    get { names["accent"] ?? Self.defaultAccent }
+    set { names["accent"] = newValue == Self.defaultAccent ? nil : newValue }
+  }
+
+  subscript(use: FontChoice.Use) -> FontChoice {
+    get {
+      var choice = use.standard
+      choice.family = names[use.rawValue]
+      if let size = sizes[use.rawValue] {
+        choice.size = min(max(size, use.sizes.lowerBound), use.sizes.upperBound)
+      }
+      return choice
+    }
+    set {
+      names[use.rawValue] = newValue.family
+      sizes[use.rawValue] = newValue.size == use.standard.size ? nil : newValue.size
+    }
   }
 }
 
@@ -337,7 +370,42 @@ final class Preferences {
       appearanceChanged(appearance.native)
     }
   }
-  var accentID: String { didSet { defaults.set(accentID, forKey: "accent") } }
+  @ObservationIgnored private weak var styleVault: OpenVault?
+  @ObservationIgnored private var applyingStyle = false
+
+  func useStyle(of item: OpenVault?) {
+    styleVault = item
+    let style = item?.settings.style ?? VaultStyle(defaults: defaults)
+    applyingStyle = true
+    defer { applyingStyle = false }
+    accentID =
+      Self.accents.contains { $0.id == style.accent } ? style.accent : VaultStyle.defaultAccent
+    interfaceText = style[.interface]
+    contentText = style[.content]
+    codeText = style[.code]
+  }
+
+  private func saveFont(_ choice: FontChoice, for use: FontChoice.Use) {
+    guard !applyingStyle else { return }
+    if let styleVault {
+      styleVault.settings.style?[use] = choice
+      styleVault.persist(in: defaults)
+    } else {
+      choice.save(use, in: defaults)
+    }
+  }
+
+  var accentID: String {
+    didSet {
+      guard !applyingStyle, accentID != oldValue else { return }
+      if let styleVault {
+        styleVault.settings.style?.accent = accentID
+        styleVault.persist(in: defaults)
+      } else {
+        defaults.set(accentID, forKey: "accent")
+      }
+    }
+  }
   var linkColorID: String? { didSet { defaults.set(linkColorID, forKey: "linkColor") } }
   var markerID: String { didSet { defaults.set(markerID, forKey: "marker") } }
   var recording: FolioAction?
@@ -382,21 +450,21 @@ final class Preferences {
   var interfaceText: FontChoice {
     didSet {
       guard interfaceText != oldValue else { return }
-      interfaceText.save(.interface, in: defaults)
+      saveFont(interfaceText, for: .interface)
       interfaceFont = Self.interfaceFont(interfaceText)
     }
   }
   var contentText: FontChoice {
     didSet {
       guard contentText != oldValue else { return }
-      contentText.save(.content, in: defaults)
+      saveFont(contentText, for: .content)
       typography = Self.typography(contentText, code: codeText)
     }
   }
   var codeText: FontChoice {
     didSet {
       guard codeText != oldValue else { return }
-      codeText.save(.code, in: defaults)
+      saveFont(codeText, for: .code)
       typography = Self.typography(contentText, code: codeText)
     }
   }
@@ -450,7 +518,7 @@ final class Preferences {
     self.language = language
     Language.use(language)
     appearance = defaults.string(forKey: "appearance").flatMap(AppAppearance.init) ?? .system
-    accentID = defaults.string(forKey: "accent") ?? "비취"
+    accentID = defaults.string(forKey: "accent") ?? VaultStyle.defaultAccent
     linkColorID = defaults.string(forKey: "linkColor").flatMap { id in
       Self.accents.contains { $0.id == id } ? id : nil
     }

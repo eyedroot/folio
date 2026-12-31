@@ -838,3 +838,8 @@
 "Tabs" = "Các tab";
 "Go to Tab {1}" = "Đi đến tab {1}";
 "Drop to Split Left" = "Thả để chia sang trái";
+"Sync Vault Settings" = "Đồng bộ cài đặt kho";
+"Settings Sync Failed. Retry" = "Đồng bộ thất bại. Thử lại";
+"Restore Previous Vault Settings…" = "Khôi phục cài đặt kho trước đó…";
+"Restore previous vault settings?" = "Khôi phục cài đặt kho trước đó?";
+"This restores the last backup of the vault settings." = "Thao tác này khôi phục bản sao lưu cài đặt kho gần nhất.";

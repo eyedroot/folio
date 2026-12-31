@@ -838,3 +838,8 @@
 "Tabs" = "Flikar";
 "Go to Tab {1}" = "Gå till flik {1}";
 "Drop to Split Left" = "Släpp för att dela till vänster";
+"Sync Vault Settings" = "Synkronisera valvinställningar";
+"Settings Sync Failed. Retry" = "Synkroniseringen misslyckades. Försök igen";
+"Restore Previous Vault Settings…" = "Återställ tidigare valvinställningar…";
+"Restore previous vault settings?" = "Återställa tidigare valvinställningar?";
+"This restores the last backup of the vault settings." = "Den senaste säkerhetskopian av valvinställningarna återställs.";

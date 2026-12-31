@@ -58,7 +58,7 @@ Folio는 일상에서 Obsidian을 대신할 macOS 네이티브 노트 앱이다.
 - 저장하기 전에 이전 내용을 `NoteHistory`에 남긴다. 자기가 쓴 내용을 이어서 저장하는 편집기만 `continuing`을 넘길 수 있고, 이때 정해 둔 간격 안의 저장은 기록에서 빠진다. 이전 버전 복원, 에이전트의 수정, 다른 앱의 수정, 많은 내용의 삭제는 항상 기록한다.
 - 사용자가 고치지 않은 바이트를 보존한다. 줄바꿈 방식, YAML 머리말, 콜아웃 대소문자, 주석, 해석하지 못한 문법이 해당한다.
 - 새 파일 이름은 NFC로 만든다. macOS와 iCloud가 NFD를 돌려줄 수 있으므로 경로를 비교할 때 유니코드 정규화를 고려한다.
-- `.obsidian`과 숨김 파일은 건드리지 않는다.
+- `Vault`를 통해 관리하는 Folio 전용 `.folio/settings-<UUID>.json` 외에는 `.obsidian`과 숨김 파일을 건드리지 않는다.
 - `.xlsx`는 실제 Open XML 통합 문서여야 한다. CSV를 이 확장자로 저장하지 않는다. 공유 수식이나 배열 수식처럼 안전하게 고칠 수 없는 부분이 있으면 편집을 거부하고 원본을 지킨다.
 - 보관함 밖의 Folio 데이터는 `~/Library/Application Support/Folio/`의 `Index`, `Recovery`, `History`에 있다.
 

@@ -838,3 +838,8 @@
 "Tabs" = "Faner";
 "Go to Tab {1}" = "Gå til fane {1}";
 "Drop to Split Left" = "Slipp for å dele til venstre";
+"Sync Vault Settings" = "Synkroniser hvelvinnstillinger";
+"Settings Sync Failed. Retry" = "Synkronisering mislyktes. Prøv igjen";
+"Restore Previous Vault Settings…" = "Gjenopprett tidligere hvelvinnstillinger…";
+"Restore previous vault settings?" = "Gjenopprette tidligere hvelvinnstillinger?";
+"This restores the last backup of the vault settings." = "Dette gjenoppretter den siste sikkerhetskopien av hvelvinnstillingene.";

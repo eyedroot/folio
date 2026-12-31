@@ -838,3 +838,8 @@
 "Tabs" = "탭";
 "Go to Tab {1}" = "{1}번 탭으로 이동";
 "Drop to Split Left" = "놓아서 왼쪽으로 분할";
+"Sync Vault Settings" = "보관함 설정 동기화";
+"Settings Sync Failed. Retry" = "설정 동기화 실패. 다시 시도";
+"Restore Previous Vault Settings…" = "이전 보관함 설정 복원…";
+"Restore previous vault settings?" = "이전 보관함 설정을 복원할까요?";
+"This restores the last backup of the vault settings." = "보관함 설정의 마지막 백업을 복원합니다.";

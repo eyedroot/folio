@@ -158,22 +158,44 @@ final class VaultPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
   let presentedItemOperationQueue: OperationQueue
   private let notify: @Sendable () -> Void
 
-  init(root: URL, notify: @escaping @Sendable () -> Void) {
+  private let settingsChanged: @Sendable () -> Void
+
+  init(
+    root: URL, settingsChanged: @escaping @Sendable () -> Void,
+    notify: @escaping @Sendable () -> Void
+  ) {
     presentedItemURL = root
     self.notify = notify
+    self.settingsChanged = settingsChanged
     presentedItemOperationQueue = OperationQueue()
     presentedItemOperationQueue.maxConcurrentOperationCount = 1
     super.init()
   }
 
-  func presentedItemDidChange() { notify() }
-  func presentedSubitemDidAppear(at url: URL) { notify() }
-  func presentedSubitemDidChange(at url: URL) { notify() }
-  func presentedSubitem(at oldURL: URL, didMoveTo newURL: URL) { notify() }
+  private func changed(_ url: URL) {
+    if let root = presentedItemURL,
+      url.pathComponents.dropFirst(root.pathComponents.count).first == ".folio"
+    {
+      settingsChanged()
+    } else {
+      notify()
+    }
+  }
+
+  func presentedItemDidChange() {
+    settingsChanged()
+    notify()
+  }
+  func presentedSubitemDidAppear(at url: URL) { changed(url) }
+  func presentedSubitemDidChange(at url: URL) { changed(url) }
+  func presentedSubitem(at oldURL: URL, didMoveTo newURL: URL) {
+    changed(oldURL)
+    changed(newURL)
+  }
   func accommodatePresentedSubitemDeletion(
     at url: URL, completionHandler: @escaping @Sendable (Error?) -> Void
   ) {
-    notify()
+    changed(url)
     completionHandler(nil)
   }
 }
@@ -188,18 +210,20 @@ struct VaultSettings: Codable {
   var expandedFolders: Set<String> = []
   var tagsExpanded = false
   var displayName: String?
+  var style: VaultStyle?
   var appearances: [String: FolderAppearance] = [:]
   var pageAccess: [String: PageAccess] = [:]
   var foldedHeadings: [String: Set<String>] = [:]
 
   private enum CodingKeys: String, CodingKey {
-    case displayName, appearances, folderOrder
+    case displayName, appearances, folderOrder, style
     case pins, recent, currentFolder, lastNote, folderOptions, expandedFolders, tagsExpanded,
       pageAccess, foldedHeadings
   }
   init() {}
   init(from decoder: Decoder) throws {
     let values = try decoder.container(keyedBy: CodingKeys.self)
+    style = try values.decodeIfPresent(VaultStyle.self, forKey: .style)
     displayName = try values.decodeIfPresent(String.self, forKey: .displayName)
     appearances =
       try values.decodeIfPresent([String: FolderAppearance].self, forKey: .appearances) ?? [:]

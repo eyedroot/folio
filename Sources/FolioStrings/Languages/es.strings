@@ -838,3 +838,8 @@
 "Tabs" = "Pestañas";
 "Go to Tab {1}" = "Ir a la pestaña {1}";
 "Drop to Split Left" = "Suelta para dividir a la izquierda";
+"Sync Vault Settings" = "Sincronizar ajustes del almacén";
+"Settings Sync Failed. Retry" = "Falló la sincronización. Reintentar";
+"Restore Previous Vault Settings…" = "Restaurar ajustes anteriores del almacén…";
+"Restore previous vault settings?" = "¿Restaurar ajustes anteriores del almacén?";
+"This restores the last backup of the vault settings." = "Se restaurará la última copia de seguridad de los ajustes del almacén.";
