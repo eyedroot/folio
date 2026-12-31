@@ -981,7 +981,7 @@ final class Workspace {
     guard state.options(for: filter).layout == .attachments else { return rows.sections }
     return rows.sections.compactMap { section in
       let attached = section.notes.filter { !$0.attachments.isEmpty }
-      return attached.isEmpty ? nil : NoteSection(id: section.id, notes: attached, scope: filter)
+      return attached.isEmpty ? nil : NoteSection(id: section.id, notes: attached)
     }
   }
 
@@ -1417,8 +1417,10 @@ final class Workspace {
   func undoMove(in item: OpenVault, id: UUID? = nil) async {
     guard !switching, let entry = item.latestUndo, id == nil || id == entry.id else { return }
     switch entry.action {
-    case .relocation(let move):
-      await relocate(in: item, source: move.destination, destination: move.source, undo: move)
+    case .relocation(let move, let order):
+      await relocate(
+        in: item, source: move.destination, destination: move.source, undo: move,
+        undoOrder: order)
     case .documents(let batch):
       guard item === activeVault else { return }
       await runDocumentChange([], in: item, movingTo: nil, undo: batch)
@@ -1565,9 +1567,11 @@ final class Workspace {
     scheduleRefresh()
   }
 
-  func relocate(in item: OpenVault, source: String, destination: String, undo: VaultMove? = nil)
-    async
-  {
+  func relocate(
+    in item: OpenVault, source: String, destination: String, undo: VaultMove? = nil,
+    relativeTo target: String? = nil, placement: FolderDrop.Placement = .inside,
+    undoOrder: [FolderOrderUndo] = []
+  ) async {
     guard !switching, openVaults.contains(where: { $0 === item }), source != destination else {
       return
     }
@@ -1610,8 +1614,35 @@ final class Workspace {
       guard openVaults.contains(where: { $0 === item }) else { return }
       pendingFolder = nil
       item.cancelScan()
-      item.settings.apply(move)
+      let sourceParent = (source as NSString).deletingLastPathComponent
       let parent = (destination as NSString).deletingLastPathComponent
+      let previousOrder = item.settings.folderOrder
+      let folders = active ? snapshot.folders : item.folders
+      let siblings: [String]
+      if target != nil {
+        siblings = visibleFolderRows(
+          folders, expanded: item.settings.expandedFolders, folderOrder: previousOrder
+        ).map(\.path).filter { ($0 as NSString).deletingLastPathComponent == parent }
+      } else {
+        siblings = []
+      }
+      let restorable = undoOrder.filter { previousOrder[$0.parent] == $0.after }
+      item.settings.apply(move)
+      if let target, move.isDirectory, placement != .inside,
+        (target as NSString).deletingLastPathComponent == parent,
+        let index = siblings.firstIndex(of: target)
+      {
+        var order = siblings
+        order.insert(destination, at: placement == .before ? index : index + 1)
+        item.settings.folderOrder[parent] = order
+      }
+      for entry in restorable { item.settings.folderOrder[entry.parent] = entry.previous }
+      let orderUndo = Set([sourceParent, parent]).compactMap { key -> FolderOrderUndo? in
+        let previous = previousOrder[key]
+        let after = item.settings.folderOrder[key]
+        return previous == after
+          ? nil : FolderOrderUndo(parent: key, previous: previous, after: after)
+      }
       if move.isDirectory {
         if !active { item.applyFolderMove(move) }
         item.isExpanded = true
@@ -1657,7 +1688,7 @@ final class Workspace {
         item.finishUndo()
         showSuccess(L("Move undone"), symbol: "arrow.uturn.backward")
       } else {
-        let undoID = item.recordUndo(.relocation(move))
+        let undoID = item.recordUndo(.relocation(move, orderUndo))
         let renamed = (source as NSString).deletingLastPathComponent == parent
         let target = parent.isEmpty ? item.name : (parent as NSString).lastPathComponent
         successToast.show(

@@ -843,3 +843,4 @@
 "Restore Previous Vault Settings…" = "Återställ tidigare valvinställningar…";
 "Restore previous vault settings?" = "Återställa tidigare valvinställningar?";
 "This restores the last backup of the vault settings." = "Den senaste säkerhetskopian av valvinställningarna återställs.";
+"Move to Top Level" = "Flytta till översta nivån";

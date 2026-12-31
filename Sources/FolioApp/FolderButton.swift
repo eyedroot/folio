@@ -98,10 +98,7 @@ struct FolderButton: NSViewRepresentable {
     private func dropPlacement(_ sender: NSDraggingInfo, source: FolderDragSource)
       -> FolderDrop.Placement
     {
-      guard source.files.isEmpty,
-        (source.path as NSString).deletingLastPathComponent
-          == (path as NSString).deletingLastPathComponent
-      else { return .inside }
+      guard source.files.isEmpty else { return .inside }
       let y = convert(sender.draggingLocation, from: nil).y
       let fromTop = isFlipped ? y - bounds.minY : bounds.maxY - y
       if fromTop < bounds.height / 4 { return .before }
@@ -111,13 +108,18 @@ struct FolderButton: NSViewRepresentable {
 
     override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
       guard let model, let item,
-        let source = FolderDrop.source(sender, model: model, item: item, destination: path)
+        let source = FolderDrop.dragSource(sender, model: model, item: item)
       else {
         placement = nil
         return []
       }
-      placement = dropPlacement(sender, source: source)
-      return .move
+      let position = dropPlacement(sender, source: source)
+      let valid =
+        position == .inside
+        ? FolderDrop.source(sender, model: model, item: item, destination: path) != nil
+        : FolderDrop.acceptsEdge(source: source.path, target: path)
+      placement = valid ? position : nil
+      return valid ? .move : []
     }
 
     override func draggingExited(_ sender: NSDraggingInfo?) {
@@ -127,11 +129,11 @@ struct FolderButton: NSViewRepresentable {
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
       placement = nil
       guard let model, let item,
-        let source = FolderDrop.source(sender, model: model, item: item, destination: path)
+        let source = FolderDrop.dragSource(sender, model: model, item: item)
       else { return false }
       let position = dropPlacement(sender, source: source)
       if position != .inside {
-        return FolderDrop.reorder(source, relativeTo: path, placement: position)
+        return FolderDrop.dropEdge(source, relativeTo: path, placement: position)
       }
       return FolderDrop.perform(sender, model: model, item: item, destination: path)
     }

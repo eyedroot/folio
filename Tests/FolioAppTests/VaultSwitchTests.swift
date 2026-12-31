@@ -422,6 +422,83 @@ import XCTest
     }
   }
 
+  func testDraggingNestedFolderToRootRowEdgesAndUndo() async throws {
+    try await scenario { model, work, _ in
+      let item = try XCTUnwrap(model.activeVault)
+      model.preferences.showFolders = true
+      try work.createFolder("자료")
+      try work.createFolder("기록/회의")
+      _ = try work.create("기록/회의/내용.md", text: "# 원본")
+      model.refresh()
+      try await wait { !model.indexing && model.snapshot.folders.contains("기록/회의") }
+      item.settings.expandedFolders.insert("기록")
+      item.settings.folderOrder[""] = ["자료", "기록"]
+      item.settings.folderOrder["기록"] = ["기록/회의", "기록/일지"]
+      item.persist(in: model.preferences.defaults)
+      let window = NSWindow(
+        contentRect: NSRect(x: 0, y: 0, width: 1200, height: 720),
+        styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
+      let host = NSHostingView(rootView: LibraryView(model: model))
+      window.contentView = host
+      window.orderBackOnBuiltInDisplay()
+      defer {
+        window.orderOut(nil)
+        window.contentView = nil
+      }
+      @MainActor func find(_ path: String, in view: NSView) -> FolderButton.Row? {
+        if let row = view as? FolderButton.Row, row.path == path { return row }
+        for child in view.subviews {
+          if let result = find(path, in: child) { return result }
+        }
+        return nil
+      }
+      let drag = LocalDrag()
+      defer { drag.draggingPasteboard.releaseGlobally() }
+      drag.draggingDestinationWindow = window
+      @MainActor func drop(_ source: String, on target: String, above: Bool) async throws {
+        try await wait { find(target, in: host) != nil }
+        let row = try XCTUnwrap(find(target, in: host))
+        drag.draggingSource = FolderDragSource(model: model, item: item, path: source)
+        let y = above == row.isFlipped ? row.bounds.minY + 3 : row.bounds.maxY - 3
+        drag.draggingLocation = row.convert(NSPoint(x: row.bounds.midX, y: y), to: nil)
+        XCTAssertEqual(row.draggingEntered(drag), .move)
+        XCTAssertTrue(row.performDragOperation(drag))
+      }
+      try await drop("기록/회의", on: "자료", above: true)
+      try await wait { item.folders.contains("회의") && !model.switching }
+      XCTAssertEqual(Array(model.folderTreeRows.map(\.path).prefix(3)), ["회의", "자료", "기록"])
+      XCTAssertEqual(item.settings.folderOrder[""], ["회의", "자료", "기록"])
+      XCTAssertEqual(try work.read("회의/내용.md").text, "# 원본")
+      await model.undoMove(in: item)
+      try await wait { item.folders.contains("기록/회의") && !model.switching }
+      XCTAssertEqual(item.settings.folderOrder[""], ["자료", "기록"])
+      XCTAssertEqual(item.settings.folderOrder["기록"], ["기록/회의", "기록/일지"])
+      XCTAssertEqual(try work.read("기록/회의/내용.md").text, "# 원본")
+
+      try await drop("기록/회의", on: "기록", above: false)
+      try await wait { item.folders.contains("회의") && !model.switching }
+      XCTAssertEqual(
+        Array(model.folderTreeRows.map(\.path).filter { !$0.contains("/") }), ["자료", "기록", "회의"])
+      item.settings.folderOrder[""] = ["기록", "회의", "자료"]
+      item.persist(in: model.preferences.defaults)
+      await model.undoMove(in: item)
+      try await wait { item.folders.contains("기록/회의") && !model.switching }
+      XCTAssertEqual(item.settings.folderOrder[""], ["기록", "자료"])
+      XCTAssertEqual(try work.read("기록/회의/내용.md").text, "# 원본")
+
+      try work.createFolder("회의")
+      _ = try work.create("회의/다른.md", text: "# 기존")
+      model.refresh()
+      try await wait { !model.indexing && item.folders.contains("회의") }
+      let previous = item.settings.folderOrder
+      try await drop("기록/회의", on: "자료", above: true)
+      try await wait { model.notice != nil && !model.switching }
+      XCTAssertEqual(item.settings.folderOrder, previous)
+      XCTAssertEqual(try work.read("기록/회의/내용.md").text, "# 원본")
+      XCTAssertEqual(try work.read("회의/다른.md").text, "# 기존")
+    }
+  }
+
   func testNativeFolderDropAndRootUndoFromTheSidebar() async throws {
     try await scenario { model, work, home in
       let item = try XCTUnwrap(model.activeVault)

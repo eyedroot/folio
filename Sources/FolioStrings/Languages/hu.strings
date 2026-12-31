@@ -843,3 +843,4 @@
 "Restore Previous Vault Settings…" = "Korábbi tárolóbeállítások visszaállítása…";
 "Restore previous vault settings?" = "Visszaállítja a korábbi tárolóbeállításokat?";
 "This restores the last backup of the vault settings." = "A tárolóbeállítások legutóbbi biztonsági mentése áll vissza.";
+"Move to Top Level" = "Áthelyezés a legfelső szintre";

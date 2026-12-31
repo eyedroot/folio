@@ -28,9 +28,15 @@ enum DocumentChange: Sendable {
   }
 }
 
+struct FolderOrderUndo {
+  let parent: String
+  let previous: [String]?
+  let after: [String]?
+}
+
 struct FileUndo: Identifiable {
   enum Action {
-    case relocation(VaultMove)
+    case relocation(VaultMove, [FolderOrderUndo])
     case documents(DocumentUndo)
   }
 

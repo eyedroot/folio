@@ -195,24 +195,10 @@ import Testing
       NoteFolderPath.label(
         folder: deep, scope: .folder("엔지니어/개발도구 설정/프로젝트/2026"), vaultName: "내 보관함"
       ) == "회의")
-    #expect(NoteFolderPath.label(folder: deep, scope: .folder(deep), vaultName: "내 보관함") == nil)
+    #expect(NoteFolderPath.label(folder: deep, scope: .folder(deep), vaultName: "내 보관함") == "회의")
     #expect(NoteFolderPath.label(folder: "", scope: .all, vaultName: "내 보관함") == "내 보관함")
     #expect(NoteFolderPath.label(folder: deep, scope: .pinned, vaultName: "내 보관함") == deep)
     #expect(NoteFolderPath.label(folder: deep, scope: .tags(["태그"]), vaultName: "내 보관함") == deep)
-    #expect(!NoteFolderPath.showsPaths(enabled: false, scope: .all, folderCounts: [deep: 1]))
-    #expect(NoteFolderPath.showsPaths(enabled: true, scope: .all, folderCounts: [:]))
-    #expect(
-      !NoteFolderPath.showsPaths(enabled: true, scope: .folder(deep), folderCounts: [deep: 1]))
-    #expect(
-      NoteFolderPath.showsPaths(enabled: true, scope: .folder("엔지니어"), folderCounts: [deep: 1]))
-    #expect(
-      !NoteFolderPath.showsPaths(
-        enabled: true, scope: .folder("회의록"),
-        folderCounts: ["회의록": 110, "회의록/attachments": 0]))
-    #expect(
-      !NoteFolderPath.showsPaths(
-        enabled: true, scope: .folder("엔지니어"),
-        folderCounts: ["엔지니어링/회의": 1]))
     let nfd = "가/나".decomposedStringWithCanonicalMapping
     #expect(NoteFolderPath.label(folder: nfd, scope: .folder("가"), vaultName: "Vault") == "나")
     #expect(
@@ -223,7 +209,7 @@ import Testing
     #expect(NoteFolderPath.candidates("회의") == ["회의"])
   }
 
-  @Test func directNotesUseCompactRowsBetweenSubfolderBadges() {
+  @Test func directAndNestedNotesAlwaysShowTheirLocationWhenEnabled() {
     let notes = ["생활/여행/A.md", "생활/B.md", "생활/자동차/C.md", "생활/D.md"].map {
       NoteSummary(
         path: $0, title: ($0 as NSString).lastPathComponent, preview: "", modified: .distantPast)
@@ -232,13 +218,16 @@ import Testing
       snapshot: LibrarySnapshot(notes: notes), filter: .folder("생활"), pins: [],
       options: LibraryOptions(sort: .title, ascending: true))
     let layout = NoteListLayout(rows.sections, showsFolderPaths: true)
-    #expect(layout.slots(from: 0, to: layout.height).map(\.height) == [120, 96, 120, 96])
-    #expect(layout.height == 432)
-    #expect(layout.slots(from: 120, to: 216).map(\.id) == ["생활/B.md"])
-    #expect(layout.slots(from: 215, to: 217).map(\.y) == [120, 216])
-    #expect(layout.offset(revealing: "생활/B.md", current: 0, viewport: 216) == nil)
-    #expect(layout.offset(revealing: "생활/자동차/C.md", current: 0, viewport: 216) == 120)
-    #expect(layout.offset(revealing: "생활/D.md", current: 0, viewport: 216) == 216)
+    let labels = rows.sections.flatMap { section in
+      section.notes.map {
+        NoteFolderPath.label(folder: $0.folder, scope: .folder("생활"), vaultName: "보관함")
+      }
+    }
+    #expect(labels == ["여행", "생활", "자동차", "생활"])
+    #expect(layout.slots(from: 0, to: layout.height).map(\.y) == [0, 120, 240, 360])
+    #expect(layout.height == 480)
+    #expect(layout.offset(revealing: "생활/B.md", current: 0, viewport: 240) == nil)
+    #expect(layout.offset(revealing: "생활/D.md", current: 0, viewport: 240) == 240)
     #expect(NoteListLayout(rows.sections).height == 384)
   }
 

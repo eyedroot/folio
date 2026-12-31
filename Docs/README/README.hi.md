@@ -1,7 +1,7 @@
 <p align="center"><img src="../../Resources/Folio-Mint.svg" width="112" alt="Folio आइकन"></p>
 <h1 align="center">Folio</h1>
 <p align="center">एक नेटिव macOS ऐप में Markdown नोट्स लिखें और Excel वर्कबुक (<code>.xlsx</code>) संपादित करें।</p>
-<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio डाउनलोड करें</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.14">v0.1.14</a> · macOS 15+ · Apple silicon</p>
+<p align="center"><a href="https://github.com/eyedroot/folio/releases/latest/download/Folio.zip"><strong>Folio डाउनलोड करें</strong></a> · <a href="https://github.com/eyedroot/folio/releases/tag/v0.1.15">v0.1.15</a> · macOS 15+ · Apple silicon</p>
 
 <p align="center"><a href="../../README.md">English</a> · <a href="README.ko.md">한국어</a> · <a href="README.ja.md">日本語</a> · <a href="README.zh-Hans.md">简体中文</a> · <a href="README.zh-Hant.md">繁體中文</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a> · <a href="README.it.md">Italiano</a> · <a href="README.pt-BR.md">Português (Brasil)</a> · <a href="README.pt-PT.md">Português (Portugal)</a> · <a href="README.nl.md">Nederlands</a> · <a href="README.sv.md">Svenska</a> · <a href="README.da.md">Dansk</a> · <a href="README.nb.md">Norsk bokmål</a> · <a href="README.fi.md">Suomi</a> · <a href="README.pl.md">Polski</a> · <a href="README.cs.md">Čeština</a> · <a href="README.hu.md">Magyar</a> · <a href="README.ro.md">Română</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.el.md">Ελληνικά</a> · <a href="README.tr.md">Türkçe</a> · <a href="README.vi.md">Tiếng Việt</a> · <a href="README.th.md">ไทย</a> · <a href="README.id.md">Bahasa Indonesia</a> · <a href="README.ms.md">Bahasa Melayu</a> · हिन्दी</p>
 
@@ -15,7 +15,7 @@ Mac के किसी फ़ोल्डर को Folio वॉल्ट क�
 
 ![Folio में Q4 Budget.xlsx, जिसमें E8 का फ़ॉर्मूला और गणना किया गया कुल दिखता है](../../Docs/Images/spreadsheet.png)
 
-[नमूना कार्यपुस्तिका डाउनलोड करें (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.14/Q4-Budget.xlsx)
+[नमूना कार्यपुस्तिका डाउनलोड करें (Q4 Budget.xlsx)](https://github.com/eyedroot/folio/releases/download/v0.1.15/Q4-Budget.xlsx)
 
 Folio में बनाई गई वर्कबुक में शीट जोड़ें, कॉलम की चौड़ाई बदलें, सेल फ़ॉर्मैट करें और `SUM`, `AVERAGE` तथा `IF` जैसे फ़ॉर्मूले गणना करें। फ़ाइलें Excel और Numbers में भी खुलती हैं। सेल की रेंज चुनकर उसे फ़ॉर्मैट करने के लिए `⌘1` दबाएँ या चार्ट बनाने के लिए डालें → चार्ट चुनें।
 

@@ -272,6 +272,8 @@ private struct FolderTree: View {
   @Bindable var model: Workspace
   let layout: FolderTreeLayout
   @State private var scrollOffset = 0.0
+  @State private var tagsHeight: CGFloat = 0
+  @State private var targetingRoot = false
   @State private var position = ScrollPosition()
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @Environment(\.colorSchemeContrast) private var contrast
@@ -281,20 +283,51 @@ private struct FolderTree: View {
       let range = layout.rowsNearViewport(
         offset: scrollOffset, viewportHeight: geometry.size.height)
       ScrollView {
-        if voiceOver {
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(layout.rows) { row in folderRow(row) }
-          }.padding(.horizontal, 10)
-        } else {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(layout.rows[range]) { row in folderRow(row) }
+        VStack(alignment: .leading, spacing: 0) {
+          if voiceOver {
+            LazyVStack(alignment: .leading, spacing: 0) {
+              ForEach(layout.rows) { row in folderRow(row) }
+            }.padding(.horizontal, 10)
+          } else {
+            VStack(alignment: .leading, spacing: 0) {
+              ForEach(layout.rows[range]) { row in folderRow(row) }
+            }
+            .padding(.horizontal, 10)
+            .offset(y: Double(range.lowerBound) * FolderTreeLayout.rowHeight)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: Double(layout.rows.count) * FolderTreeLayout.rowHeight, alignment: .top)
           }
-          .padding(.horizontal, 10)
-          .offset(y: Double(range.lowerBound) * FolderTreeLayout.rowHeight)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .frame(height: Double(layout.rows.count) * FolderTreeLayout.rowHeight, alignment: .top)
+          if !model.rows.tags.isEmpty {
+            TagSection(model: model).id(model.activeVault?.id)
+              .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+              } action: {
+                tagsHeight = $0
+              }
+          }
+          if model.openVaults.count == 1, let vault = model.activeVault {
+            let treeHeight = Double(layout.rows.count) * FolderTreeLayout.rowHeight
+            let available =
+              geometry.size.height - treeHeight - (model.rows.tags.isEmpty ? 0 : tagsHeight)
+            if available >= FolderTreeLayout.rowHeight {
+              Label(L("Move to Top Level"), systemImage: FolderSymbol.vault)
+                .interfaceFont(12, weight: .medium)
+                .lineLimit(1).foregroundStyle(model.preferences.tint)
+                .padding(.horizontal, 8).frame(height: FolderTreeLayout.rowHeight)
+                .frame(maxWidth: .infinity)
+                .background(
+                  model.preferences.tint.opacity(0.09), in: RoundedRectangle(cornerRadius: 8)
+                )
+                .opacity(targetingRoot ? 1 : 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                .folderDropTarget(
+                  model: model, item: vault, path: "", rootHighlight: $targetingRoot
+                )
+                .frame(height: available).padding(.horizontal, 10)
+                .accessibilityHidden(true)
+            }
+          }
         }
-        if !model.rows.tags.isEmpty { TagSection(model: model).id(model.activeVault?.id) }
       }
       .accessibilityIdentifier("folders-scroll")
       .scrollPosition($position)
@@ -1098,10 +1131,9 @@ struct NoteRow: View {
     NoteListItem(model: model, note: note) { title in
       HStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 5) {
-          if showsFolderPaths,
+          if showsFolderPaths {
             let folder = NoteFolderPath.label(
               folder: note.folder, scope: model.filter, vaultName: model.name)
-          {
             let appearance = model.state.appearances[note.folder] ?? FolderAppearance()
             let tint = Color(nsColor: appearance.tint(model.preferences))
             HStack(spacing: 4) {

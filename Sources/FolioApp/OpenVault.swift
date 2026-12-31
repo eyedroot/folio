@@ -67,7 +67,7 @@ final class OpenVault: Identifiable {
   private var fileUndos: [FileUndo] = []
   var latestUndo: FileUndo? { fileUndos.last }
   var lastMove: VaultMove? {
-    if case .relocation(let move) = latestUndo?.action { return move }
+    if case .relocation(let move, _) = latestUndo?.action { return move }
     return nil
   }
   private let scopedURL: URL?

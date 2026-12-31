@@ -310,24 +310,14 @@ struct NoteSection: Identifiable {
   let id: String
   let notes: NoteRows
 
-  // Prefix counts keep scrolling independent of the number of notes above the viewport.
-  let directCounts: [Int]
-
-  init(id: String, notes: [NoteSummary], offsets: [Int]? = nil, scope: FolderScope = .all) {
+  init(id: String, notes: [NoteSummary]) {
     self.id = id
-    self.notes = NoteRows(notes, offsets: offsets)
-    guard case .folder(let folder) = scope else {
-      directCounts = []
-      return
-    }
-    var counts = [0]
-    counts.reserveCapacity(self.notes.count + 1)
-    var count = 0
-    for note in self.notes {
-      if note.folder == folder { count += 1 }
-      counts.append(count)
-    }
-    directCounts = counts
+    self.notes = NoteRows(notes)
+  }
+
+  init(id: String, storage: [NoteSummary], offsets: [Int]) {
+    self.id = id
+    notes = NoteRows(storage, offsets: offsets)
   }
 }
 
@@ -381,16 +371,14 @@ struct BrowserRows {
     }
     let pinned = selected.filter { pins.contains(snapshot.notes[$0].path) }
     if !pinned.isEmpty {
-      sections.append(
-        NoteSection(id: L("Pinned"), notes: snapshot.notes, offsets: pinned, scope: filter))
+      sections.append(NoteSection(id: L("Pinned"), storage: snapshot.notes, offsets: pinned))
     }
     let unpinned = selected.filter { !pins.contains(snapshot.notes[$0].path) }
     let grouped =
       options.grouping == .on || (options.grouping == .automatic && options.sort != .title)
     guard grouped else {
       if !unpinned.isEmpty {
-        sections.append(
-          NoteSection(id: "", notes: snapshot.notes, offsets: unpinned, scope: filter))
+        sections.append(NoteSection(id: "", storage: snapshot.notes, offsets: unpinned))
       }
       return
     }
@@ -428,8 +416,6 @@ struct BrowserRows {
         groups.append((label, [offset]))
       }
     }
-    sections += groups.map {
-      NoteSection(id: $0.0, notes: snapshot.notes, offsets: $0.1, scope: filter)
-    }
+    sections += groups.map { NoteSection(id: $0.0, storage: snapshot.notes, offsets: $0.1) }
   }
 }

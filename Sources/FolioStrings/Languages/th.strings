@@ -843,3 +843,4 @@
 "Restore Previous Vault Settings…" = "กู้คืนการตั้งค่าคลังก่อนหน้า…";
 "Restore previous vault settings?" = "กู้คืนการตั้งค่าคลังก่อนหน้าหรือไม่";
 "This restores the last backup of the vault settings." = "การดำเนินการนี้จะกู้คืนข้อมูลสำรองการตั้งค่าคลังล่าสุด";
+"Move to Top Level" = "ย้ายไปที่ระดับบนสุด";

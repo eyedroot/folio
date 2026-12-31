@@ -175,6 +175,11 @@ struct FolderItem: View {
       }
       Button(L("Change Icon and Color…")) { choosingIcon = true }
       Button(L("Move to…")) { model.showMovePicker(in: item, path: path) }
+      if FolderDrop.accepts(source: path, destination: "") {
+        Button(L("Move to Top Level")) {
+          Task { await model.moveItem(in: item, path: path, toFolder: "") }
+        }
+      }
       Divider()
       Button(L("Copy Path")) { model.copyPath(in: item, path: path) }
       Button(L("Show in Finder")) {

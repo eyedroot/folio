@@ -13,7 +13,6 @@ struct NoteListLayout {
       + (lines * (scale - 1)).rounded(.up)
   }
   let rowHeight: Double
-  private let badgeHeight: Double
   private let scale: Double
   enum Content {
     case header(String, first: Bool)
@@ -22,7 +21,6 @@ struct NoteListLayout {
   struct Slot: Identifiable {
     let id: String
     let y: Double
-    let height: Double
     let ordinal: Int
     let content: Content
   }
@@ -37,8 +35,6 @@ struct NoteListLayout {
   ) {
     rowHeight = Self.rowHeight(
       previewLines: previewLines, showsFolderPaths: showsFolderPaths, scale: scale)
-    let extra = rowHeight - Self.rowHeight(previewLines: previewLines, scale: scale)
-    badgeHeight = extra
     self.scale = scale
     self.sections = sections
     var y = 0.0
@@ -50,7 +46,7 @@ struct NoteListLayout {
       ordinals.append(ordinal)
       let header = Self.headerHeight(section, first: index == 0, scale: scale)
       y += header
-      y += Double(section.notes.count) * rowHeight - Double(section.directCounts.last ?? 0) * extra
+      y += Double(section.notes.count) * rowHeight
       ordinal += section.notes.count + (header > 0 ? 1 : 0)
     }
     self.starts = starts
@@ -63,47 +59,29 @@ struct NoteListLayout {
     section.id.isEmpty ? 0 : (first ? 50 : 68) + (17 * (scale - 1)).rounded(.up)
   }
 
-  private func start(of row: Int, in section: NoteSection) -> Double {
-    let direct = section.directCounts.isEmpty ? 0 : section.directCounts[row]
-    return Double(row) * rowHeight - Double(direct) * badgeHeight
-  }
-
   func slots(from top: Double, to bottom: Double) -> [Slot] {
     var result = [Slot]()
     for (index, section) in sections.enumerated() {
       let start = starts[index]
       let header = Self.headerHeight(section, first: index == 0, scale: scale)
       let rows = start + header
-      let end = rows + self.start(of: section.notes.count, in: section)
+      let end = rows + Double(section.notes.count) * rowHeight
       guard end > top, start < bottom else { continue }
       if header > 0, rows > top {
         result.append(
           Slot(
-            id: "section:" + section.id, y: start, height: header, ordinal: ordinals[index],
+            id: "section:" + section.id, y: start, ordinal: ordinals[index],
             content: .header(section.id, first: index == 0)))
       }
-      var first = max(0, Int((top - rows) / rowHeight))
-      if badgeHeight > 0, !section.directCounts.isEmpty {
-        var limit = section.notes.count
-        while first < limit {
-          let mid = (first + limit) / 2
-          if rows + self.start(of: mid + 1, in: section) <= top {
-            first = mid + 1
-          } else {
-            limit = mid
-          }
-        }
-      }
-      var y = rows + self.start(of: first, in: section)
-      for row in first..<section.notes.count {
-        guard y < bottom else { break }
+      let first = max(0, Int((top - rows) / rowHeight))
+      let last = min(section.notes.count, Int(((bottom - rows) / rowHeight).rounded(.up)))
+      guard first < last else { continue }
+      for row in first..<last {
         let note = section.notes[row]
-        let next = rows + self.start(of: row + 1, in: section)
         result.append(
           Slot(
-            id: note.path, y: y, height: next - y,
+            id: note.path, y: rows + Double(row) * rowHeight,
             ordinal: ordinals[index] + (header > 0 ? 1 : 0) + row, content: .note(note)))
-        y = next
       }
     }
     return result
@@ -113,8 +91,7 @@ struct NoteListLayout {
     for (index, section) in sections.enumerated() {
       if let row = section.notes.firstIndex(where: { $0.path == path }) {
         let rows = starts[index] + Self.headerHeight(section, first: index == 0, scale: scale)
-        let y = start(of: row, in: section)
-        return (rows + y, start(of: row + 1, in: section) - y)
+        return (rows + Double(row) * rowHeight, rowHeight)
       }
     }
     return nil
@@ -141,9 +118,7 @@ struct NoteList: View {
   private final class ScrollOffset { var y = 0.0 }
 
   var body: some View {
-    let showsFolderPaths = NoteFolderPath.showsPaths(
-      enabled: model.preferences.showFolderPaths, scope: model.filter,
-      folderCounts: model.rows.folderCounts)
+    let showsFolderPaths = model.preferences.showFolderPaths
     let layout = NoteListLayout(
       sections, previewLines: model.preferences.previewLines, showsFolderPaths: showsFolderPaths,
       scale: model.preferences.interfaceFont.lineScale)
@@ -172,9 +147,9 @@ struct NoteList: View {
               case .note(let note):
                 NoteRow(
                   model: model, note: note, showsDivider: note.path != aboveSelection,
-                  showsFolderPaths: showsFolderPaths, rowHeight: slot.height
+                  showsFolderPaths: showsFolderPaths, rowHeight: layout.rowHeight
                 )
-                .frame(height: slot.height)
+                .frame(height: layout.rowHeight)
               }
             }.offset(y: slot.y)
           }
@@ -225,19 +200,9 @@ struct NoteListPosition: Equatable {
 }
 
 enum NoteFolderPath {
-  /// A subfolder without notes, such as one for attachments, would leave an empty line in every row.
-  static func showsPaths(
-    enabled: Bool, scope: FolderScope, folderCounts: [String: Int]
-  ) -> Bool {
-    guard enabled else { return false }
-    guard case .folder(let path) = scope else { return true }
-    let prefix = path + "/"
-    return folderCounts.contains { $0.value > 0 && $0.key.hasPrefix(prefix) }
-  }
-
-  static func label(folder: String, scope: FolderScope, vaultName: String) -> String? {
+  static func label(folder: String, scope: FolderScope, vaultName: String) -> String {
     if case .folder(let path) = scope {
-      if folder == path { return nil }
+      if folder == path { return (folder as NSString).lastPathComponent }
       let prefix = path + "/"
       if folder.hasPrefix(prefix) { return String(folder.dropFirst(prefix.count)) }
     }
