@@ -18,12 +18,37 @@ import XCTest
     XCTAssertEqual(middle(task.marker), middle(task.text), accuracy: 0.3)
   }
 
+  func testMarkersFollowDocumentFont() async throws {
+    for family: String? in [nil, "Apple SD Gothic Neo"] {
+      for size in [12, 14, 28] {
+        var choice = FontChoice.Use.content.standard
+        choice.family = family
+        choice.size = size
+        let tolerance = max(1, Double(size) / 20)
+        let number = try await drawn(marker: "1.", depth: 0, text: "E", choice: choice)
+        XCTAssertEqual(
+          number.marker.upperBound, number.text.upperBound, accuracy: tolerance, "\(choice)")
+        let task = try await drawn(
+          marker: "•", checked: false, depth: 0, text: "문서", choice: choice)
+        XCTAssertEqual(middle(task.marker), middle(task.text), accuracy: tolerance, "\(choice)")
+        for text in ["E", "문서"] {
+          let bullet = try await drawn(marker: "•", depth: 0, text: text, choice: choice)
+          XCTAssertEqual(
+            middle(bullet.marker), middle(bullet.text), accuracy: tolerance, "\(choice) \(text)")
+        }
+      }
+    }
+  }
+
   private func middle(_ range: Range<Double>) -> Double {
     (range.lowerBound + range.upperBound) / 2
   }
 
   /// The rows of points that the marker and the text cover, from the top of the line.
-  private func drawn(marker: String, checked: Bool? = nil, depth: Int, text: String) async throws
+  private func drawn(
+    marker: String, checked: Bool? = nil, depth: Int, text: String,
+    choice: FontChoice = FontChoice.Use.content.standard
+  ) async throws
     -> (marker: Range<Double>, text: Range<Double>)
   {
     _ = NSApplication.shared
@@ -32,15 +57,18 @@ import XCTest
     defer { defaults.removePersistentDomain(forName: domain) }
     let block = ReadingBlock.list(
       marker: marker, checked: checked, line: 0, depth: depth, text: text)
-    let size = NSSize(width: 200, height: 40)
+    let preferences = Preferences(defaults: defaults)
+    preferences.contentText = choice
+    let typography = preferences.typography
+    let size = NSSize(width: 136, height: 52)
     let window = NSWindow(
       contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered,
       defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: .aqua)
     let host = NSHostingView(
-      rootView: TextBlockRow(block: block, typography: NoteTypography(), tint: .black) {
-        NoteText(markdown: text, preferences: Preferences(defaults: defaults), onLink: { _ in })
+      rootView: TextBlockRow(block: block, typography: typography, tint: .black) {
+        NoteText(markdown: text, preferences: preferences, onLink: { _ in })
       }.frame(width: size.width, height: size.height, alignment: .topLeading).background(.white))
     window.contentView = host
     window.orderBackOnBuiltInDisplay()
@@ -57,8 +85,8 @@ import XCTest
         isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
     bitmap.size = size
     host.cacheDisplay(in: host.bounds, to: bitmap)
-    // The marker has a column of 18 points, and the text begins 8 points after it.
-    let edge = (2 + depth * 24 + 18 + 4) * scale
+    // Split the bitmap in the gap between the marker and the text.
+    let edge = (2 + depth * 24 + max(18, 18 * choice.size / 16) + 4) * scale
     func rows(_ columns: Range<Int>) throws -> Range<Double> {
       let inked = (0..<bitmap.pixelsHigh).filter { y in
         columns.contains { (bitmap.colorAt(x: $0, y: y)?.brightnessComponent ?? 1) < 0.92 }

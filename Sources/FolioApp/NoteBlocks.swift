@@ -242,11 +242,13 @@ private struct ListMarker: View {
   let typography: NoteTypography
   let tint: Color
   let toggle: (() -> Void)?
-  /// Letters stand about this far below the middle of a line. Hangul varies with the final
-  /// consonant, and capitals lie between. The square of a checkbox is itself a little low.
-  private static let drop: CGFloat = 1
 
   var body: some View {
+    let font = typography.bodyFont
+    let baseline = typography.lineHeight + font.descender.rounded()
+    // System Hangul sits slightly lower than Latin capitals.
+    let opticalBaseline = typography.family == nil ? font.ascender + 0.5 : baseline
+    let markerOffset = opticalBaseline - font.capHeight / 2 - typography.lineHeight / 2
     Group {
       if let checked {
         Button {
@@ -255,7 +257,7 @@ private struct ListMarker: View {
           Image(systemName: checked ? "checkmark.square.fill" : "square")
             .font(.system(size: typography.body)).foregroundStyle(checked ? tint : .secondary)
             .hitTarget(7)
-        }.buttonStyle(.plain).offset(y: Self.drop / 2).accessibilityLabel(
+        }.buttonStyle(.plain).offset(y: markerOffset - 0.25).accessibilityLabel(
           checked ? L("Mark as not done") : L("Mark as done")
         ).disabled(toggle == nil)
       } else if marker == "•" {
@@ -265,10 +267,12 @@ private struct ListMarker: View {
           case 1: Circle().strokeBorder(tint, lineWidth: 1.4).frame(width: 7, height: 7)
           default: RoundedRectangle(cornerRadius: 1).fill(tint).frame(width: 5, height: 5)
           }
-        }.offset(y: Self.drop).accessibilityHidden(true)
+        }.offset(y: markerOffset).accessibilityHidden(true)
       } else {
         Text(marker).font(Font(typography.font(weight: .medium))).monospacedDigit()
-          .foregroundStyle(tint).fixedSize().offset(y: Self.drop)
+          .foregroundStyle(tint).fixedSize()
+          .frame(height: typography.lineHeight)
+          .alignmentGuide(.top) { dimensions in dimensions[.firstTextBaseline] - baseline }
       }
     }.frame(minWidth: max(18, 18 * typography.body / NoteTypography.standardBody))
       .frame(height: typography.lineHeight)
