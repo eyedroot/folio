@@ -49,6 +49,8 @@ Open Example creates a separate vault under Application Support. The samples are
 | New vault / open vault / open file | ⌥⌘N / ⇧⌘O / ⌘O |
 | New note / new spreadsheet / save | ⌘N / ⇧⌘N / ⌘S |
 | New tab / close tab or window | ⌘T / ⌘W |
+| Go back / forward | ⌘[ / ⌘] |
+| Outdent / indent | ⌥⌘[ / ⌥⌘] |
 | Select a tab in the active pane | ⌘1–9 with two or more tabs |
 | Pin or unpin the note | ⇧⌘P |
 | Select all in the list / move to Trash / undo | ⌘A / ⌘⌫ / ⌘Z |
@@ -229,6 +231,8 @@ Use the pencil menu in the toolbar to choose New Note (`.md`) or New Spreadsheet
 Choose an `.html` or `.htm` file in the list to open it as a full page. Pages are view-only and Folio does not change the file. The page reloads when the file changes.
 
 - Link from a note with `[[report.html]]` or add a card with `![[report.html]]`. Clicking the card opens the full page. The slash commands for links and embeds also offer HTML files.
+- Turn on **Preview** in the menu beside the card to display HTML inside a note. Choose the width and height in the same menu. The choice applies to every embed of that file in this vault on this Mac. Previews block scripts and external connections.
+- The HTML row’s preview lists the notes that reference the file. Choose a note from **Linked notes** at the bottom of the full page. Use ⌘[ and ⌘] to move back and forward through documents in the current tab.
 - UTF-8 files that do not declare an encoding are read as UTF-8.
 - Scripts and network access are blocked by default. Allow them per file under Restricted at the bottom, and only for files you trust. Unencrypted `http` addresses may stay blocked even when network access is allowed.
 - Agents with write access can save artifacts and other pages with the MCP tool `save_artifact`. The note list shows an orange `claude` badge beside pages that Claude made. Folio recognizes them by the page's `claude:` metadata or by the source that it records when an agent saves a page, so older artifacts that you copy in yourself may have no badge. Many artifacts need scripts, which you allow per file.

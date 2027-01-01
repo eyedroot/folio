@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "Pulihkan pengaturan vault sebelumnya?";
 "This restores the last backup of the vault settings." = "Ini memulihkan cadangan terakhir pengaturan vault.";
 "Move to Top Level" = "Pindahkan ke Tingkat Teratas";
+"Go Back" = "Kembali";
+"Go Forward" = "Maju";

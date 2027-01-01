@@ -5,6 +5,28 @@ import Testing
 @testable import FolioApp
 
 @Suite struct LibraryTests {
+  @Test func htmlReferencesUseTheSameResolutionOrderAsAttachments() async throws {
+    let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: root) }
+    let vault = try Vault(root: root)
+    try vault.createFolder("A")
+    try vault.createFolder("B")
+    try vault.createFolder("C")
+    _ = try vault.addAttachment("A/example.html", data: Data("A".utf8))
+    _ = try vault.addAttachment("B/example.html", data: Data("B".utf8))
+    _ = try vault.addAttachment("B/unique.html", data: Data("C".utf8))
+    _ = try vault.create("A/first.md", text: "# First\n![[example.html]]\n![[example.html]]")
+    _ = try vault.create("C/second.md", text: "# Second\n[example](../B/example.html)")
+    _ = try vault.create("C/third.md", text: "# Third\n![[unique.html]]")
+    _ = try vault.create("C/ambiguous.md", text: "# Ambiguous\n![[example.html]]")
+    let browser = VaultBrowser(vault: vault, cache: root.appending(path: "cache"))
+    let snapshot = try await browser.refresh { _, _, _ in }
+    #expect(snapshot.relatedNotes["A/example.html"]?.map(\.path) == ["A/first.md"])
+    #expect(snapshot.relatedNotes["B/example.html"]?.map(\.path) == ["C/second.md"])
+    #expect(snapshot.relatedNotes["B/unique.html"]?.map(\.path) == ["C/third.md"])
+  }
+
   @Test func oldSettingsDecodeAndFoldersStayIndependent() throws {
     var settings = try JSONDecoder().decode(
       VaultSettings.self, from: Data(#"{"pins":["a.md"],"recent":[]}"#.utf8))

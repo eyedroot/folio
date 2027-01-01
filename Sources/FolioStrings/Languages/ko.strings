@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "이전 보관함 설정을 복원할까요?";
 "This restores the last backup of the vault settings." = "보관함 설정의 마지막 백업을 복원합니다.";
 "Move to Top Level" = "최상위로 이동";
+"Go Back" = "뒤로 가기";
+"Go Forward" = "앞으로 가기";

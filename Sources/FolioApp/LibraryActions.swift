@@ -64,6 +64,7 @@ extension VaultSettings {
     pageAccess = pageAccess.filter {
       $0.key != move.destination && !$0.key.hasPrefix(move.destination + "/")
     }
+    pagePreviews = remap(pagePreviews)
     pageAccess = remap(pageAccess)
   }
 }

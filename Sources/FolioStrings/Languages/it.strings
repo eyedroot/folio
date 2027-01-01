@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "Ripristinare le impostazioni precedenti dell’archivio?";
 "This restores the last backup of the vault settings." = "Verrà ripristinato l’ultimo backup delle impostazioni dell’archivio.";
 "Move to Top Level" = "Sposta al livello principale";
+"Go Back" = "Indietro";
+"Go Forward" = "Avanti";

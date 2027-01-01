@@ -6,6 +6,7 @@ import WebKit
 struct WebPageView: View {
   let model: Workspace
   let page: WebPage
+  var embedded = false
   @State private var pendingLink: URL?
   @State private var pendingFile: String?
 
@@ -26,8 +27,10 @@ struct WebPageView: View {
           if page.access.scripts { pendingLink = url } else { NSWorkspace.shared.open(url) }
         }
       ).id(page.access)
-      Divider()
-      status
+      if !embedded {
+        Divider()
+        status
+      }
     }
     .confirmationDialog(
       L("Open this address in your browser?"),
@@ -68,6 +71,22 @@ struct WebPageView: View {
       Image(systemName: "globe")
       Text(page.path).lineLimit(1).truncationMode(.middle)
       Spacer()
+      let notes = model.relatedNotes(for: page.path)
+      if !notes.isEmpty {
+        Menu {
+          ForEach(notes, id: \.path) { note in
+            Button {
+              model.openAttachment(note.path, fragment: nil, from: page.path)
+            } label: {
+              Text(verbatim: note.title)
+              Text(verbatim: note.path)
+            }
+          }
+        } label: {
+          Label(L("Linked notes"), systemImage: "link").hitTarget(8)
+        }.menuStyle(.button).buttonStyle(.plain).fixedSize()
+          .help(L("Linked notes")).accessibilityLabel(L("Linked notes"))
+      }
       Menu {
         Toggle(L("Run scripts"), isOn: access(\.scripts))
         Toggle(L("Allow external connections"), isOn: access(\.network))
@@ -85,14 +104,22 @@ struct WebPageView: View {
       } label: {
         Image(systemName: "arrow.clockwise").hitTarget(8)
       }.buttonStyle(.plain).help(L("Reload")).accessibilityLabel(L("Reload"))
-      Button {
-        NSWorkspace.shared.open(page.url)
-      } label: {
-        Label(L("Open in Default App"), systemImage: "arrow.up.right.square").hitTarget(8)
-      }.buttonStyle(.plain).fixedSize()
+      ViewThatFits(in: .horizontal) {
+        defaultAppButton
+        defaultAppButton.labelStyle(.iconOnly)
+      }
     }
     .interfaceFont(12).foregroundStyle(.secondary)
     .padding(.horizontal, 23).frame(height: 41)
+  }
+
+  private var defaultAppButton: some View {
+    Button {
+      NSWorkspace.shared.open(page.url)
+    } label: {
+      Label(L("Open in Default App"), systemImage: "arrow.up.right.square").hitTarget(8)
+    }.buttonStyle(.plain).help(L("Open in Default App")).accessibilityLabel(
+      L("Open in Default App"))
   }
 
   private var accessTitle: String {
@@ -136,7 +163,96 @@ private struct WebPageContent: NSViewRepresentable {
   }
 }
 
-/// WebKit would otherwise start for every note that embeds a page.
+struct PagePreviewSize: Codable, Equatable {
+  var width: Int?
+  var height = 360
+}
+
+struct EmbeddedPage: View {
+  let model: Workspace
+  let vault: Vault
+  let path: String
+  let title: String
+  let open: () -> Void
+  @State private var visible = false
+  @State private var page: WebPage?
+  @State private var issue: String?
+
+  var body: some View {
+    let size = model.state.pagePreviews[path]
+    VStack(spacing: 6) {
+      HStack(spacing: 8) {
+        DocumentLinkCard(title: title, path: path, tint: model.preferences.tint, open: open)
+        Menu {
+          Toggle(
+            L("Preview"),
+            isOn: Binding(
+              get: { size != nil },
+              set: {
+                model.setPagePreview($0 ? PagePreviewSize() : nil, for: path)
+              }))
+          if let size {
+            Picker(L("Width"), selection: binding(\.width, size)) {
+              Text(L("Fit to Width")).tag(nil as Int?)
+              ForEach([320, 480, 640, 800], id: \.self) { width in
+                Text(verbatim: String(width)).tag(Optional(width))
+              }
+            }
+            Picker(L("Height"), selection: binding(\.height, size)) {
+              ForEach([240, 360, 480, 640, 800], id: \.self) { height in
+                Text(verbatim: String(height)).tag(height)
+              }
+            }
+          }
+        } label: {
+          Image(systemName: "rectangle.expand.vertical").hitTarget(8)
+        }.menuStyle(.button).buttonStyle(.plain).help(L("Preview")).accessibilityLabel(L("Preview"))
+      }
+      if let size {
+        ZStack {
+          if visible, let page {
+            WebPageView(model: model, page: page, embedded: true).id(ObjectIdentifier(page))
+          } else if let issue {
+            Text(issue).interfaceFont(.callout)
+          } else {
+            Color.clear
+          }
+        }
+        .frame(maxWidth: size.width.map { CGFloat(max(1, $0)) } ?? .infinity)
+        .frame(height: CGFloat(min(800, max(240, size.height))))
+        .clipShape(RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(.separator))
+        .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+        .task(id: model.rows.all[path]?.modified) {
+          issue = nil
+          page = nil
+          do {
+            let source = try await Task.detached { [vault, path] in
+              try WebPage.Source(vault: vault, path: path)
+            }.value
+            guard !Task.isCancelled else { return }
+            page = WebPage(source, access: PageAccess())
+          } catch {
+            if !Task.isCancelled { issue = error.localizedDescription }
+          }
+        }
+      }
+    }
+  }
+
+  private func binding<Value>(
+    _ key: WritableKeyPath<PagePreviewSize, Value>, _ size: PagePreviewSize
+  ) -> Binding<Value> {
+    Binding(
+      get: { size[keyPath: key] },
+      set: {
+        var updated = size
+        updated[keyPath: key] = $0
+        model.setPagePreview(updated, for: path)
+      })
+  }
+}
+
 struct DocumentLinkCard: View {
   let title: String
   let path: String

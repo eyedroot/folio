@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "Gjenopprette tidligere hvelvinnstillinger?";
 "This restores the last backup of the vault settings." = "Dette gjenoppretter den siste sikkerhetskopien av hvelvinnstillingene.";
 "Move to Top Level" = "Flytt til øverste nivå";
+"Go Back" = "Gå tilbake";
+"Go Forward" = "Gå fremover";

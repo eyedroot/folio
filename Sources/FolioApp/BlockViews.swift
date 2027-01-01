@@ -276,7 +276,14 @@ struct NoteImage: View {
                 .clipShape(RoundedRectangle(cornerRadius: 8))
             }.buttonStyle(.plain).help(url.lastPathComponent)
           }
-        } else if name.isWebPagePath || name.isPDFPath || name.vaultFileKind == .json {
+        } else if name.isWebPagePath, let path = model.vaultPath(url) {
+          EmbeddedPage(
+            model: model, vault: session.vault, path: path,
+            title: EmbeddedNoteLoader.title(target, fallback: name.noteStem)
+          ) {
+            model.openAttachment(path, fragment: NoteResolver.split(target).fragment, from: source)
+          }.id(url)
+        } else if name.isPDFPath || name.vaultFileKind == .json {
           DocumentLinkCard(
             title: EmbeddedNoteLoader.title(target, fallback: name.noteStem), path: name,
             tint: model.preferences.tint

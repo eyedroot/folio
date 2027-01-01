@@ -97,6 +97,9 @@ final class Workspace {
   var showWorkbookName = false
   private(set) var browser: VaultBrowser?
   private(set) var snapshot = LibrarySnapshot()
+  func relatedNotes(for path: String) -> [NoteSummary] {
+    snapshot.relatedNotes[path] ?? []
+  }
   private(set) var rows = BrowserRows(snapshot: LibrarySnapshot(), filter: .all, pins: [])
   var listSelection = NoteListSelection()
   private(set) var filter: FolderScope = .all
@@ -734,6 +737,7 @@ final class Workspace {
             snapshot.folders == library.folders, snapshot.unavailable == library.unavailable
           {
             snapshot.attachments = library.attachments
+            snapshot.relatedNotes = library.relatedNotes
             releaseWhenIdle()
           } else {
             apply(library)
@@ -1021,9 +1025,20 @@ final class Workspace {
   func select(
     _ path: String, fragment: String? = nil, auto: Bool = false,
     opening: FileOpening = .preference, source: String? = nil, revealFolder: Bool = false,
-    restoringTab: Bool = false
+    restoringTab: Bool = false, navigatingHistory: Bool = false
   ) async {
     guard !switching, !changingTabs || restoringTab, let session else { return }
+    let previous = current
+    let tabID = currentTab.id
+    defer {
+      if !restoringTab, !navigatingHistory, currentTab.id == tabID, let previous,
+        let current, previous != current
+      {
+        if tabs[tabIndex].backHistory.count >= 200 { tabs[tabIndex].backHistory.removeFirst() }
+        tabs[tabIndex].backHistory.append(previous)
+        tabs[tabIndex].forwardHistory.removeAll()
+      }
+    }
     if library.openingAuxiliary && (libraryOwner == nil || library.rightPane === self) { return }
     if let libraryOwner,
       (isNoteWindow && current != nil && path != current)
@@ -1236,6 +1251,11 @@ final class Workspace {
     } catch VaultError.downloadRequired {
       if !auto { requestDownload(path, in: vault) }
     } catch { if !auto { notice = message(for: error) } }
+  }
+
+  func setPagePreview(_ size: PagePreviewSize?, for path: String) {
+    state.pagePreviews[path] = size
+    persist()
   }
 
   func setPageAccess(_ access: PageAccess) {
@@ -1663,6 +1683,7 @@ final class Workspace {
         }
         snapshot.notes = snapshot.notes.map { $0.relocated(by: move) }
         snapshot.otherFiles = snapshot.otherFiles.map { $0.relocated(by: move) }
+        snapshot.updateRelatedNotes()
         if case .folder(let path) = filter { filter = .folder(move.relocated(path)) }
         listSelection.apply(move)
         makeRows()
@@ -1806,7 +1827,7 @@ final class Workspace {
     }
   }
 
-  private func vaultPath(_ url: URL) -> String? {
+  func vaultPath(_ url: URL) -> String? {
     guard let vault, url.isFileURL else { return nil }
     let prefix = vault.root.path.precomposedStringWithCanonicalMapping + "/"
     let path = url.path.precomposedStringWithCanonicalMapping
@@ -2009,6 +2030,7 @@ final class Workspace {
         showSuccess(L("Saved"))
       }
     case .history: Task { await showHistory() }
+    case .back, .forward: Task { await navigateHistory(back: action == .back) }
     case .pin: if let current { togglePin(current) }
     case .trash:
       guard canTrashSelection, let item = activeVault else { return }

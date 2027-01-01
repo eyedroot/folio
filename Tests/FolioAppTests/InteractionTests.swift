@@ -1794,6 +1794,8 @@ private final class ClickableHost<Content: View>: NSHostingView<Content> {
   private static let sample = """
     # 배포 정리 `v2`
 
+    `scene.rml`을 수정하고 `src/app/(tabs)/chat.tsx`는 채팅 상태를 `useMascotState`에 전달한다.
+
     결제 Pod에는 ==준비 상태 확인(readinessProbe)==, ==생존 확인(livenessProbe)==, ==종료 직전 훅(preStop)==이 하나도 없다. 그래서 `POST .../confirm`은 호출 측이 70초까지 기다린다. **"가장 긴 요청"**은 _기울임_ 과 [[다른 문서|링크]]도 있다.
 
     > [!warning] 저장 전 확인

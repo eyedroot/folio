@@ -12,7 +12,8 @@ enum FolioAction: String, CaseIterable, Codable {
     vaultSearch,
     folderSearch, folders, focus,
     preview, source, pdfZoomIn, pdfZoomOut, absoluteReference, cellFormat
-  case find, next, previous, bold, italic, strike, link, highlight, checkbox, indent, outdent
+  case back, forward, find, next, previous, bold, italic, strike, link, highlight, checkbox, indent,
+    outdent
   case paragraph, h1, h2, h3, h4, h5, h6
   case tab1, tab2, tab3, tab4, tab5, tab6, tab7, tab8, tab9
 
@@ -47,6 +48,8 @@ enum FolioAction: String, CaseIterable, Codable {
     case .cellFormat: L("Cell Format")
     case .pdfZoomIn: L("Zoom In")
     case .pdfZoomOut: L("Zoom Out")
+    case .back: L("Go Back")
+    case .forward: L("Go Forward")
     case .find: L("Find in Document")
     case .next: L("Find Next")
     case .previous: L("Find Previous")
@@ -109,6 +112,8 @@ enum FolioAction: String, CaseIterable, Codable {
     case .cellFormat: Shortcut("1")
     case .pdfZoomIn: Shortcut("+")
     case .pdfZoomOut: Shortcut("-")
+    case .back: Shortcut("[")
+    case .forward: Shortcut("]")
     case .find: Shortcut("f")
     case .next: Shortcut("g")
     case .previous: Shortcut("g", [.command, .shift])
@@ -118,8 +123,8 @@ enum FolioAction: String, CaseIterable, Codable {
     case .link: Shortcut("k")
     case .highlight: Shortcut("h", [.command, .control])
     case .checkbox: Shortcut("l", [.command, .shift])
-    case .indent: Shortcut("]")
-    case .outdent: Shortcut("[")
+    case .indent: Shortcut("]", [.command, .option])
+    case .outdent: Shortcut("[", [.command, .option])
     case .paragraph: Shortcut("0")
     case .h1, .h2, .h3, .h4, .h5, .h6: Shortcut(String(rawValue.suffix(1)))
     case .tab1, .tab2, .tab3, .tab4, .tab5, .tab6, .tab7, .tab8, .tab9:

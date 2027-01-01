@@ -60,6 +60,50 @@ import XCTest
         keyCode: codes[number - 1]))
   }
 
+  func testHistoryShortcutsNavigateNotesAndHTMLInEachTab() async throws {
+    try await scenario { model, vault, window, delegate in
+      _ = try vault.addAttachment("Page.html", data: Data("<h1>Page</h1>".utf8))
+      await model.select("Page.html", opening: .folio)
+      XCTAssertEqual(model.current, "Page.html")
+      func bracket(_ back: Bool) throws -> NSEvent {
+        let character = back ? "[" : "]"
+        return try XCTUnwrap(
+          NSEvent.keyEvent(
+            with: .keyDown, location: .zero, modifierFlags: .command,
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, characters: character, charactersIgnoringModifiers: character,
+            isARepeat: false, keyCode: back ? 33 : 30))
+      }
+      XCTAssertNil(delegate.monitor(try bracket(true)))
+      try await wait { model.current == "1.md" }
+      XCTAssertNil(delegate.monitor(try bracket(false)))
+      try await wait { model.current == "Page.html" }
+      await model.newTab(opening: "2.md")
+      XCTAssertFalse(model.canGoBack)
+      await model.select("3.md")
+      XCTAssertTrue(model.canGoBack)
+      await model.navigateHistory(back: true)
+      XCTAssertEqual(model.current, "2.md")
+      await model.select("4.md")
+      XCTAssertFalse(model.canGoForward)
+      await model.selectTab(model.tabs[0].id)
+      XCTAssertEqual(model.current, "Page.html")
+      XCTAssertTrue(model.canGoBack)
+      XCTAssertFalse(model.canGoForward)
+      model.updateTabPaths { $0 == "1.md" ? "5.md" : $0 }
+      await model.navigateHistory(back: true)
+      XCTAssertEqual(model.current, "5.md")
+      model.updateTabPaths { $0 == "Page.html" ? nil : $0 }
+      XCTAssertFalse(model.canGoForward)
+      XCTAssertEqual(model.preferences.action(for: Shortcut("[")), .back)
+      XCTAssertEqual(model.preferences.action(for: Shortcut("]")), .forward)
+      XCTAssertEqual(
+        model.preferences.action(for: Shortcut("[", [.command, .option])), .outdent)
+      XCTAssertEqual(
+        model.preferences.action(for: Shortcut("]", [.command, .option])), .indent)
+    }
+  }
+
   func testNumberedShortcutsSaveAndSelectTheExactTab() async throws {
     try await scenario { model, vault, window, delegate in
       for index in 2...10 { await model.newTab(opening: "\(index).md") }

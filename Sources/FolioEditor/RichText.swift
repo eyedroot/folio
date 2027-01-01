@@ -238,8 +238,15 @@ private final class NoteLayoutManager: NSLayoutManager {
         box.size.height =
           paragraph.maximumLineHeight > 0
           ? paragraph.maximumLineHeight : ceil(font.ascender - font.descender + font.leading)
-        // The spacing after the code belongs to the text that follows.
-        if padding > 0 { box.size.width -= 3 }
+        if padding > 0 {
+          // TextKit can include the following fallback font's glyphs in the code bounds.
+          let next = NSMaxRange(glyphs)
+          if next < NSMaxRange(lineGlyphs) {
+            let boundary = line.minX + self.location(forGlyphAt: next).x
+            if boundary > start { box.size.width = min(box.maxX, boundary) - box.minX }
+          }
+          box.size.width = max(0, box.width - 3)
+        }
         color.setFill()
         NSBezierPath(
           roundedRect: box.insetBy(dx: -padding, dy: 0).offsetBy(dx: origin.x, dy: origin.y),

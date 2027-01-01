@@ -160,6 +160,10 @@ extension VaultSettings {
     pins = Set(pins.compactMap(remapped))
     recent = recent.compactMap(remapped)
     lastNote = lastNote.flatMap(remapped)
+    pagePreviews = Dictionary(
+      uniqueKeysWithValues: pagePreviews.compactMap { path, size in
+        remapped(path).map { ($0, size) }
+      })
     pageAccess = Dictionary(
       uniqueKeysWithValues: pageAccess.compactMap { path, access in
         remapped(path).map { ($0, access) }
@@ -175,6 +179,7 @@ extension VaultSettings {
       }
       recent = Array(recent.prefix(50))
       for path in sources {
+        pagePreviews[path] = previous.pagePreviews[path]
         pageAccess[path] = previous.pageAccess[path]
         foldedHeadings[path] = previous.foldedHeadings[path]
       }

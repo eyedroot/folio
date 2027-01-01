@@ -134,7 +134,7 @@ extension AppDelegate: NSMenuItemValidation {
   {
     if action.editorAction != nil || action.tabIndex != nil
       || [
-        .save, .history, .preview, .source, .pin, .newTab,
+        .save, .history, .preview, .source, .pin, .newTab, .back, .forward,
         .absoluteReference, .cellFormat, .pdfZoomIn, .pdfZoomOut,
       ].contains(action)
     {
@@ -266,6 +266,9 @@ extension AppDelegate: NSMenuItemValidation {
         .contains(action)
     {
       return false
+    }
+    if action == .back || action == .forward {
+      return active.canNavigateHistory && (action == .back ? active.canGoBack : active.canGoForward)
     }
     if action == .newTab { return active.canChangeTabs }
     if let index = action.tabIndex {
@@ -438,7 +441,12 @@ extension AppDelegate: NSMenuItemValidation {
     format.addItem(.separator())
     add(format, [.cellFormat, .absoluteReference])
     let view = menu(L("View"))
-    add(view, [.quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source])
+    add(
+      view,
+      [
+        .back, .forward, .quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview,
+        .source,
+      ])
     let tabsItem = view.addItem(withTitle: L("Tabs"), action: nil, keyEquivalent: "")
     let tabsMenu = NSMenu(title: L("Tabs"))
     tabsItem.submenu = tabsMenu

@@ -11,6 +11,8 @@ struct DocumentTab: Identifiable {
   var pdfPage: Int?
   var sourceSelection: NSRange?
   var draftFolder: String?
+  var backHistory: [String] = []
+  var forwardHistory: [String] = []
 }
 
 extension Workspace {
@@ -20,6 +22,29 @@ extension Workspace {
   var showsTabs: Bool { !isNoteWindow && (split || tabs.count > 1) }
   var usesTabShortcuts: Bool { !isNoteWindow && tabs.count > 1 }
   var currentTab: DocumentTab { tabs[tabIndex] }
+  var canGoBack: Bool { !currentTab.backHistory.isEmpty }
+  var canGoForward: Bool { !currentTab.forwardHistory.isEmpty }
+  var canNavigateHistory: Bool {
+    canChangeTabs && !library.openingAuxiliary && !library.openingListItem
+  }
+
+  func navigateHistory(back: Bool) async {
+    guard canNavigateHistory, let previous = current else { return }
+    let tab = currentTab
+    guard let path = (back ? tab.backHistory : tab.forwardHistory).last else { return }
+    await select(path, opening: .folio, navigatingHistory: true)
+    guard currentTab.id == tab.id, current == path,
+      (back ? currentTab.backHistory : currentTab.forwardHistory).last == path
+    else { return }
+    if back {
+      tabs[tabIndex].backHistory.removeLast()
+      tabs[tabIndex].forwardHistory.append(previous)
+    } else {
+      tabs[tabIndex].forwardHistory.removeLast()
+      tabs[tabIndex].backHistory.append(previous)
+    }
+  }
+
   var canChangeTabs: Bool {
     !isNoteWindow && session != nil && !switching && !changingTabs && !library.switching
       && !editor.isComposing && visual?.controller.isComposing != true
@@ -237,8 +262,10 @@ extension Workspace {
 
   func updateTabPaths(_ change: (String) -> String?) {
     for pane in [self, rightPane].compactMap({ $0 }) {
-      for index in pane.tabs.indices where index != pane.tabIndex {
-        if let path = pane.tabs[index].path {
+      for index in pane.tabs.indices {
+        pane.tabs[index].backHistory = pane.tabs[index].backHistory.compactMap(change)
+        pane.tabs[index].forwardHistory = pane.tabs[index].forwardHistory.compactMap(change)
+        if index != pane.tabIndex, let path = pane.tabs[index].path {
           pane.tabs[index].path = change(path)
         }
       }

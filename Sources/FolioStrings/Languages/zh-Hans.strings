@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "恢复之前的资料库设置？";
 "This restores the last backup of the vault settings." = "这将恢复资料库设置的上一次备份。";
 "Move to Top Level" = "移到顶层";
+"Go Back" = "后退";
+"Go Forward" = "前进";

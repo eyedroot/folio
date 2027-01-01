@@ -206,6 +206,37 @@ import XCTest
       (view as? WKWebView).map { [$0] } ?? view.subviews.flatMap(webViews)
     }
     XCTAssertTrue(webViews(host).isEmpty)
+    let path = "업무/보고서.html"
+    XCTAssertEqual(model.relatedNotes(for: path).map(\.path), ["메모.md"])
+    let size = PagePreviewSize(width: 480, height: 240)
+    model.setPagePreview(size, for: path)
+    let saved = try JSONEncoder().encode(model.state)
+    XCTAssertEqual(
+      try JSONDecoder().decode(VaultSettings.self, from: saved).pagePreviews[path], size)
+    for _ in 0..<150
+    where webViews(host).first?.url == nil || webViews(host).first?.isLoading == true {
+      try await Task.sleep(for: .milliseconds(20))
+    }
+    weak let inlineView = try XCTUnwrap(webViews(host).first)
+    XCTAssertEqual(inlineView?.url?.lastPathComponent, "보고서.html")
+    XCTAssertEqual(inlineView?.frame.height, 240)
+    XCTAssertEqual(inlineView?.frame.width, 480)
+    XCTAssertEqual(
+      inlineView?.configuration.defaultWebpagePreferences.allowsContentJavaScript, false)
+    let heading = try await inlineView?.callAsyncJavaScript(
+      "return document.querySelector('h1').textContent", contentWorld: .defaultClient)
+    XCTAssertEqual(heading as? String, "분기 보고서")
+    try await Task.sleep(for: .milliseconds(500))
+    try capture(window, "Page-Inline")
+    model.setPagePreview(PagePreviewSize(height: 360), for: path)
+    try await Task.sleep(for: .milliseconds(300))
+    XCTAssertEqual(inlineView?.frame.height, 360)
+    XCTAssertEqual(model.current, "메모.md")
+    model.setPagePreview(nil, for: path)
+    for _ in 0..<100 where inlineView != nil {
+      try await Task.sleep(for: .milliseconds(30))
+    }
+    XCTAssertNil(inlineView)
     model.follow("업무/보고서.html")
     for _ in 0..<150 where model.page == nil || webViews(host).first?.isLoading != false {
       try await Task.sleep(for: .milliseconds(20))
@@ -223,6 +254,10 @@ import XCTest
     }
     try capture(window, "Page-Window")
 
+    window.setContentSize(NSSize(width: 840, height: 540))
+    window.appearance = NSAppearance(named: .darkAqua)
+    try await Task.sleep(for: .milliseconds(300))
+    try capture(window, "Page-Narrow")
     model.setPageAccess(PageAccess(scripts: true))
     XCTAssertEqual(model.state.pageAccess["업무/보고서.html"], PageAccess(scripts: true))
     await model.showHistory()

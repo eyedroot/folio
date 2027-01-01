@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "Obnovit předchozí nastavení úložiště?";
 "This restores the last backup of the vault settings." = "Tím se obnoví poslední záloha nastavení úložiště.";
 "Move to Top Level" = "Přesunout na nejvyšší úroveň";
+"Go Back" = "Zpět";
+"Go Forward" = "Vpřed";

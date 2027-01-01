@@ -60,6 +60,7 @@ struct PageAccess: Codable, Hashable, Sendable {
   var revision: Int
   private let openFile: (String, String?) -> Void
   private let openExternal: (URL) -> Void
+  private var prepared = false
   private var preparation: Task<Void, Never>?
 
   init(
@@ -97,12 +98,14 @@ struct PageAccess: Codable, Hashable, Sendable {
           let rules = try await WKContentRuleListStore.default().compileContentRuleList(
             forIdentifier: "FolioOfflinePage", encodedContentRuleList: Self.offlineRules)
         else { throw CocoaError(.featureUnsupported) }
+        guard !Task.isCancelled else { return }
         content.add(rules)
       } catch {
         page.issue = L("External connections could not be blocked, so the page was not opened.")
         return
       }
     }
+    prepared = true
     await loadPage()
   }
 
@@ -116,7 +119,10 @@ struct PageAccess: Codable, Hashable, Sendable {
 
   func load() {
     preparation?.cancel()
-    preparation = Task { [weak self] in await self?.loadPage() }
+    preparation = Task { [weak self] in
+      guard let self else { return }
+      if prepared { await loadPage() } else { await prepare() }
+    }
   }
 
   private func loadPage() async {

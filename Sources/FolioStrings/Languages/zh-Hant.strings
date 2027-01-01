@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "還原先前的資料庫設定？";
 "This restores the last backup of the vault settings." = "這會還原資料庫設定的上次備份。";
 "Move to Top Level" = "移到最上層";
+"Go Back" = "返回";
+"Go Forward" = "前進";

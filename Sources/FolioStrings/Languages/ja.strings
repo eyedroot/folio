@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "以前の保管庫設定を復元しますか？";
 "This restores the last backup of the vault settings." = "保管庫設定の最後のバックアップを復元します。";
 "Move to Top Level" = "最上位に移動";
+"Go Back" = "戻る";
+"Go Forward" = "進む";

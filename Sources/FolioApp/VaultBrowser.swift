@@ -8,11 +8,34 @@ struct LibrarySnapshot: Sendable {
   var unavailable: Int
   var attachments = AttachmentLookup()
   var otherFiles = [NoteSummary]()
+  var relatedNotes = [String: [NoteSummary]]()
 
   init(notes: [NoteSummary] = [], folders: [String] = [], skipped: Int = 0) {
     self.notes = notes
     self.folders = folders
     unavailable = skipped + notes.lazy.filter(\.downloadRequired).count
+  }
+
+  mutating func updateRelatedNotes() {
+    var related = [String: [NoteSummary]]()
+    let attachmentLookup = attachments
+    for note in notes where !note.attachments.isEmpty && !note.path.isOtherDocumentPath {
+      var targets = Set<String>()
+      for attachment in note.attachments {
+        let name = NoteResolver.split(attachment).path
+        guard name.isWebPagePath else { continue }
+        let folder = note.folder
+        let candidates = (folder.isEmpty ? [""] : [folder, ""]).compactMap {
+          NoteResolver.relativePath(name, in: $0)
+        }
+        let path =
+          candidates.lazy.compactMap { attachmentLookup.path(matching: $0) }.first
+          ?? attachmentLookup.uniquePath(named: name)
+        if let path { targets.insert(path) }
+      }
+      for path in targets { related[path, default: []].append(note) }
+    }
+    relatedNotes = related
   }
 }
 
@@ -73,6 +96,7 @@ actor VaultBrowser {
     var library = LibrarySnapshot(notes: notes, folders: db.folders, skipped: db.skipped.count)
     library.attachments = db.attachments
     library.otherFiles = db.otherFiles
+    library.updateRelatedNotes()
     return library
   }
 
@@ -212,13 +236,14 @@ struct VaultSettings: Codable {
   var displayName: String?
   var style: VaultStyle?
   var appearances: [String: FolderAppearance] = [:]
+  var pagePreviews: [String: PagePreviewSize] = [:]
   var pageAccess: [String: PageAccess] = [:]
   var foldedHeadings: [String: Set<String>] = [:]
 
   private enum CodingKeys: String, CodingKey {
     case displayName, appearances, folderOrder, style
     case pins, recent, currentFolder, lastNote, folderOptions, expandedFolders, tagsExpanded,
-      pageAccess, foldedHeadings
+      pageAccess, pagePreviews, foldedHeadings
   }
   init() {}
   init(from decoder: Decoder) throws {
@@ -236,6 +261,8 @@ struct VaultSettings: Codable {
     folderOrder = try values.decodeIfPresent([String: [String]].self, forKey: .folderOrder) ?? [:]
     expandedFolders = try values.decodeIfPresent(Set<String>.self, forKey: .expandedFolders) ?? []
     tagsExpanded = try values.decodeIfPresent(Bool.self, forKey: .tagsExpanded) ?? false
+    pagePreviews =
+      try values.decodeIfPresent([String: PagePreviewSize].self, forKey: .pagePreviews) ?? [:]
     pageAccess = try values.decodeIfPresent([String: PageAccess].self, forKey: .pageAccess) ?? [:]
     foldedHeadings =
       try values.decodeIfPresent([String: Set<String>].self, forKey: .foldedHeadings) ?? [:]

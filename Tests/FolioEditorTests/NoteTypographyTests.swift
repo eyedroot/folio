@@ -5,6 +5,35 @@ import XCTest
 @testable import FolioEditor
 
 @MainActor final class NoteTypographyTests: XCTestCase {
+  func testInlineCodeBackgroundStopsBeforeFollowingHangul() throws {
+    for type in [
+      NoteTypography(), NoteTypography(family: "Georgia", codeFamily: "Apple SD Gothic Neo"),
+    ] {
+      let view = try render("`scene.rml`을 수정하고 `useMascotState`에 전달한다.", type)
+      let layout = try XCTUnwrap(view.layoutManager)
+      let container = try XCTUnwrap(view.textContainer)
+      layout.ensureLayout(for: container)
+      let image = try XCTUnwrap(
+        NSBitmapImageRep(
+          bitmapDataPlanes: nil, pixelsWide: 600, pixelsHigh: 100,
+          bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+          colorSpaceName: .deviceRGB,
+          bytesPerRow: 0, bitsPerPixel: 0))
+      let context = try XCTUnwrap(NSGraphicsContext(bitmapImageRep: image))
+      NSGraphicsContext.saveGraphicsState()
+      NSGraphicsContext.current = context
+      layout.drawBackground(forGlyphRange: layout.glyphRange(for: container), at: .zero)
+      NSGraphicsContext.restoreGraphicsState()
+      for word in ["을", "에"] {
+        let index = (view.string as NSString).range(of: word).location
+        let glyph = layout.glyphIndexForCharacter(at: index)
+        let x = Int(layout.location(forGlyphAt: glyph).x.rounded(.up))
+        XCTAssertGreaterThan(try XCTUnwrap(image.colorAt(x: x - 5, y: 90)).alphaComponent, 0)
+        XCTAssertEqual(try XCTUnwrap(image.colorAt(x: x + 1, y: 90)).alphaComponent, 0, word)
+      }
+    }
+  }
+
   func testStandardSizesStayTheSame() {
     let type = NoteTypography()
     XCTAssertEqual(type.bodyFont, .systemFont(ofSize: 16))

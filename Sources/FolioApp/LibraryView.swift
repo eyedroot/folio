@@ -1173,9 +1173,12 @@ struct NoteRow: View {
             details
           }.interfaceFont(12)
           Text(
-            note.preview.isEmpty
-              ? (showsFolderPaths ? (note.path as NSString).lastPathComponent : note.path)
-              : note.preview
+            note.path.isWebPagePath && !model.relatedNotes(for: note.path).isEmpty
+              ? L("Linked notes") + " · "
+                + model.relatedNotes(for: note.path).map(\.title).joined(separator: ", ")
+              : note.preview.isEmpty
+                ? (showsFolderPaths ? (note.path as NSString).lastPathComponent : note.path)
+                : note.preview
           ).interfaceFont(12)
             .lineSpacing(3).foregroundStyle(.secondary)
             .lineLimit(model.preferences.previewLines, reservesSpace: true)

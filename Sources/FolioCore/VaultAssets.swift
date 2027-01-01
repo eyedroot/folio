@@ -3,22 +3,37 @@ import Foundation
 public struct AttachmentLookup: Sendable {
   public private(set) var scanID = UUID()
   private var files = [String: String]()
+  private var paths = [String: String]()
 
   public init() {}
 
   mutating func insert(_ path: String) {
     let key = (path as NSString).lastPathComponent.searchForm
     files[key] = files[key] == nil ? path : ""
+    if path.isWebPagePath {
+      let pathKey = path.searchForm
+      paths[pathKey] = paths[pathKey] == nil ? path : ""
+    }
   }
 
   public mutating func applyFolderMove(_ move: VaultMove) {
     guard move.isDirectory else { return }
     scanID = UUID()
     files = files.mapValues(move.relocated)
+    paths = Dictionary(
+      paths.values.filter { !$0.isEmpty }.map {
+        (move.relocated($0).searchForm, move.relocated($0))
+      },
+      uniquingKeysWith: { _, _ in "" })
   }
 
   public func uniquePath(named name: String) -> String? {
     guard !name.isEmpty, let match = files[name.searchForm], !match.isEmpty else { return nil }
+    return match
+  }
+
+  public func path(matching path: String) -> String? {
+    guard let match = paths[path.searchForm], !match.isEmpty else { return nil }
     return match
   }
 }

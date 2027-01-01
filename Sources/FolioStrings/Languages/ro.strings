@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "Restabiliți configurările anterioare ale seifului?";
 "This restores the last backup of the vault settings." = "Se va restaura ultima copie de rezervă a configurărilor seifului.";
 "Move to Top Level" = "Mută la nivelul cel mai de sus";
+"Go Back" = "Înapoi";
+"Go Forward" = "Înainte";

@@ -290,7 +290,8 @@ private struct ShortcutSettings: View {
     (
       L("View and Navigate"),
       [
-        .quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview, .source,
+        .back, .forward, .quick, .recent, .vaultSearch, .folderSearch, .folders, .focus, .preview,
+        .source,
         .pdfZoomIn, .pdfZoomOut,
       ]
     ),

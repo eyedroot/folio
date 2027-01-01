@@ -844,3 +844,5 @@
 "Restore previous vault settings?" = "Khôi phục cài đặt kho trước đó?";
 "This restores the last backup of the vault settings." = "Thao tác này khôi phục bản sao lưu cài đặt kho gần nhất.";
 "Move to Top Level" = "Di chuyển lên cấp cao nhất";
+"Go Back" = "Quay lại";
+"Go Forward" = "Tiến tới";
